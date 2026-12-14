@@ -8,7 +8,7 @@ import WebGLReelCanvas, { type ReelState } from './WebGLReelCanvas';
 import AftermovieModal from './AftermovieModal';
 
 const STATEMENT =
-  'LeadCS is the leadership seminar of AIESEC in CS — two days where a new generation discovers that leadership is not about occupying a throne. It is about earning trust, taking responsibility, and rising together.';
+  'LeadCS is the leadership seminar of AIESEC in CS: two days where a new generation discovers that leadership is not about occupying a throne. It is about earning trust, taking responsibility, and rising together.';
 
 const HIEROGLYPHS = [
   '𓀀', '𓁐', '𓂀', '𓃀', '𓄿', '𓅓', '𓆣', '𓇋', '𓈖', '𓉐',
@@ -142,7 +142,7 @@ function DecodedStatement() {
       className="max-w-[48ch] font-body text-[clamp(1.05rem,1.45vw,1.35rem)] font-medium leading-[1.65] text-white"
     >
       {chars.map((ch, i) => {
-        if (!decoding || i < revealed || ch === ' ' || ch === '—' || ch === ',' || ch === '.') {
+        if (!decoding || i < revealed || ch === ' ' || ch === ':' || ch === ',' || ch === '.') {
           return (
             <span key={i} aria-hidden="true">
               {ch}
@@ -533,7 +533,7 @@ export default function About() {
                     {LEFT_TEXT}
                   </span>
 
-                  {/* Center Play Pill — Liquid Gold Fill ONLY When Hovering Play Pill */}
+                  {/* Center Play Pill: Liquid Gold Fill ONLY When Hovering Play Pill */}
                   <button
                     ref={pillBtnRef}
                     type="button"

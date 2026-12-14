@@ -166,7 +166,7 @@ export default function Hero() {
         </>
       )}
 
-      {/* Caesar Dressing Hero Title — matching dark ink + bronze 13.0 */}
+      {/* Caesar Dressing Hero Title, matching dark ink + bronze 13.0 */}
       <div data-hero-content className="pointer-events-none absolute inset-x-0 top-[clamp(92px,14vh,165px)] z-10 flex flex-col items-center px-6 text-center">
         <h1 className="font-display text-[clamp(3.2rem,8.4vw,7.2rem)] font-normal uppercase leading-[0.95] tracking-[0.06em] text-ink">
           Lead CS{' '}

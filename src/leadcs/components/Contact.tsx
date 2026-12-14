@@ -82,7 +82,7 @@ export default function Contact() {
         </div>
       </div>
 
-      {/* Closing sunset — mirrors the hero */}
+      {/* Closing sunset, mirrors the hero */}
       <div aria-hidden="true" className="relative h-[36vh] min-h-[260px]">
         <svg viewBox="0 0 1600 480" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">
           <defs>

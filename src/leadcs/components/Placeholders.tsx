@@ -1,6 +1,6 @@
 import { obelisk, palm, pyramid, ridge } from './hero/shapes';
 
-/** Vector placeholder "photo" — shown until a real image URL is supplied. */
+/** Vector placeholder "photo", shown until a real image URL is supplied. */
 export function PhotoArt({ palette, seed, label = true }: { palette: [string, string, string]; seed: number; label?: boolean }) {
   const [a, b, c] = palette;
   const id = `ph-${seed}`;
