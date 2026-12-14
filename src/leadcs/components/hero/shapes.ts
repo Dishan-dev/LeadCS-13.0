@@ -56,7 +56,7 @@ export function pylon(cx: number, base: number, w: number, h: number) {
   };
 }
 
-/** Palm tree: [trunk, ...fronds] — render each as its own path. */
+/** Palm tree: [trunk, ...fronds]. Render each as its own path. */
 export function palm(x: number, base: number, h: number, lean = 0, frondScale = 0.42): string[] {
   const tx = x + lean;
   const ty = base - h;
@@ -90,6 +90,6 @@ export function palm(x: number, base: number, h: number, lean = 0, frondScale = 
   return out;
 }
 
-/** Perched long-tailed bird (feet at 0,0) — a nod to Alto's tower bird. */
+/** Perched long-tailed bird (feet at 0,0), a nod to Alto's tower bird. */
 export const PERCHED_BIRD =
   'M0 0 L-2 -5 Q-7 -14 -5 -24 Q-3 -32 3 -33 Q8 -33 10 -30 L16 -29 L10 -27 Q9 -20 6 -13 Q10 -4 18 10 Q24 22 30 40 Q20 24 12 12 Q6 6 3 2 Z';

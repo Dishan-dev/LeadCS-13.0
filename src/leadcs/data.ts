@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LeadCS 13.0 — content & asset config.
+   LeadCS 13.0: content & asset config.
    Replace the [INSERT_...] placeholders with your real assets/links.
    ========================================================================== */
 
@@ -10,12 +10,12 @@ export const SITE = {
   dates: 'Feb 13 & 14',
   tagline: 'Not one shall wear the crown alone',
 
-  /** [INSERT_LOGO_PATH] — e.g. '/assets/aiesec-in-cs-logo.svg'. Empty = built-in wordmark. */
+  /** [INSERT_LOGO_PATH], e.g. '/assets/aiesec-in-cs-logo.svg'. Empty = built-in wordmark. */
   logoSrc: '',
 
   /** Where every Register CTA points. Swap for your Tally / Google Form link. */
   registerUrl: '#contact',
-  /** [INSERT_REGISTRATION_FORM_URL] — final "Register now" button in the footer. */
+  /** [INSERT_REGISTRATION_FORM_URL]: final "Register now" button in the footer. */
   registerFormUrl: '#',
 
   /** Hero vector pyramid artwork (leave empty to use procedural SVG layers). */
@@ -24,7 +24,7 @@ export const SITE = {
   /** Ambient music track for the Lusion-style navbar audio toggle. */
   ambientAudioSrc: '/assets/meridian-gate.mp3',
 
-  /** Subtle duotone backdrop behind Chapter I — The Prophecy (leave empty to disable). */
+  /** Subtle duotone backdrop behind Chapter I: The Prophecy (leave empty to disable). */
   prophecyBgSrc: '/assets/prophecy-crowd.jpg',
 
   /** YouTube ID for last year's LeadCS 12.0 Aftermovie (https://youtu.be/57OhlDfq90Q). */
@@ -70,7 +70,7 @@ export const MOMENTS = [
 export type MomentId = (typeof MOMENTS)[number]['id'];
 
 export type Photo = {
-  /** [INSERT_PHOTO_URLS] — leave empty to show a vector placeholder. */
+  /** [INSERT_PHOTO_URLS]: leave empty to show a vector placeholder. */
   src: string;
   /** Which part of the event this photo is from (see MOMENTS). */
   moment: MomentId;
@@ -95,13 +95,13 @@ export type Member = { name: string; role: string; photo: string; linkedin: stri
 
 export const TEAM: Member[] = [
   { name: 'Member Name', role: 'Organizing Committee President', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP — Delegate Experience', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP — Marketing', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP — Programme', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP — Logistics', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP — Finance & Partnerships', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP — Talent', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP — Digital', photo: '', linkedin: '#' },
+  { name: 'Member Name', role: 'OCVP - Delegate Experience', photo: '', linkedin: '#' },
+  { name: 'Member Name', role: 'OCVP - Marketing', photo: '', linkedin: '#' },
+  { name: 'Member Name', role: 'OCVP - Programme', photo: '', linkedin: '#' },
+  { name: 'Member Name', role: 'OCVP - Logistics', photo: '', linkedin: '#' },
+  { name: 'Member Name', role: 'OCVP - Finance & Partnerships', photo: '', linkedin: '#' },
+  { name: 'Member Name', role: 'OCVP - Talent', photo: '', linkedin: '#' },
+  { name: 'Member Name', role: 'OCVP - Digital', photo: '', linkedin: '#' },
 ];
 
 export type MerchKind = 'tee' | 'hoodie' | 'tote' | 'cap';
@@ -117,10 +117,10 @@ export type MerchItem = {
 };
 
 export const MERCH: MerchItem[] = [
-  { name: 'Prophecy Tee', kind: 'tee', price: 'LKR —', color: '#1e140d', altColor: '#1e140d', note: 'Hover to see the back print' },
-  { name: 'Dune Hoodie', kind: 'hoodie', price: 'LKR —', color: '#1c4e63', altColor: '#1c4e63', note: 'Heavyweight, Nile lapis' },
-  { name: 'Cartouche Tote', kind: 'tote', price: 'LKR —', color: '#d4b483', altColor: '#b63b24', note: 'Two colourways' },
-  { name: 'Sun Disk Cap', kind: 'cap', price: 'LKR —', color: '#b63b24', altColor: '#1e140d', note: 'Embroidered emblem' },
+  { name: 'Prophecy Tee', kind: 'tee', price: 'LKR -', color: '#1e140d', altColor: '#1e140d', note: 'Hover to see the back print' },
+  { name: 'Dune Hoodie', kind: 'hoodie', price: 'LKR -', color: '#1c4e63', altColor: '#1c4e63', note: 'Heavyweight, Nile lapis' },
+  { name: 'Cartouche Tote', kind: 'tote', price: 'LKR -', color: '#d4b483', altColor: '#b63b24', note: 'Two colourways' },
+  { name: 'Sun Disk Cap', kind: 'cap', price: 'LKR -', color: '#b63b24', altColor: '#1e140d', note: 'Embroidered emblem' },
 ];
 
 /* ---------- Intro (Enter gate, night desert prologue, then a "<presenter> presents" page before the hero) ---------- */
@@ -130,7 +130,7 @@ export const INTRO = {
   /** Told one after another over the night desert as the visitor scrolls. */
   narration: [
     'Five thousand years ago, on the banks of the Nile, a people raised monuments that still outlast the sand.',
-    'Not by the strength of one — but by thousands, moving as one.',
+    'Not by the strength of one, but by thousands, moving as one.',
   ],
 };
 
@@ -140,7 +140,7 @@ export const VENUE = {
   location: 'Colombo, Sri Lanka',
   dates: 'February 13 & 14 · 8:00 AM Check-in',
   summary:
-    'Two days of indoor keynotes, breakout spaces, and open-air outbound grounds — set up for team challenges by day and cultural night under the open sky.',
+    'Two days of indoor keynotes, breakout spaces, and open-air outbound grounds, set up for team challenges by day and cultural night under the open sky.',
   imageSrc: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1400&q=80',
   mapsUrl: '#contact',
   highlights: [

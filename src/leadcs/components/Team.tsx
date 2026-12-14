@@ -38,7 +38,7 @@ export default function Team() {
         <SectionHeading
           eyebrow="Keepers of the kingdom"
           title="The Conference Team"
-          intro="No single pharaoh — a collective of builders, dreamers and doers crafting every moment of your journey."
+          intro="No single pharaoh, but a collective of builders, dreamers and doers crafting every moment of your journey."
         />
 
         <ul data-team-grid className="mt-16 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-20 md:grid-cols-3 md:gap-x-8 lg:grid-cols-4">

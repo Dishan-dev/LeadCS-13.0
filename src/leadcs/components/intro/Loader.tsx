@@ -69,7 +69,7 @@ export default function Loader() {
 
   const circ = 2 * Math.PI * (R - 14);
   return (
-    <div ref={root} role="dialog" aria-modal="true" aria-label={`${SITE.name} ${SITE.edition} — intro`} className="fixed inset-0 z-[400] flex flex-col items-center justify-center bg-[#120C08] text-papyrus">
+    <div ref={root} role="dialog" aria-modal="true" aria-label={`${SITE.name} ${SITE.edition}: intro`} className="fixed inset-0 z-[400] flex flex-col items-center justify-center bg-[#120C08] text-papyrus">
       <div data-loader-fade className="absolute left-6 top-6 font-monument text-sm font-semibold uppercase tracking-[0.3em] text-papyrus/70 md:left-10 md:top-8">
         {SITE.name} {SITE.edition}
       </div>
