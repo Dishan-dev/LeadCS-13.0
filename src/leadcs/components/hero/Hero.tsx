@@ -122,17 +122,20 @@ export default function Hero() {
   };
 
   return (
-    <section id="home" ref={root} aria-label={`${SITE.name} ${SITE.edition}`} className="relative h-[100svh] min-h-[620px] overflow-hidden bg-night">
+    <section id="home" ref={root} aria-label={`${SITE.name} ${SITE.edition}`} className="hero-under-prologue relative isolate z-0 h-[100svh] min-h-[620px] overflow-hidden bg-night">
       {SITE.heroBgSrc ? (
         <>
           <DesertPanorama src={SITE.heroBgSrc} />
-          {/* Seamless top readability veil + bottom #120c08 melt into Chapter I */}
+          {/* Top: melts out of the intro film's doorway light (#F4E8D2, sampled from this sky).
+              Bottom: #120c08 melt into the next section. */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
-              background:
-                'linear-gradient(180deg, rgba(18,12,8,0.28) 0%, rgba(18,12,8,0) 24%, rgba(18,12,8,0) 74%, #120c08 100%)',
+              background: [
+                'linear-gradient(180deg, #F4E8D2 0%, rgba(244,232,210,0) 16%)',
+                'linear-gradient(180deg, rgba(18,12,8,0) 74%, #120c08 100%)',
+              ].join(', '),
             }}
           />
         </>
@@ -171,9 +174,28 @@ export default function Hero() {
         </h1>
         <p data-hero-fade className="mt-4 font-body text-[clamp(0.9rem,1.25vw,1.1rem)] font-semibold uppercase tracking-[0.2em] text-ink/85">
           {SITE.tagline}
-          <span className="mx-3 text-[#8c5214]">·</span>
-          {SITE.dates}
         </p>
+        <div data-hero-fade className="pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-3 md:gap-4">
+          <a
+            ref={cta}
+            href={SITE.registerUrl}
+            onClick={onRegister}
+            className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-night px-7 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-papyrus shadow-[0_14px_32px_-10px_rgba(18,12,8,0.55)] transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 md:h-[54px] md:px-8 md:text-[14px]"
+          >
+            Register
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gold transition-colors duration-500 group-hover:bg-night" />
+          </a>
+          <a
+            href="#merch"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToTarget('#merch');
+            }}
+            className="inline-flex h-12 items-center rounded-full border border-ink/40 bg-[#FAF4E8]/70 px-7 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-ink backdrop-blur-[3px] transition-[background-color,border-color,transform] duration-500 ease-[var(--ease-expo)] hover:border-ink hover:bg-[#FAF4E8] active:scale-95 md:h-[54px] md:px-8 md:text-[14px]"
+          >
+            Merch
+          </a>
+        </div>
       </div>
 
       {/* Scroll to continue cue */}

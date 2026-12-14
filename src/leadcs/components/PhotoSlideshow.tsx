@@ -1,20 +1,23 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight } from 'lucide-react';
-import { PHOTOS, type Photo } from '../data';
+import { MOMENTS, PHOTOS, type Photo } from '../data';
 import { getLenis, prefersReducedMotion } from '../lib/motion';
 import InfiniteLayersShowcase from './InfiniteLayersShowcase';
 
-// 2-column 3D scroll grid (16 items) + 7-column staggered full grid (28 items)
-const SCROLL_GRID_PHOTOS = Array.from({ length: 16 }, (_, i) => PHOTOS[i % PHOTOS.length]);
-const FULL_GRID_PHOTOS = Array.from({ length: 28 }, (_, i) => PHOTOS[i % PHOTOS.length]);
+// 2-column 3D scroll grid, one titled group per part of the event (2 rows each) + 5-column staggered full grid (20 items)
+const PHOTOS_PER_MOMENT = 4;
+const MOMENT_GROUPS = MOMENTS.map(({ id, label }) => {
+  const pool = PHOTOS.filter((p) => p.moment === id);
+  return { id, label, photos: pool.length ? Array.from({ length: PHOTOS_PER_MOMENT }, (_, i) => pool[i % pool.length]) : [] };
+}).filter((g) => g.photos.length);
+const FULL_GRID_PHOTOS = Array.from({ length: 20 }, (_, i) => PHOTOS[i % PHOTOS.length]);
 const HEADLINE_TEXT = 'LEADCS 12.0';
 
 export default function PhotoSlideshow() {
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const marqueeRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const fullGridRef = useRef<HTMLDivElement>(null);
 
@@ -39,73 +42,68 @@ export default function PhotoSlideshow() {
   useLayoutEffect(() => {
     const section = sectionRef.current;
     const grid = gridRef.current;
-    const marqueeInner = marqueeRef.current;
     const textEl = textRef.current;
     const gridFull = fullGridRef.current;
     if (!section || !grid || !PHOTOS.length || prefersReducedMotion()) return;
 
     const ctx = gsap.context(() => {
-      // 1. 3D staggered scroll grid items
+      // 1. Clip reveal: each frame wipes open from the bottom while the photo inside settles from a zoom.
+      //    The right-hand photo of a row opens a beat later. Once open, the photo drifts against its frame.
       const imageWraps = Array.from(grid.querySelectorAll<HTMLElement>('.s3d-grid__imgwrap'));
       imageWraps.forEach((imageWrap, index) => {
         const imgEl = imageWrap.querySelector<HTMLElement>('.s3d-grid__img');
-        const leftSide = index % 2 === 0;
+        const lag = index % 2 === 0 ? 0 : 7; // % of viewport
 
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: imageWrap,
-            start: 'top bottom+=10%',
-            end: 'bottom top-=25%',
-            scrub: true,
-          },
-        });
-
-        tl.from(imageWrap, {
-          startAt: { autoAlpha: 1, filter: 'blur(0px) brightness(100%)' },
-          z: 300,
-          rotateX: 70,
-          rotateZ: leftSide ? 5 : -5,
-          xPercent: leftSide ? -40 : 40,
-          skewX: leftSide ? -20 : 20,
-          yPercent: 100,
-          autoAlpha: 0,
-          filter: 'blur(6px) brightness(115%)',
-          ease: 'sine',
-        }).to(imageWrap, {
-          z: 300,
-          rotateX: -50,
-          rotateZ: leftSide ? -1 : 1,
-          xPercent: leftSide ? -20 : 20,
-          skewX: leftSide ? 10 : -10,
-          autoAlpha: 0,
-          filter: 'blur(4px) brightness(115%)',
-          ease: 'sine.in',
-        });
-
-        if (imgEl) {
-          tl.from(imgEl, { scaleY: 1.8, ease: 'sine' }, 0).to(imgEl, { scaleY: 1.8, ease: 'sine.in' }, '>');
-        }
-      });
-
-      // 2. Horizontal marquee synced to the 3D scroll grid (visible only after header scrolls past)
-      if (marqueeInner) {
-        const markEl = marqueeInner.parentElement;
-        if (markEl) gsap.set(markEl, { autoAlpha: 0 });
         gsap
           .timeline({
             scrollTrigger: {
-              trigger: grid,
-              start: 'top 22%',
-              end: 'bottom 55%',
-              scrub: true,
-              onEnter: () => markEl && gsap.to(markEl, { autoAlpha: 1, duration: 0.25, overwrite: 'auto' }),
-              onLeave: () => markEl && gsap.to(markEl, { autoAlpha: 0, duration: 0.25, overwrite: 'auto' }),
-              onEnterBack: () => markEl && gsap.to(markEl, { autoAlpha: 1, duration: 0.25, overwrite: 'auto' }),
-              onLeaveBack: () => markEl && gsap.to(markEl, { autoAlpha: 0, duration: 0.25, overwrite: 'auto' }),
+              trigger: imageWrap,
+              start: `top ${96 - lag}%`,
+              end: `top ${52 - lag}%`,
+              scrub: 0.6,
             },
           })
-          .fromTo(marqueeInner, { x: '100vw' }, { x: '-100%', ease: 'sine' });
-      }
+          .fromTo(imageWrap, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', ease: 'power3.out' }, 0)
+          .fromTo(imgEl, { scale: 1.25 }, { scale: 1, ease: 'power3.out' }, 0);
+
+        gsap.fromTo(
+          imgEl,
+          { yPercent: -6 },
+          {
+            yPercent: 6,
+            ease: 'none',
+            scrollTrigger: { trigger: imageWrap, start: 'top bottom', end: 'bottom top', scrub: true },
+          },
+        );
+      });
+
+      // 2. Group headings: letters flip up from below, fanning out from the centre, then drift away above
+      grid.querySelectorAll<HTMLElement>('.s3d-group').forEach((heading) => {
+        const glyphs = heading.querySelectorAll<HTMLElement>('.s3d-group__glyph');
+        const index = heading.querySelector<HTMLElement>('.s3d-group__index');
+        gsap
+          .timeline({ scrollTrigger: { trigger: heading, start: 'top bottom-=8%', end: 'center 55%', scrub: true } })
+          .from(glyphs, {
+            yPercent: 120,
+            rotateX: -95,
+            autoAlpha: 0,
+            filter: 'blur(10px)',
+            stagger: { each: 0.06, from: 'center' },
+            ease: 'expo.out',
+          })
+          .from(index, { autoAlpha: 0, y: 12, ease: 'power2.out' }, 0.25);
+        gsap
+          .timeline({ scrollTrigger: { trigger: heading, start: 'center 28%', end: 'bottom top', scrub: true } })
+          .to(glyphs, {
+            yPercent: -70,
+            rotateX: 70,
+            autoAlpha: 0,
+            filter: 'blur(8px)',
+            stagger: { each: 0.04, from: 'edges' },
+            ease: 'sine.in',
+          })
+          .to(index, { autoAlpha: 0, ease: 'none' }, 0);
+      });
 
       // 3. Center-outward split-character reveal
       if (textEl) {
@@ -186,34 +184,38 @@ export default function PhotoSlideshow() {
           </h2>
         </div>
 
-        {/* Horizontal marquee passing across the center of the 3D grid with edge fade */}
-        <div className="s3d-mark s3d-shadow" aria-hidden="true">
-          <div ref={marqueeRef} className="s3d-mark__inner font-nav text-ink">
-            <span>LeadCS 12.0</span>
-            <span>Opening Ceremony</span>
-            <span>Outbound Trials</span>
-            <span>Keynote Session</span>
-            <span>Cultural Night</span>
-            <span>Closing Circle</span>
-          </div>
-        </div>
-
         {/* 2-Column 3D Staggered Scroll Grid (narrow centered spine, no inline captions) */}
         <div ref={gridRef} className="s3d-grid">
-          {SCROLL_GRID_PHOTOS.map((photo, i) => (
-            <figure key={i} className="s3d-grid__item">
-              <button
-                type="button"
-                onClick={() => setSelectedPhoto(photo)}
-                className="s3d-grid__imgwrap"
-                aria-label={`View ${photo.caption}`}
-              >
-                <div
-                  className="s3d-grid__img"
-                  style={{ backgroundImage: `url(${photo.src || '/assets/prophecy-crowd.jpg'})` }}
-                />
-              </button>
-            </figure>
+          {MOMENT_GROUPS.map((group, g) => (
+            <Fragment key={group.id}>
+              <h3 className="s3d-group" aria-label={group.label}>
+                <span className="s3d-group__index font-nav" aria-hidden="true">
+                  {String(g + 1).padStart(2, '0')} / {String(MOMENT_GROUPS.length).padStart(2, '0')}
+                </span>
+                <span className="s3d-group__word font-monument" aria-hidden="true">
+                  {group.label.split('').map((ch, i) => (
+                    <span key={i} className="s3d-group__glyph">
+                      {ch === ' ' ? '\u00A0' : ch}
+                    </span>
+                  ))}
+                </span>
+              </h3>
+              {group.photos.map((photo, i) => (
+                <figure key={i} className="s3d-grid__item" data-moment={group.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPhoto(photo)}
+                    className="s3d-grid__imgwrap"
+                    aria-label={`View ${photo.caption}`}
+                  >
+                    <div
+                      className="s3d-grid__img"
+                      style={{ backgroundImage: `url(${photo.src || '/assets/prophecy-crowd.jpg'})` }}
+                    />
+                  </button>
+                </figure>
+              ))}
+            </Fragment>
           ))}
         </div>
 
@@ -226,7 +228,7 @@ export default function PhotoSlideshow() {
           ))}
         </div>
 
-        {/* 7-Column Staggered Full Grid */}
+        {/* 5-Column Staggered Full Grid */}
         <div ref={fullGridRef} className="s3d-full">
           {FULL_GRID_PHOTOS.map((photo, i) => (
             <figure key={i} className="s3d-full__item">

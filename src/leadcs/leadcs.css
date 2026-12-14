@@ -64,7 +64,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: 3px;
-  border-radius: 6px;
 }
 
 /* Custom cursor (fine pointers only, class added on first pointermove) */
@@ -259,74 +258,83 @@ body {
   padding: clamp(1rem, 4svh, 2.5rem) 1.5rem 2rem;
 }
 
-.s3d-mark {
-  position: fixed;
-  top: 50%;
-  left: 0;
-  transform: translateY(-50%);
-  z-index: 50;
-  width: 100%;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-}
-
-.s3d-shadow {
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%);
-}
-
-.s3d-mark__inner {
-  display: flex;
-  gap: 3rem;
-  width: max-content;
-  position: relative;
-  z-index: 1;
-  will-change: transform;
-}
-
-.s3d-mark__inner span {
-  white-space: nowrap;
-  text-transform: uppercase;
-  font-size: clamp(1.75rem, 3.2vw, 3rem);
-  line-height: 1;
-  letter-spacing: 0.04em;
-}
-
 .s3d-grid {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 300px;
+  max-width: min(980px, 90vw);
   margin: 4vh auto 12vh;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 2rem;
+  gap: clamp(1rem, 3vw, 3rem);
   padding: 4vh 0;
+}
+
+/* Heading above each photo group (Opening, Sessions, ...): spans both columns, sits in the gap. */
+.s3d-group {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin: clamp(3rem, 9vh, 6rem) 0 clamp(0.5rem, 2vh, 1.25rem);
+  color: var(--color-ink);
+  text-align: center;
+}
+.s3d-group:first-child {
+  margin-top: 0;
+}
+.s3d-group__index {
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  color: var(--color-gold-deep);
+}
+.s3d-group__word {
+  display: flex;
+  justify-content: center;
+  font-size: clamp(2.4rem, 7vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  perspective: 700px;
+}
+.s3d-group__glyph {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity, filter;
 }
 
 .s3d-grid__item {
   margin: 0;
   position: relative;
   z-index: 1;
-  perspective: 800px;
-  will-change: transform, opacity;
 }
 
 .s3d-grid__imgwrap {
   display: block;
   width: 100%;
-  aspect-ratio: 1.2;
+  aspect-ratio: 1.35;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   position: relative;
   overflow: hidden;
-  transform-style: preserve-3d;
   background: var(--color-papyrus-deep);
   box-shadow: 0 12px 28px rgba(30, 20, 13, 0.14);
   cursor: pointer;
-  will-change: filter, transform;
+  will-change: clip-path;
+  transition: transform 0.5s var(--ease-expo), box-shadow 0.5s var(--ease-expo);
+}
+
+/* In the clip-reveal grid the photo is taller than its frame, so its scroll drift never shows an edge.
+   GSAP drives its transform, so no CSS transition here. */
+.s3d-grid__imgwrap .s3d-grid__img {
+  position: absolute;
+  left: 0;
+  top: -8%;
+  height: 116%;
+  transition: none;
 }
 
 .s3d-grid__img {
@@ -339,8 +347,9 @@ body {
   transition: transform 0.6s var(--ease-expo);
 }
 
-.s3d-grid__imgwrap:hover .s3d-grid__img {
-  transform: scale(1.06);
+.s3d-grid__imgwrap:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(30, 20, 13, 0.22);
 }
 
 .s3d-text {
@@ -352,10 +361,11 @@ body {
   text-transform: uppercase;
   font-size: clamp(3rem, 12vw, 9rem);
   font-weight: 800;
-  line-height: 0.75;
-  letter-spacing: -0.02em;
+  /* Room for Cinzel's full glyph height: the box clips so letters can rise in from below. */
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   margin: 8vh auto 6vh;
-  padding: 0 1rem;
+  padding: 0.08em 1rem;
   overflow: hidden;
 }
 
@@ -368,20 +378,23 @@ body {
   position: relative;
   z-index: 2;
   width: 100%;
-  padding: 1rem;
-  margin: 6vh 0;
+  max-width: 1600px;
+  padding: 1rem clamp(1rem, 3vw, 2.5rem);
+  margin: 6vh auto;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 1rem;
-  aspect-ratio: 1.5;
+  grid-template-columns: repeat(5, 1fr);
+  gap: clamp(0.75rem, 1.5vw, 1.5rem);
+}
+
+.s3d-full .s3d-full__item {
+  aspect-ratio: 0.85;
 }
 
 @media (max-width: 768px) {
   .s3d-full {
-    grid-template-columns: repeat(3, 1fr);
-    aspect-ratio: auto;
+    grid-template-columns: repeat(2, 1fr);
   }
-  .s3d-full__item {
+  .s3d-full .s3d-full__item {
     aspect-ratio: 1.2;
   }
 }
@@ -443,11 +456,6 @@ body {
   box-shadow: 0 10px 28px rgba(232, 178, 67, 0.22);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .s3d-mark {
-    display: none;
-  }
-}
 
 /* Full Showcase Modal */
 .showcase-modal {
@@ -750,5 +758,72 @@ html.dragging #ilg-hero {
     width: 100%;
     max-width: 1120px;
     margin: 0 auto;
+  }
+}
+
+/* ==========================================================================
+   Intro: Enter gate, then the "<presenter> presents" page
+   ========================================================================== */
+html.is-locked,
+html.is-locked body {
+  overflow: hidden;
+}
+/* Scroll lock while the prologue plays itself. Only on <html>: putting overflow on <body> too
+   would make <body> a scroll container and un-stick the prologue's sticky stage. */
+html.is-autoplay {
+  overflow: hidden;
+}
+.prologue {
+  /* The pinned prologue: night and story lines, sandstorm, then "presents" (which dissolves on its own). */
+  height: 540vh;
+  /* Cream behind the stage everywhere except its last screen, where the hero waits underneath:
+     while the hero rises into place during the dissolve, the space above it stays cream. */
+  background: linear-gradient(#f4e8d2 calc(100% - 100svh), transparent 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .prologue {
+    height: 100svh;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Tuck the hero under the prologue's last screen, so the prologue dissolves straight into it. */
+  .hero-under-prologue {
+    margin-top: -100svh;
+  }
+}
+.night-line {
+  font-family: var(--font-monument);
+  font-weight: 500;
+  font-size: clamp(1.35rem, 2.9vw, 2.6rem);
+  line-height: 1.3;
+  color: var(--color-papyrus);
+  text-shadow: 0 2px 24px rgba(8, 6, 18, 0.65);
+  will-change: opacity, transform;
+}
+/* Night dunes drift sideways like slow waves (paths repeat every --roll px). */
+.dune-roll {
+  animation: dune-roll var(--roll-dur, 30s) linear infinite;
+  will-change: transform;
+}
+@keyframes dune-roll {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--roll)); }
+}
+.loader-petals path {
+  transition: opacity 0.4s ease;
+}
+.loader-ring--ready .loader-petals {
+  /* The ring is drawn around (0,0) of its viewBox; spin on that point, not 50% of the box. */
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: loader-spin 40s linear infinite;
+}
+@keyframes loader-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dune-roll,
+  .loader-ring--ready .loader-petals {
+    animation: none;
   }
 }

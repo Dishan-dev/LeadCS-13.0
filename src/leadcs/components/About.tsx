@@ -395,24 +395,7 @@ export default function About() {
         data-prophecy-stage
         className="relative z-10 overflow-hidden px-5 pb-4 pt-16 md:px-10 md:pb-6 md:pt-20 lg:px-12"
       >
-        <div aria-hidden="true" className="mb-8 hidden items-center justify-between text-papyrus/45 md:flex">
-          <span>+</span>
-          <span>+</span>
-          <span className="font-nav text-[11px] uppercase tracking-[0.26em] text-gold/80">Scroll to explore</span>
-          <span>+</span>
-          <span>+</span>
-        </div>
-
-        <div className="relative z-10 flex w-full items-center justify-between">
-          <p className="font-nav text-[12px] font-medium uppercase tracking-[0.28em] text-gold md:text-[13px]">
-            Chapter I — The Prophecy
-          </p>
-          <p className="hidden font-nav text-[12px] uppercase tracking-[0.24em] text-white/75 sm:block">
-            {SITE.name} {SITE.edition} · {SITE.org}
-          </p>
-        </div>
-
-        <div className="relative z-10 mt-8 w-full md:mt-10">
+        <div className="relative z-10 w-full">
           <h2 className="font-monument text-[clamp(2.6rem,8.4vw,7.8rem)] font-bold uppercase leading-[0.95] tracking-[-0.025em] text-white">
             <span className="block overflow-hidden pb-[0.06em] pl-[4vw] md:pl-[14vw]">
               <span data-hero-line className="block">

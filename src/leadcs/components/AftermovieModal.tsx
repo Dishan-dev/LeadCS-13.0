@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { SITE } from '../data';
 import { getLenis } from '../lib/motion';
+import { fadeInAfterVideo, fadeOutForVideo } from '../lib/audio';
 
 type Props = { open: boolean; onClose: () => void };
 
@@ -28,6 +29,14 @@ export default function AftermovieModal({ open, onClose }: Props) {
       lastFocus.current?.focus?.();
     };
   }, [open, onClose]);
+
+  // Kept apart from the effect above: `onClose` changes on every parent render,
+  // and re-running the fades each time would bring the music back mid-video.
+  useEffect(() => {
+    if (!open) return;
+    fadeOutForVideo();
+    return () => fadeInAfterVideo();
+  }, [open]);
 
   return createPortal(
     <AnimatePresence>

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
 import { NAV, SITE } from '../data';
+import { isMusicOn, pauseMusic, toggleMusic } from '../lib/audio';
 import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
 import Logo from './Logo';
 
@@ -85,12 +86,12 @@ function SineWave({ active }: { active: boolean }) {
 export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' | 'team' }) {
   const [active, setActive] = useState<string>(currentPage === 'team' ? 'team' : 'home');
   const [onLight, setOnLight] = useState(currentPage === 'team');
+  const [overHero, setOverHero] = useState(false);
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [musicOn, setMusicOn] = useState(false);
 
   const clusterRef = useRef<HTMLDivElement>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -134,9 +135,16 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
         setOnLight(contactTop > y);
         return;
       }
-      const lightEl = document.getElementById('merch');
+      const lightEl = document.getElementById('showcase'); // cream from the showcase through Merch
       const lightTop = lightEl ? lightEl.getBoundingClientRect().top : Infinity;
-      setOnLight(lightTop <= y && contactTop > y);
+      // The "presents" page and the hero's pale papyrus sky are both cream, so the logo needs dark ink
+      // from the top of the page until the hero has scrolled away.
+      const heroEl = document.getElementById('home');
+      const heroBox = heroEl?.getBoundingClientRect();
+      const lightFrom = (document.getElementById('intro') ?? heroEl)?.getBoundingClientRect().top ?? Infinity;
+      const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && lightFrom <= y && heroBox.bottom > y;
+      setOverHero(onHero);
+      setOnLight(onHero || (lightTop <= y && contactTop > y));
     };
     checkSurface();
     window.addEventListener('scroll', checkSurface, { passive: true });
@@ -175,28 +183,14 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
   }, [open]);
 
   useEffect(() => {
+    setMusicOn(isMusicOn());
+    const onAudio = (e: Event) => setMusicOn(Boolean((e as CustomEvent<boolean>).detail));
+    window.addEventListener('leadcs:audio', onAudio);
     return () => {
-      audioRef.current?.pause();
-      audioRef.current = null;
+      window.removeEventListener('leadcs:audio', onAudio);
+      pauseMusic();
     };
   }, []);
-
-  const toggleMusic = () => {
-    if (!SITE.ambientAudioSrc) return;
-    if (!audioRef.current) {
-      const a = new Audio(SITE.ambientAudioSrc);
-      a.loop = true;
-      a.volume = 0.45;
-      audioRef.current = a;
-    }
-    const a = audioRef.current;
-    if (musicOn) {
-      a.pause();
-      setMusicOn(false);
-    } else {
-      a.play().then(() => setMusicOn(true)).catch(() => setMusicOn(false));
-    }
-  };
 
   const hrefFor = (id: string) => {
     if (id === 'team') return '/team.html';
@@ -219,19 +213,19 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
   };
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-50">
-      <nav aria-label="Primary" className="flex h-20 w-full items-center justify-between px-5 md:h-24 md:px-10 lg:px-12">
+    <header data-site-nav className="pointer-events-none fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
+      <nav aria-label="Primary" className="flex h-20 w-full items-center justify-between px-3.5 sm:px-5 md:h-24 md:px-10 lg:px-12">
         {/* Brand Logo */}
         <a
           href={hrefFor('home')}
           onClick={go('home')}
-          className={`pointer-events-auto transition-colors duration-300 ${onLight ? 'text-ink' : 'text-white'}`}
+          className={`pointer-events-auto -ml-3 rounded-full px-3 py-2.5 sm:-ml-4 sm:px-4 transition-[color,background-color,box-shadow] duration-300 ${onLight ? 'text-ink' : 'text-white'} ${overHero ? 'bg-[#FAF4E8]/85 shadow-[0_10px_28px_-10px_rgba(18,12,8,0.3)] backdrop-blur-[3px]' : 'bg-transparent'}`}
         >
           <Logo onLight={onLight} />
         </a>
 
         {/* Fixed-position Lusion Pill Cluster + Floating Menu Card */}
-        <div ref={clusterRef} className="pointer-events-auto relative flex items-center gap-3 md:gap-3.5">
+        <div ref={clusterRef} className="pointer-events-auto relative flex items-center gap-1.5 sm:gap-3 md:gap-3.5">
           {/* Lusion-style circular music toggle button (real-time Canvas sine wave) */}
           <button
             type="button"
@@ -239,7 +233,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             aria-pressed={musicOn}
             aria-label={musicOn ? 'Mute ambient music' : 'Play ambient music'}
             title={musicOn ? 'Mute ambient music' : 'Play ambient music'}
-            className="grid h-12 w-12 place-items-center rounded-full border border-ink/10 bg-[#FAF4E8] text-ink shadow-[0_10px_28px_-6px_rgba(18,12,8,0.28)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 md:h-[52px] md:w-[52px]"
+            className="hidden h-12 w-12 place-items-center rounded-full border sm:grid border-ink/10 bg-[#FAF4E8] text-ink shadow-[0_10px_28px_-6px_rgba(18,12,8,0.28)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 md:h-[52px] md:w-[52px]"
           >
             <SineWave active={musicOn} />
           </button>
@@ -276,7 +270,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             <a
               href={SITE.registerUrl}
               onClick={SITE.registerUrl.startsWith('#') ? go(SITE.registerUrl.slice(1)) : undefined}
-              className="group relative z-10 inline-flex h-12 items-center overflow-hidden rounded-full bg-night px-6 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-white transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 md:h-[52px] md:px-7 md:text-[14px]"
+              className="group relative z-10 inline-flex h-12 items-center overflow-hidden rounded-full bg-night px-3.5 sm:px-6 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-white transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 md:h-[52px] md:px-7 md:text-[14px]"
             >
               <ArrowRight
                 size={16}
@@ -302,7 +296,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             aria-expanded={open}
             aria-controls="lusion-nav-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}
-            className="group relative inline-flex h-12 items-center gap-3.5 rounded-full border border-ink/10 bg-[#FAF4E8] px-6 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-ink shadow-[0_10px_28px_-6px_rgba(18,12,8,0.28)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 md:h-[52px] md:px-7 md:text-[14px]"
+            className="group relative inline-flex h-12 items-center gap-2.5 sm:gap-3.5 rounded-full border border-ink/10 bg-[#FAF4E8] px-3.5 sm:px-6 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-ink shadow-[0_10px_28px_-6px_rgba(18,12,8,0.28)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 md:h-[52px] md:px-7 md:text-[14px]"
           >
             <span className="relative block h-[1.15em] w-[4.2em] overflow-hidden text-left leading-[1.15]">
               <span

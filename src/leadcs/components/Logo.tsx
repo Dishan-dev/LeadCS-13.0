@@ -6,7 +6,7 @@ export default function Logo({ className = '', onLight = false }: { className?: 
     return <img src={SITE.logoSrc} alt={SITE.org} className={`h-7 w-auto md:h-8 ${className}`} />;
   }
   return (
-    <span className={`inline-flex items-baseline gap-1.5 leading-none transition-colors duration-300 ${className}`} aria-label={SITE.org}>
+    <span className={`inline-flex items-baseline gap-1.5 whitespace-nowrap leading-none transition-colors duration-300 ${className}`} aria-label={SITE.org}>
       <span className="font-body text-[19px] font-bold tracking-tight md:text-[21px]">aiesec</span>
       <span className={`font-nav text-[11px] uppercase tracking-[0.18em] transition-colors duration-300 md:text-[12px] ${onLight ? 'text-gold-deep' : 'text-gold'}`}>
         in CS
