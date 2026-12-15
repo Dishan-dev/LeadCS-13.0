@@ -5,8 +5,9 @@ import { isFinePointer, prefersReducedMotion } from '../lib/motion';
 type Mode = '' | 'link' | 'play' | 'pause' | 'view' | 'drag';
 
 /**
- * High-contrast Egyptian sun-ring + diamond pointer.
- * Morphs into a filled gold disc with a label on data-cursor="play|pause|view|drag".
+ * A burning torch pointer that straightens and flares over links; a filled gold disc with a label appears on
+ * data-cursor="play|pause|view|drag".
+ * Torch art: "Animated pixel torch" by XLIVE99, OpenGameArt.org, CC0 (https://opengameart.org/content/animated-pixel-torch).
  */
 export default function Cursor() {
   const wrap = useRef<HTMLDivElement>(null);
@@ -72,16 +73,10 @@ export default function Cursor() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[400]" style={{ opacity: visible ? 1 : 0, transition: 'opacity .25s' }}>
       <div ref={wrap} className="absolute left-0 top-0 will-change-transform">
         <div className="-translate-x-1/2 -translate-y-1/2">
+          {/* gold disc that carries a label (play / pause / view / drag) */}
           <div
-            className="relative grid h-10 w-10 place-items-center rounded-full border-2 border-gold transition-[transform,background-color,border-color,box-shadow] duration-500 ease-[var(--ease-expo)]"
-            style={{
-              transform: labelled ? 'scale(2.2)' : mode === 'link' ? 'scale(1.42)' : 'scale(1)',
-              backgroundColor: labelled ? 'var(--color-gold)' : mode === 'link' ? 'rgba(232,178,67,0.2)' : 'rgba(18,12,8,0.12)',
-              borderColor: labelled ? 'transparent' : 'var(--color-gold)',
-              boxShadow: labelled
-                ? '0 6px 22px rgba(18,12,8,0.45)'
-                : '0 0 0 1px rgba(18,12,8,0.6), 0 0 14px rgba(232,178,67,0.35)',
-            }}
+            className="relative h-10 w-10 rounded-full bg-gold shadow-[0_6px_22px_rgba(18,12,8,0.45)] transition-[transform,opacity] duration-500 ease-[var(--ease-expo)]"
+            style={{ transform: labelled ? 'scale(2.2)' : 'scale(0.4)', opacity: labelled ? 1 : 0 }}
           />
           <span
             className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-nav text-[11px] font-bold uppercase tracking-[0.18em] text-night transition-opacity duration-300"
@@ -92,9 +87,24 @@ export default function Cursor() {
         </div>
       </div>
       <div ref={dot} className="absolute left-0 top-0 will-change-transform">
-        <div
-          className="h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border-[1.5px] border-night bg-gold shadow-[0_0_6px_rgba(18,12,8,0.5)] transition-opacity duration-200"
-          style={{ opacity: labelled ? 0 : 1 }}
+        {/* a burning torch, held at a tilt; the tip of the flame is the hotspot */}
+        <img
+          src="/assets/cursor-torch.webp"
+          alt=""
+          width={23}
+          height={48}
+          draggable={false}
+          className="block h-[48px] w-[23px] max-w-none select-none [image-rendering:pixelated] transition-[transform,opacity,filter] duration-300 ease-out"
+          style={{
+            translate: '-9px -1px',
+            transformOrigin: '9px 1px',
+            transform: mode === 'link' ? 'rotate(4deg) scale(1.12)' : 'rotate(20deg)',
+            opacity: labelled ? 0 : 1,
+            filter:
+              mode === 'link'
+                ? 'drop-shadow(0 0 8px rgba(255,170,70,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.6))'
+                : 'drop-shadow(0 0 5px rgba(255,170,70,0.6)) drop-shadow(0 2px 3px rgba(0,0,0,0.6))',
+          }}
         />
       </div>
     </div>

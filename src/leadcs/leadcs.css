@@ -809,21 +809,131 @@ html.is-autoplay {
   from { transform: translateX(0); }
   to { transform: translateX(var(--roll)); }
 }
-.loader-petals path {
-  transition: opacity 0.4s ease;
+/* ---------- Enter button: a gold cartouche ----------
+   Rest: dark stone inside a double gold frame, an ankh and an eye of Horus either side, breathing glow.
+   Hover: molten gold wells up from the bottom, a band of light sweeps across, the glyphs step outward
+   and catch fire, and the cartouche lifts. */
+.gate-btn {
+  isolation: isolate;
+  background: linear-gradient(180deg, rgba(34, 22, 14, 0.82), rgba(14, 9, 6, 0.88));
+  box-shadow:
+    0 0 0 1.5px rgba(232, 178, 67, 0.95),
+    inset 0 0 0 4px rgba(14, 9, 6, 0.9),
+    inset 0 0 0 5px rgba(232, 178, 67, 0.45),
+    0 10px 30px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s ease, color 0.45s ease;
 }
-.loader-ring--ready .loader-petals {
-  /* The ring is drawn around (0,0) of its viewBox; spin on that point, not 50% of the box. */
-  transform-box: view-box;
-  transform-origin: 0 0;
-  animation: loader-spin 40s linear infinite;
+/* a slow ripple of light calling the visitor in */
+.gate-btn::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: gate-call 2.8s ease-out infinite;
 }
-@keyframes loader-spin {
-  to { transform: rotate(360deg); }
+.gate-btn:hover::after{
+  animation: none;
+}
+.gate-btn__fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 60% at 50% 0%, #ffe3a1 0%, transparent 60%),
+    linear-gradient(180deg, #f6c95c 0%, #e8b243 45%, #b9781f 100%);
+  clip-path: inset(100% 0 0 0 round 999px);
+  transition: clip-path 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.gate-btn__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 248, 225, 0.75) 50%, transparent 65%);
+  background-size: 250% 100%;
+  background-position: 130% 0;
+  opacity: 0;
+}
+.gate-btn__glyph {
+  font-size: 1.35em;
+  letter-spacing: 0;
+  line-height: 1;
+  color: rgba(232, 178, 67, 0.7);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), color 0.45s ease, text-shadow 0.45s ease;
+}
+.gate-btn__bar {
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  height: 62%;
+  width: 2px;
+  border-radius: 2px;
+  background: #e8b243;
+  translate: 0 -50%;
+  transition: height 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease;
+}
+.gate-btn:hover{
+  transform: translateY(-2px);
+  color: #1d1009;
+  box-shadow:
+    0 0 0 1.5px #ffd98a,
+    inset 0 0 0 4px rgba(255, 228, 160, 0.0),
+    inset 0 0 0 5px rgba(120, 70, 20, 0.5),
+    0 0 26px rgba(240, 160, 60, 0.65),
+    0 0 70px rgba(232, 140, 40, 0.35),
+    0 14px 34px rgba(0, 0, 0, 0.5);
+}
+.gate-btn:hover .gate-btn__fill{
+  clip-path: inset(0 0 0 0 round 999px);
+}
+.gate-btn:hover .gate-btn__sheen{
+  opacity: 1;
+  animation: gate-sheen 1.6s 0.35s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+.gate-btn:hover .gate-btn__glyph{
+  color: #3a1c08;
+  text-shadow: 0 0 10px rgba(255, 240, 200, 0.9);
+}
+.gate-btn:hover .gate-btn__glyph--l{
+  transform: translateX(-5px) rotate(-8deg);
+}
+.gate-btn:hover .gate-btn__glyph--r{
+  transform: translateX(5px) scale(1.12);
+}
+.gate-btn:hover .gate-btn__bar{
+  height: 86%;
+  box-shadow: 0 0 10px rgba(255, 200, 100, 0.9);
+}
+.gate-btn:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: 5px;
+}
+.gate-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+@keyframes gate-sheen {
+  0% { background-position: 130% 0; }
+  70%, 100% { background-position: -30% 0; }
+}
+/* scroll cue: a drop of gold falling down a thread */
+@keyframes cue-drop {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+@keyframes gate-call {
+  0% { box-shadow: 0 0 0 0 rgba(232, 178, 67, 0.4); }
+  70% { box-shadow: 0 0 0 16px rgba(232, 178, 67, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(232, 178, 67, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dune-roll,
-  .loader-ring--ready .loader-petals {
+  .gate-btn::after,
+  .gate-btn__sheen {
     animation: none;
   }
 }

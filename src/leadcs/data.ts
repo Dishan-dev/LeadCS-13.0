@@ -127,10 +127,10 @@ export const MERCH: MerchItem[] = [
 export const INTRO = {
   /** Shown on its own page after the night desert: "<presenter> presents", and at the foot of the gate. */
   presenter: 'AIESEC in University of Moratuwa',
-  /** Told one after another over the night desert as the visitor scrolls. */
+  /** Told one after another as the visitor walks the painted corridor. */
   narration: [
-    'Five thousand years ago, on the banks of the Nile, a people raised monuments that still outlast the sand.',
-    'Not by the strength of one, but by thousands, moving as one.',
+    'No pharaoh raised these walls. Thousands of hands did, each one choosing to lead where it stood.',
+    'Walk the hall they left behind. At its end waits a crown that no one wears alone.',
   ],
 };
 

@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { INTRO, SITE } from '../../data';
 import { playMusic } from '../../lib/audio';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
+import { emit, on, sceneReady } from '../../lib/sceneBus';
 
-const PETALS = 28;
-const R = 86;
+const HIEROGLYPHS = { fontFamily: '"Noto Sans Egyptian Hieroglyphs", serif' };
 
-/** A lotus-petal ring that fills while assets load, then becomes the ENTER gate. */
+/**
+ * The ENTER gate: the words and the button, laid over the 3D temple that the prologue renders behind it
+ * (see TombScene). The cursor's torch lights the stone there; here it only sheds embers. While the site loads,
+ * light grows in the seam of the doors; Enter swings them open and walks the camera to the threshold.
+ */
 export default function Loader() {
   const root = useRef<HTMLDivElement>(null);
+  const embersRef = useRef<HTMLCanvasElement>(null);
   const [pct, setPct] = useState(0);
   const [ready, setReady] = useState(false);
   const [gone, setGone] = useState(false);
@@ -21,22 +26,111 @@ export default function Loader() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // progress: real load signals, smoothed so it never jumps
+  // arrival: the words rise out of the dark
+  useLayoutEffect(() => {
+    if (prefersReducedMotion() || !root.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from('[data-gate-rise]', { opacity: 0, y: 22, duration: 1.3, stagger: 0.14, ease: 'power3.out', delay: 0.4 });
+    }, root.current);
+    return () => ctx.revert();
+  }, []);
+
+  // embers shed by the torch as it moves
+  useEffect(() => {
+    const canvas = embersRef.current;
+    if (!canvas || prefersReducedMotion() || !window.matchMedia('(pointer: fine)').matches) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = () => {
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+    };
+    size();
+    window.addEventListener('resize', size);
+
+    type Ember = { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number };
+    const embers: Ember[] = [];
+    let last = { x: 0, y: 0 };
+    const move = (e: PointerEvent) => {
+      const dist = Math.hypot(e.clientX - last.x, e.clientY - last.y);
+      last = { x: e.clientX, y: e.clientY };
+      const n = Math.min(3, Math.floor(dist / 14) + (Math.random() < 0.35 ? 1 : 0));
+      for (let i = 0; i < n && embers.length < 140; i++) {
+        embers.push({
+          x: e.clientX + (Math.random() - 0.5) * 10,
+          y: e.clientY + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: -0.4 - Math.random() * 1.1,
+          life: 0,
+          max: 50 + Math.random() * 60,
+          r: 0.8 + Math.random() * 1.8,
+        });
+      }
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+
+    let raf = 0;
+    const draw = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = embers.length - 1; i >= 0; i--) {
+        const p = embers[i];
+        p.life++;
+        p.vx += (Math.random() - 0.5) * 0.08;
+        p.vy *= 0.992;
+        p.x += p.vx;
+        p.y += p.vy;
+        const t = p.life / p.max;
+        if (t >= 1) {
+          embers.splice(i, 1);
+          continue;
+        }
+        const a = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+        g.addColorStop(0, `rgba(255,226,160,${0.95 * a})`);
+        g.addColorStop(0.35, `rgba(244,150,60,${0.55 * a})`);
+        g.addColorStop(1, 'rgba(200,80,30,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('resize', size);
+    };
+  }, []);
+
+  // progress: the page, the fonts and the temple's textures, smoothed so it never jumps
   useEffect(() => {
     let loaded = false;
-    const done = () => (loaded = true);
     const pageLoaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => window.addEventListener('load', r, { once: true }));
-    Promise.all([pageLoaded, document.fonts?.ready ?? Promise.resolve()]).then(done);
+    // never hang on the scene: if it can't load (no WebGL), carry on after a while
+    const scene = Promise.race([sceneReady, new Promise((r) => setTimeout(r, 12000))]);
+    Promise.all([pageLoaded, document.fonts?.ready ?? Promise.resolve(), scene]).then(() => (loaded = true));
     const t0 = performance.now();
-    const minMs = prefersReducedMotion() ? 200 : 1800;
+    const minMs = prefersReducedMotion() ? 200 : 2400;
     let v = 0;
     let raf = 0;
+    let last = t0;
     const tick = () => {
-      const time = Math.min(1, (performance.now() - t0) / minMs);
+      // timed by the clock, not by frames, so a slow device never stalls it
+      const now = performance.now();
+      const dt = Math.min(0.5, (now - last) / 1000);
+      last = now;
+      const time = Math.min(1, (now - t0) / minMs);
       const target = loaded ? 100 * time : Math.min(90, 100 * time);
-      v += (target - v) * 0.08;
+      v += (target - v) * (1 - Math.exp(-dt * 6));
       if (loaded && time >= 1 && v > 99.4) v = 100;
-      setPct(Math.round(v));
+      const p = Math.round(v);
+      setPct(p);
+      emit('progress', p);
       if (v >= 100) {
         setReady(true);
         return;
@@ -48,6 +142,7 @@ export default function Loader() {
   }, []);
 
   const enter = (withSound: boolean) => {
+    if (!ready) return;
     if (withSound) void playMusic();
     window.scrollTo(0, 0);
     const finish = () => {
@@ -58,58 +153,82 @@ export default function Loader() {
     };
     if (prefersReducedMotion()) return finish();
     const el = root.current!;
-    gsap
-      .timeline({ onComplete: finish })
-      .to(el.querySelector('[data-ring]'), { scale: 1.35, opacity: 0, duration: 0.9, ease: 'power2.in' }, 0)
-      .to(el.querySelectorAll('[data-loader-fade]'), { opacity: 0, y: 10, duration: 0.5, ease: 'power2.in' }, 0)
-      .to(el, { opacity: 0, duration: 0.9, ease: 'power2.inOut' }, 0.45);
+    // the words lift away while the doors swing open behind them; hand over once the camera is at the threshold
+    let handedOver = false;
+    const handOver = () => {
+      if (handedOver) return;
+      handedOver = true;
+      gsap.to(el, { opacity: 0, duration: 0.5, ease: 'power2.out', onComplete: finish });
+    };
+    const off = on('opened', () => {
+      off();
+      handOver();
+    });
+    setTimeout(handOver, 4000); // in case the scene never answers
+    gsap.to(el.querySelectorAll('[data-gate-rise]'), { opacity: 0, y: -18, duration: 0.6, ease: 'power2.in', stagger: 0.05 });
+    emit('hot', false);
+    emit('open');
   };
 
   if (gone) return null;
 
-  const circ = 2 * Math.PI * (R - 14);
   return (
-    <div ref={root} role="dialog" aria-modal="true" aria-label={`${SITE.name} ${SITE.edition}: intro`} className="fixed inset-0 z-[400] flex flex-col items-center justify-center bg-[#120C08] text-papyrus">
-      <div data-loader-fade className="absolute left-6 top-6 font-monument text-sm font-semibold uppercase tracking-[0.3em] text-papyrus/70 md:left-10 md:top-8">
-        {SITE.name} {SITE.edition}
-      </div>
+    <div
+      ref={root}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${SITE.name} ${SITE.edition}: intro`}
+      className="fixed inset-0 z-[400] overflow-hidden text-papyrus"
+    >
+      <canvas ref={embersRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
 
-      <div data-ring className="relative h-[220px] w-[220px]">
-        <svg viewBox="-110 -110 220 220" className={`absolute inset-0 h-full w-full ${ready ? 'loader-ring--ready' : ''}`} aria-hidden="true">
-          <g className="loader-petals" fill="none" stroke="#E8B243" strokeWidth="1.4">
-            {Array.from({ length: PETALS }, (_, i) => (
-              <path key={i} transform={`rotate(${(360 / PETALS) * i})`} d={`M0 ${-R + 14} C 9 ${-R + 6} 9 ${-R - 4} 0 ${-R - 12} C -9 ${-R - 4} -9 ${-R + 6} 0 ${-R + 14} Z`} opacity={i / PETALS < pct / 100 ? 1 : 0.25} />
-            ))}
-          </g>
-          <circle r={R - 14} fill="none" stroke="#E8B243" strokeOpacity="0.2" strokeWidth="1" />
-          <circle r={R - 14} fill="none" stroke="#E8B243" strokeWidth="1.6" strokeDasharray={circ} strokeDashoffset={circ * (1 - pct / 100)} transform="rotate(-90)" strokeLinecap="round" />
-        </svg>
-        {ready ? (
-          <button
-            type="button"
-            autoFocus
-            onClick={() => enter(true)}
-            className="absolute inset-[34px] grid place-items-center rounded-full font-monument text-lg font-semibold uppercase tracking-[0.32em] text-papyrus transition-colors duration-300 hover:bg-gold/15 hover:text-gold focus:outline-none focus-visible:bg-gold/15 focus-visible:text-gold"
-          >
-            <span className="pl-[0.32em]">Enter</span>
-          </button>
-        ) : (
-          <div className="absolute inset-0 grid place-items-center font-monument text-3xl font-semibold text-gold" aria-live="polite">
-            {pct}
-          </div>
-        )}
-      </div>
+      {/* night over the tower tops, so the words read */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[40vh] bg-gradient-to-b from-[#07060b]/90 via-[#07060b]/50 to-transparent" />
 
-      <div data-loader-fade className={`mt-10 flex flex-col items-center gap-3 text-center transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`}>
-        <p className="font-body text-sm text-papyrus/70">Best experienced with sound on</p>
-        <button type="button" onClick={() => enter(false)} disabled={!ready} className="font-body text-xs uppercase tracking-[0.2em] text-papyrus/50 underline-offset-4 hover:text-gold hover:underline">
-          Enter without sound
-        </button>
-      </div>
+      <div className="pointer-events-none absolute inset-x-0 top-[9vh] flex flex-col items-center px-6 text-center max-md:top-[8vh]">
+        <p data-gate-rise className="font-monument text-[11px] font-semibold uppercase tracking-[0.42em] text-gold/90 md:text-[13px]">
+          <span className="pl-[0.42em]">{INTRO.presenter}</span>
+        </p>
+        <p
+          data-gate-rise
+          className="mt-3 whitespace-nowrap font-display text-[clamp(2.8rem,9vw,7.5rem)] uppercase leading-[0.9] tracking-[0.05em] text-[#f7e7c4] [text-shadow:0_2px_0_rgba(0,0,0,0.35),0_0_50px_rgba(240,170,80,0.28)]"
+        >
+          {SITE.name} <span className="text-gold">{SITE.edition}</span>
+        </p>
 
-      <p data-loader-fade className="absolute bottom-8 px-6 text-center font-body text-xs uppercase tracking-[0.3em] text-papyrus/40">
-        {INTRO.presenter}
-      </p>
+        <div data-gate-rise className="pointer-events-auto mt-8 flex h-[56px] items-center">
+          {ready ? (
+            <button
+              type="button"
+              onClick={() => enter(true)}
+              onPointerEnter={() => emit('hot', true)}
+              onPointerLeave={() => emit('hot', false)}
+              className="gate-btn group relative flex items-center gap-4 whitespace-nowrap rounded-full py-3 pl-7 pr-8 font-monument text-[11px] font-bold uppercase tracking-[0.34em] text-gold focus:outline-none md:text-xs"
+            >
+              {/* molten gold rising up through the cartouche */}
+              <span aria-hidden="true" className="gate-btn__fill" />
+              {/* a band of light passing over the gold */}
+              <span aria-hidden="true" className="gate-btn__sheen" />
+              <span aria-hidden="true" className="gate-btn__glyph gate-btn__glyph--l" style={HIEROGLYPHS}>
+                𓋹
+              </span>
+              <span className="gate-btn__label relative pl-[0.34em]">Enter the temple</span>
+              <span aria-hidden="true" className="gate-btn__glyph gate-btn__glyph--r" style={HIEROGLYPHS}>
+                𓂀
+              </span>
+              {/* the bar that closes a cartouche */}
+              <span aria-hidden="true" className="gate-btn__bar" />
+            </button>
+          ) : (
+            <div className="flex flex-col items-center gap-3" aria-live="polite">
+              <span className="font-monument text-xs uppercase tracking-[0.4em] text-papyrus/60">The torches are being lit</span>
+              <span className="relative h-px w-48 overflow-hidden bg-papyrus/15">
+                <span className="absolute inset-y-0 left-0 bg-gold transition-[width] duration-200" style={{ width: `${pct}%` }} />
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
