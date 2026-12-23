@@ -10,6 +10,7 @@ import Hero from './components/hero/Hero';
 import Loader from './components/intro/Loader';
 import Prologue from './components/intro/Prologue';
 import About from './components/About';
+import Journey from './components/journey/Journey';
 import Sunrise from './components/Sunrise';
 import PhotoSlideshow from './components/PhotoSlideshow';
 import TempleRoom, { TempleHall } from './components/TempleRoom';
@@ -58,13 +59,19 @@ export default function App() {
         <Prologue />
         <Hero />
         <About />
-        <Sunrise />
-        <PhotoSlideshow />
-        <TempleRoom>
-          <VenueShowcase />
-          <TempleHall mural="/assets/tomb/mural_545140.webp" aspect={2.158} />
-          <Merch />
-        </TempleRoom>
+        <Journey
+          fallback={
+            <>
+              <Sunrise />
+              <PhotoSlideshow />
+              <TempleRoom>
+                <VenueShowcase />
+                <TempleHall mural="/assets/tomb/mural_545140.webp" aspect={2.158} />
+                <Merch />
+              </TempleRoom>
+            </>
+          }
+        />
         <Faq />
       </main>
       <Contact />

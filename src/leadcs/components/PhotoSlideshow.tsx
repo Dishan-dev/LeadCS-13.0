@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { MOMENTS, PHOTOS, type Photo } from '../data';
 import { getLenis, prefersReducedMotion } from '../lib/motion';
 import InfiniteLayersShowcase from './InfiniteLayersShowcase';
+import PhotoLightbox from './PhotoLightbox';
 
 // 2-column 3D scroll grid, one titled group per part of the event (2 rows each) + 5-column staggered full grid (20 items)
 const PHOTOS_PER_MOMENT = 4;
@@ -263,38 +264,7 @@ export default function PhotoSlideshow() {
         />
       )}
 
-      {selectedPhoto && (
-        <div
-          className="showcase-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={selectedPhoto.caption}
-          onClick={() => setSelectedPhoto(null)}
-        >
-          <button
-            type="button"
-            className="showcase-lightbox__close"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedPhoto(null);
-            }}
-            aria-label="Close photo"
-          >
-            Close · Esc
-          </button>
-          <figure className="showcase-lightbox__figure" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={selectedPhoto.src || '/assets/prophecy-crowd.jpg'}
-              alt={selectedPhoto.caption}
-              className="showcase-lightbox__img"
-            />
-            <figcaption className="showcase-lightbox__caption">
-              <strong className="font-monument text-xl text-papyrus md:text-2xl">{selectedPhoto.caption}</strong>
-              <span className="font-nav text-xs uppercase tracking-[0.2em] text-gold">{selectedPhoto.detail}</span>
-            </figcaption>
-          </figure>
-        </div>
-      )}
+      {selectedPhoto && <PhotoLightbox photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />}
     </>
   );
 }

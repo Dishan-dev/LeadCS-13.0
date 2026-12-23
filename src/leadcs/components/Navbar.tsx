@@ -144,20 +144,22 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
       const lightFrom = (document.getElementById('intro') ?? heroEl)?.getBoundingClientRect().top ?? Infinity;
       const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && lightFrom <= y && heroBox.bottom > y;
       setOverHero(onHero);
-      // ...except inside the torch-lit temple room (Venue and Merch)
-      const room = document.getElementById('temple-room')?.getBoundingClientRect();
+      // ...except inside the torch-lit temple room or on the 3D walk
+      const room = document.querySelector('[data-dark-room]')?.getBoundingClientRect();
       const inRoom = room != null && room.top <= y && room.bottom > y;
       setOnLight(onHero || (lightTop <= y && contactTop > y && !inRoom));
     };
     checkSurface();
     window.addEventListener('scroll', checkSurface, { passive: true });
     window.addEventListener('resize', checkSurface, { passive: true });
+    window.addEventListener('leadcs:surface', checkSurface);
 
     return () => {
       cancelAnimationFrame(raf);
       triggers.forEach((t) => t.kill());
       window.removeEventListener('scroll', checkSurface);
       window.removeEventListener('resize', checkSurface);
+      window.removeEventListener('leadcs:surface', checkSurface);
     };
   }, [currentPage]);
 

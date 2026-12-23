@@ -148,7 +148,7 @@ export default function TempleRoom({ children }: { children: ReactNode }) {
     .join(', ');
 
   return (
-    <div id="temple-room" ref={root} className="temple-room">
+    <div data-dark-room="" ref={root} className="temple-room">
       <div aria-hidden="true" className="temple-wall">
         <Wall murals={layout.murals} />
       </div>
