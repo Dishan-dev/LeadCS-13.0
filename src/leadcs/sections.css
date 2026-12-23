@@ -1284,3 +1284,103 @@ button.nav-stone:hover {
     display: none;
   }
 }
+
+/* OC page on laptops and desktops: a whole team in one screen, standing in one line. Vice presidents in the middle,
+   members on either side of them (three members: one between the two). --u follows the window's height and width. */
+@media (min-width: 861px) and (min-height: 600px) {
+  .hall {
+    --u: min(1svh, 0.44vw);
+    min-height: 100svh;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    row-gap: 5svh;
+    padding: 11svh var(--pad) 5svh;
+  }
+  .hall__title {
+    grid-area: 1 / 1;
+    font-size: min(5.8vw, 11svh);
+  }
+  .hall__leads {
+    grid-area: 2 / 1;
+    z-index: 1;
+    margin: 0;
+    gap: calc(var(--u) * 5);
+    pointer-events: none;
+  }
+  .hall__leads .figure {
+    pointer-events: auto;
+    width: calc(var(--u) * 48);
+  }
+  .figure--big {
+    width: min(44vw, 66svh);
+  }
+  .figure figcaption {
+    margin-inline: -30%;
+  }
+  .hall__leads .figure__name {
+    font-size: calc(var(--u) * 6.4);
+  }
+  .figure--big .figure__name {
+    font-size: min(5vw, 9svh);
+  }
+  .figure__role {
+    margin-top: calc(var(--u) * 0.8);
+  }
+  .lineup {
+    grid-area: 2 / 1;
+    align-self: end;
+    width: calc(var(--u) * 207);
+    max-width: none;
+    margin: 0;
+    justify-content: space-between;
+  }
+  .lineup::after {
+    content: none;
+  }
+  .lineup li {
+    position: relative;
+    flex: 0 0 calc(var(--u) * 26);
+  }
+  .lineup li:first-child:nth-last-child(4) + li {
+    margin-right: auto;
+  }
+  .lineup li:first-child:nth-last-child(4) ~ li:last-child {
+    margin-left: 0;
+  }
+  .lineup li::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 calc(var(--u) * 12);
+    height: 8px;
+    background: linear-gradient(180deg, rgba(255, 244, 200, 0.7), rgba(0, 0, 0, 0) 45%, rgba(80, 40, 2, 0.7)), var(--leaf) center / 300px;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6), 0 -2px 30px rgba(255, 170, 60, 0.3);
+  }
+  .lineup__label {
+    height: calc(var(--u) * 12);
+    padding-top: calc(var(--u) * 2.4);
+  }
+  .lineup h4 {
+    font-size: max(1.02rem, calc(var(--u) * 2.9));
+  }
+  .hall:has(.lineup li:first-child:nth-last-child(3)) .hall__leads {
+    gap: calc(var(--u) * 30);
+  }
+  .facis {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 11svh 5svh;
+  }
+  .facis__title {
+    font-size: min(7vw, 12svh);
+  }
+}
+@media (min-width: 1100px) and (min-height: 600px) {
+  .facis__row {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    max-width: none;
+    width: 100%;
+  }
+}
