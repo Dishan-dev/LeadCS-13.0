@@ -5,7 +5,6 @@ import { playMusic } from '../../lib/audio';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
 import { emit, on, sceneReady } from '../../lib/sceneBus';
 
-const HIEROGLYPHS = { fontFamily: '"Noto Sans Egyptian Hieroglyphs", serif' };
 
 /**
  * The ENTER gate: the words and the button, laid over the 3D temple that the prologue renders behind it
@@ -218,21 +217,9 @@ export default function Loader() {
               onClick={() => enter(true)}
               onPointerEnter={() => emit('hot', true)}
               onPointerLeave={() => emit('hot', false)}
-              className="gate-btn group relative flex items-center gap-4 whitespace-nowrap rounded-full py-3 pl-7 pr-8 font-monument text-[11px] font-bold uppercase tracking-[0.34em] text-gold focus:outline-none md:text-xs"
+              className="gate-btn"
             >
-              {/* molten gold rising up through the cartouche */}
-              <span aria-hidden="true" className="gate-btn__fill" />
-              {/* a band of light passing over the gold */}
-              <span aria-hidden="true" className="gate-btn__sheen" />
-              <span aria-hidden="true" className="gate-btn__glyph gate-btn__glyph--l" style={HIEROGLYPHS}>
-                𓋹
-              </span>
-              <span className="gate-btn__label relative pl-[0.34em]">Enter the temple</span>
-              <span aria-hidden="true" className="gate-btn__glyph gate-btn__glyph--r" style={HIEROGLYPHS}>
-                𓂀
-              </span>
-              {/* the bar that closes a cartouche */}
-              <span aria-hidden="true" className="gate-btn__bar" />
+              Enter the temple
             </button>
           ) : (
             <div className="flex flex-col items-center gap-3" aria-live="polite">

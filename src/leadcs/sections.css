@@ -1,0 +1,213 @@
+/* ==========================================================================
+   Everything after the intro.
+   One light, one day: sunset at Gizeh, night, dawn, full gold. Two typefaces: Cinzel for titles, Cairo for reading.
+   ========================================================================== */
+:root {
+  --night-sky: #0b0a12;
+  --pad: clamp(20px, 6.2vw, 120px);
+  --title-xl: clamp(2.7rem, 7.4vw, 7.2rem);
+  --title-l: clamp(2.2rem, 5vw, 4.8rem);
+}
+
+.frieze {
+  height: clamp(54px, 7vw, 104px);
+  background: url('/assets/paint/frieze-warm.webp') center top / auto 100% repeat-x;
+}
+.frieze--flip {
+  transform: scaleY(-1);
+}
+
+/* ---------- Team page ---------- */
+.team-head {
+  position: relative;
+  background: #f0dcb8;
+  color: var(--color-ink);
+  overflow: hidden;
+}
+.team-head__wall {
+  height: clamp(300px, 62vh, 620px);
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+}
+.team-head__wall img {
+  height: 100%;
+  width: auto;
+  min-width: 118vw;
+  max-width: none;
+  object-fit: cover;
+}
+.team-head__copy {
+  padding: clamp(8px, 1.5vw, 24px) var(--pad) clamp(48px, 7vw, 100px);
+}
+.team-head h1 {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: var(--title-xl);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.team-head p {
+  margin-top: 1.3rem;
+  max-width: 44ch;
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+  line-height: 1.55;
+  color: #4b3525;
+}
+.ocp {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: end;
+  gap: clamp(20px, 4vw, 72px);
+  padding: 0 var(--pad) clamp(70px, 9vw, 140px);
+  background: #f0dcb8;
+  color: var(--color-ink);
+}
+.ocp__photo {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #2a180d;
+}
+.ocp__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ocp__words h2 {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 6.6vw, 6.6rem);
+  line-height: 1;
+}
+.ocp__words h2 span {
+  display: block;
+}
+.ocp__words p {
+  margin-top: 1.1rem;
+  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+  font-weight: 600;
+  color: var(--color-terracotta);
+}
+.registers {
+  background: #f0dcb8;
+  color: var(--color-ink);
+  padding: 0 var(--pad) clamp(80px, 10vw, 160px);
+}
+.register {
+  display: grid;
+  grid-template-columns: clamp(150px, 17vw, 260px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 48px);
+  padding-top: clamp(28px, 3.5vw, 52px);
+}
+.register + .register {
+  margin-top: clamp(28px, 3.5vw, 52px);
+  border-top: 3px solid #a8432c;
+}
+.register__name {
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 2.1vw, 2rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.register__people {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 22px);
+}
+.person__frame {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #dcc397;
+}
+.person__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* one warm light over photos taken in twenty-five different places */
+  filter: sepia(0.14) saturate(0.94) contrast(1.02);
+  transition: filter 0.5s ease, scale 0.9s var(--ease-expo);
+}
+.person:hover img {
+  filter: none;
+  scale: 1.05;
+}
+.person__name {
+  margin-top: 0.75rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.person__role {
+  font-size: 0.95rem;
+  color: #a8432c;
+  font-weight: 600;
+}
+.facis {
+  background: #15100c;
+  color: var(--color-papyrus);
+  padding-bottom: clamp(80px, 10vw, 150px);
+}
+.facis__copy {
+  padding: clamp(56px, 7vw, 110px) var(--pad) clamp(30px, 4vw, 60px);
+}
+.facis__copy h2 {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: var(--title-l);
+  line-height: 1;
+}
+.facis__copy p {
+  margin-top: 1.1rem;
+  max-width: 48ch;
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+  line-height: 1.6;
+  color: #dcc9a6;
+}
+.facis__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(26px, 3vw, 48px) clamp(14px, 2vw, 32px);
+  padding: 0 var(--pad);
+  perspective: 1400px;
+}
+.faci__panel {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 46% 46% 0 0 / 30% 30% 0 0;
+}
+.faci__panel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 1.1s var(--ease-expo);
+}
+.faci:hover .faci__panel img {
+  scale: 1.06;
+}
+.faci h3 {
+  margin-top: 0.9rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+.faci p {
+  font-size: 0.95rem;
+  color: #c9a45e;
+}
+@media (max-width: 1000px) {
+  .register {
+    grid-template-columns: 1fr;
+  }
+  .register__people {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .ocp {
+    grid-template-columns: 1fr;
+  }
+  .register__people,
+  .facis__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

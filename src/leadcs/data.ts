@@ -91,18 +91,82 @@ export const PHOTOS: Photo[] = [
   { src: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=900&q=80', moment: 'opening', caption: 'The 12.0 Family', detail: 'Day 02 · Until next time', shape: 'portrait', palette: ['#1c4e63', '#b63b24', '#f3b75e'] },
 ];
 
-export type Member = { name: string; role: string; photo: string; linkedin: string };
+export type Person = {
+  name: string;
+  /** Optional line under the name. */
+  role?: string;
+  photo: string;
+};
 
-export const TEAM: Member[] = [
-  { name: 'Member Name', role: 'Organizing Committee President', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Delegate Experience', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Marketing', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Programme', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Logistics', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Finance & Partnerships', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Talent', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Digital', photo: '', linkedin: '#' },
+/** The Organizing Committee President. */
+export const OCP: Person = { name: 'Kavindu Jayalath', role: 'Organizing Committee President', photo: '/assets/team/kavindu-jayalath.webp' };
+
+/** The Organizing Committee, team by team: vice presidents (OCVPs) first, then members. */
+export const OC_TEAMS: { name: string; vps: Person[]; members: Person[] }[] = [
+  {
+    name: 'Delegate Experience',
+    vps: [
+      { name: 'Methmi', photo: '/assets/team/methmi.webp' },
+      { name: 'Aaqilah', photo: '/assets/team/aaqilah.webp' },
+    ],
+    members: [
+      { name: 'Sasindi', photo: '/assets/team/sasindi.webp' },
+      { name: 'Semali', photo: '/assets/team/semali.webp' },
+      { name: 'Amaya', photo: '/assets/team/amaya.webp' },
+      { name: 'Manuga', photo: '/assets/team/manuga.webp' },
+    ],
+  },
+  {
+    // "PD" as written on the photos: spell it out here if you want the full name on the page.
+    name: 'PD',
+    vps: [
+      { name: 'Aamilah', photo: '/assets/team/aamilah.webp' },
+      { name: 'Desandu', photo: '/assets/team/desandu.webp' },
+    ],
+    members: [
+      { name: 'Yenuli J', photo: '/assets/team/yenuli-j.webp' },
+      { name: 'Thinara', photo: '/assets/team/thinara.webp' },
+      { name: 'Amodya', photo: '/assets/team/amodya.webp' },
+      { name: 'Shanaz', photo: '/assets/team/shanaz.webp' },
+    ],
+  },
+  {
+    name: 'Logistics',
+    vps: [
+      { name: 'Menula', photo: '/assets/team/menula.webp' },
+      { name: 'Chanul', photo: '/assets/team/chanul.webp' },
+    ],
+    members: [
+      { name: 'Sanumi', photo: '/assets/team/sanumi.webp' },
+      { name: 'Jalal', photo: '/assets/team/jalal.webp' },
+      { name: 'Kavindu Akalanka', photo: '/assets/team/kavindu-akalanka.webp' },
+    ],
+  },
+  {
+    name: 'Marketing',
+    vps: [
+      { name: 'Dimalka', photo: '/assets/team/dimalka.webp' },
+      { name: 'Sandiv', photo: '/assets/team/sandiv.webp' },
+    ],
+    members: [
+      { name: 'Tharinda', photo: '/assets/team/tharinda.webp' },
+      { name: 'Oshani', photo: '/assets/team/oshani.webp' },
+      { name: 'Sasmitha', photo: '/assets/team/sasmitha.webp' },
+      { name: 'Ralph', photo: '/assets/team/ralph.webp' },
+    ],
+  },
+  {
+    name: 'Finance',
+    vps: [{ name: 'Praveen', photo: '/assets/team/praveen.webp' }],
+    members: [],
+  },
 ];
+
+/**
+ * PLACEHOLDER facilitators: painted portraits from Roman Egypt (The Met, public domain) hold the places.
+ * Swap in real names and photos when the Facis are announced.
+ */
+export const FACIS: Person[] = Array.from({ length: 8 }, (_, i) => ({ name: 'To be announced', photo: `/assets/faci/portrait-${i + 1}.webp` }));
 
 export type MerchKind = 'tee' | 'hoodie' | 'tote' | 'cap';
 export type MerchItem = {
@@ -175,8 +239,8 @@ export const FAQS: FaqItem[] = [
     a: 'Yes, both are taken care of. Accommodation comes with your registration, and transport is organised for all delegates for a small additional fee.',
   },
   {
-    // PLACEHOLDER contact details: replace with the real OCP / OCVP names and numbers.
+    // Add phone numbers here once the committee is happy to publish them.
     q: 'Who do I contact with questions?',
-    a: 'Reach out to our Organizing Committee President, Kasun Perera (+94 77 000 0001), or our OCVP for Delegate Experience, Nethmi Fernando (+94 77 000 0002). They are happy to help.',
+    a: 'Reach out to our Organizing Committee President, Kavindu Jayalath, or our OCVPs for Delegate Experience, Methmi and Aaqilah. They are happy to help.',
   },
 ];

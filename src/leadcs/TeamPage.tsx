@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { ArrowLeft } from 'lucide-react';
 import { prefersReducedMotion, setLenis } from './lib/motion';
 import Cursor from './components/Cursor';
 import ScrollProgress from './components/ScrollProgress';
@@ -41,16 +40,7 @@ export default function TeamPage() {
       <Cursor />
       <ScrollProgress />
       <Navbar currentPage="team" />
-      <main id="main" className="bg-papyrus pt-20 md:pt-24">
-        <div className="mx-auto max-w-[1440px] px-5 pt-4 md:px-10">
-          <a
-            href="/"
-            className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-papyrus-deep/50 px-4 py-2 font-nav text-[12px] font-semibold uppercase tracking-[0.18em] text-ink transition-colors hover:border-gold hover:bg-gold hover:text-night"
-          >
-            <ArrowLeft size={15} />
-            Back to LeadCS 13.0
-          </a>
-        </div>
+      <main id="main">
         <Team />
       </main>
       <Contact />
