@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /* ------------------------------------------------------------------
    The temple, in real 3D.
@@ -14,6 +16,7 @@ import gsap from 'gsap';
      finale(t): into the chamber of the winged Isis; the light swells.
 
    Materials: Poly Haven (CC0) stone, pavement and wood.
+   Treasure: Poly Haven (CC0) models, compressed to GLB.
    Paintings: The Metropolitan Museum of Art, Open Access (public domain)
    facsimiles of tomb paintings from Thebes (Nakht, Nebamun, Rekhmire,
    Khnumhotep, Menkheperraseneb, Siptah).
@@ -133,6 +136,7 @@ export class TombScene {
   private leafR = new THREE.Group();
   private flames: Flame[] = [];
   private flameLights: THREE.PointLight[] = [];
+  private glints: THREE.Points[] = [];
   /** Render scale, lowered on slow devices to keep the frame rate up. */
   private res = 1;
   private frameAvg = 16;
@@ -353,6 +357,173 @@ export class TombScene {
     box(9.8, 7.4, 0.4, 0, 3.7, CHAMBER_END - 0.2, frame, 1.8);
     relief('mural_566408.webp', 0.796, 4.9, 0, 3.25, CHAMBER_END + 0.02);
 
+    /* ---------- the treasure ---------- */
+    const glow = glowTexture();
+    // metal needs something to reflect: a dark stone room lit by fire, so gold mirrors amber flames, never a white studio
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const envScene = new THREE.Scene();
+    envScene.add(new THREE.Mesh(new THREE.BoxGeometry(20, 10, 20), new THREE.MeshBasicMaterial({ color: 0x6a3a16, side: THREE.BackSide })));
+    for (const [x, y, z, c, s] of [
+      [-5, 1, -6, 0xffa040, 2.2],
+      [5, 1, -6, 0xffa040, 2.2],
+      [0, 3.5, 7, 0xffd08a, 3.2],
+      [-7, 2, 4, 0xe0702a, 1.8],
+      [7, 2, 4, 0xe0702a, 1.8],
+      [0, 4.6, 0, 0xffc070, 2.6],
+      [0, -4.4, 0, 0x8a4a1c, 4],
+    ] as const) {
+      const flameBall = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 12), new THREE.MeshBasicMaterial({ color: c }));
+      flameBall.position.set(x, y, z);
+      envScene.add(flameBall);
+    }
+    const env = pmrem.fromScene(envScene, 0.06).texture;
+    pmrem.dispose();
+    // a low stone offering table before Isis, and a plinth for the Apis bull
+    box(1.9, 0.62, 0.8, 0, 0.31, CHAMBER_END + 1.05, frame, 1.2);
+    box(0.8, 1.1, 0.8, 3.55, 0.55, -70.6, frame, 1.2);
+    const gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
+    const place = (file: string, x: number, y: number, z: number, rotY: number, scale: number, gild = true) =>
+      gltf.load(A + 'models/' + file + '.glb', (g) => {
+        const o = g.scene;
+        o.position.set(x, y, z);
+        o.rotation.y = rotY;
+        o.scale.setScalar(scale);
+        o.traverse((c) => {
+          const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          if (!m || !('envMap' in m)) return;
+          m.envMap = env;
+          m.envMapIntensity = gild ? 1.5 : 0.4;
+          if (gild && m.metalness > 0.5) m.roughness = Math.min(m.roughness, 0.3);
+          // push brass and copper toward gold
+          if (gild && m.metalness > 0.5) m.color.multiply(new THREE.Color(1.18, 1.0, 0.62));
+        });
+        this.scene.add(o);
+      });
+    // left of Isis: the chest, with brass and glazed jars heaped around it
+    place('treasure_chest', -3.25, 0, -70.35, 0.5, 2.1, false);
+    place('brass_vase_03', -4.05, 0, -68.6, 0.4, 3.4);
+    place('brass_pot_01', -2.6, 0, -68.9, 0, 3.0);
+    place('ceramic_pot', -3.95, 0, -67.0, 1.1, 3.2, false);
+    place('brass_vase_02', -2.35, 0, -70.6, -0.3, 3.2);
+    place('brass_pot_02', -3.3, 0, -67.9, 0.9, 2.6);
+    place('brass_goblets', -2.9, 0, -66.6, 0.8, 2.4);
+    // right of Isis: the bull of Apis on his plinth, and vessels at his feet
+    place('bull_head', 3.55, 1.1, -70.6, -0.55, 2.3);
+    place('brass_vase_01', 2.7, 0, -69.2, 0, 3.4);
+    place('brass_pot_02', 4.0, 0, -68.6, 0.7, 3.0);
+    place('brass_vase_03', 3.2, 0, -67.6, -0.6, 2.9);
+    place('ceramic_pot', 4.05, 0, -66.8, -0.4, 2.8, false);
+    place('brass_pot_01', 2.6, 0, -66.5, 0.5, 2.4);
+    // offerings on the table
+    place('brass_goblets', 0, 0.62, CHAMBER_END + 1.05, 0.2, 2.6);
+    // more vessels crowding the walls
+    place('brass_vase_01', -4.2, 0, -71.3, 0.3, 3.0);
+    place('brass_vase_02', 4.25, 0, -71.4, 2.4, 3.1);
+    place('brass_goblets', 1.15, 0.62, CHAMBER_END + 1.0, -0.6, 2.2);
+    place('brass_goblets', -1.2, 0.62, CHAMBER_END + 1.1, 1.4, 2.2);
+    place('brass_vase_03', 1.6, 0, -66.9, 0.9, 2.6);
+    place('brass_vase_01', -1.0, 0, -71.4, 0.5, 2.7);
+    place('brass_vase_01', 1.05, 0, -71.4, -0.5, 2.7);
+    place('brass_pot_01', -4.25, 0, -69.6, 0.3, 2.6);
+    place('brass_pot_02', 4.3, 0, -70.6, 0.1, 2.4);
+    place('brass_vase_02', 3.5, 0, -66.0, 1.9, 2.8);
+    place('brass_vase_02', -3.6, 0, -66.0, -1.2, 2.8);
+    place('brass_goblets', 2.0, 0, -66.5, 0.3, 2.2);
+    place('brass_goblets', -2.2, 0.5, -67.55, 1.0, 1.6);
+
+    /* ---------- heaps of gold ---------- */
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0b030, metalness: 1, roughness: 0.14, envMap: env, envMapIntensity: 1.6, emissive: 0x2a1400 });
+    // coins: one instanced mesh, heaped into piles that slump from a peak, a few tipped on edge
+    const heaps: [number, number, number, number, number][] = [
+      // x, z, radius, height, coins
+      [-1.75, -68.3, 1.15, 0.85, 900],
+      [1.85, -68.1, 1.05, 0.75, 800],
+      [-3.15, -69.45, 0.75, 0.45, 380], // spilling from the chest
+      [0, -69.75, 1.45, 0.34, 700], // a spill before the offering table
+      [-4.05, -70.9, 0.85, 0.6, 450],
+      [3.9, -69.75, 0.8, 0.5, 420],
+      [0.2, -67.2, 0.75, 0.3, 300],
+      [-0.95, -66.2, 0.6, 0.22, 200],
+      [2.95, -71.25, 0.8, 0.55, 420],
+      [-2.3, -71.35, 0.7, 0.45, 340],
+      [4.0, -67.6, 0.6, 0.35, 240],
+      [-4.1, -68.0, 0.55, 0.3, 200],
+    ];
+    const LOOSE = 500;
+    const coinCount = heaps.reduce((n, h) => n + h[4], 0) + LOOSE;
+    const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 14), goldMat, coinCount);
+    const mounds = new THREE.MeshStandardMaterial({ color: 0xb07a18, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 1.0 });
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const mtx = new THREE.Matrix4();
+    const one = new THREE.Vector3(1, 1, 1);
+    let ci = 0;
+    for (const [hx, hz, R, H, n] of heaps) {
+      // a solid core so the heap is not hollow under its coins
+      const core = add(new THREE.ConeGeometry(R * 0.92, H * 0.92, 28, 1, true), mounds);
+      core.position.set(hx, (H * 0.92) / 2, hz);
+      for (let i = 0; i < n; i++) {
+        const r = R * Math.sqrt(Math.random());
+        const a = Math.random() * Math.PI * 2;
+        const y = H * Math.pow(1 - r / R, 1.25) + Math.random() * 0.02;
+        const edge = Math.random() < 0.08;
+        e.set(edge ? Math.PI / 2 : (Math.random() - 0.5) * 0.9, Math.random() * Math.PI, (Math.random() - 0.5) * 0.9);
+        q.setFromEuler(e);
+        mtx.compose(new THREE.Vector3(hx + Math.cos(a) * r, y + 0.006, hz + Math.sin(a) * r), q, one);
+        coins.setMatrixAt(ci++, mtx);
+      }
+    }
+    for (let i = 0; i < LOOSE; i++) {
+      e.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI, (Math.random() - 0.5) * 0.3);
+      q.setFromEuler(e);
+      mtx.compose(new THREE.Vector3((Math.random() - 0.5) * 8.6, 0.007, -65.4 - Math.random() * 6.3), q, one);
+      coins.setMatrixAt(ci++, mtx);
+    }
+    this.scene.add(coins);
+
+    // glints: tiny stars of light that wink across the gold
+    for (let g = 0; g < 5; g++) {
+      const n = 70;
+      const gp = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const [hx, hz, R, H] = heaps[Math.floor(Math.random() * heaps.length)];
+        const r = R * Math.sqrt(Math.random());
+        const a = Math.random() * Math.PI * 2;
+        gp[i * 3] = hx + Math.cos(a) * r;
+        gp[i * 3 + 1] = H * Math.pow(1 - r / R, 1.25) + 0.03;
+        gp[i * 3 + 2] = hz + Math.sin(a) * r;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(gp, 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, size: 0.16, color: 0xfff1c4, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      this.scene.add(pts);
+      this.glints.push(pts);
+    }
+    // a warm light hanging over the hoard, so the gold has something to catch
+    const hoard = new THREE.PointLight(0xffb347, 24, 9, 1.6);
+    hoard.position.set(0, 2.6, -68.6);
+    this.scene.add(hoard);
+    // gold bars stacked in a small pyramid beside the bull, and another by the chest
+    const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.1, 0.15), goldMat, 26);
+    let bi = 0;
+    const stack = (sx: number, sz: number, rot: number, rows: number[]) => {
+      rows.forEach((count, level) => {
+        for (let i = 0; i < count; i++) {
+          const off = (i - (count - 1) / 2) * 0.17;
+          const lx = Math.cos(rot) * 0 - Math.sin(rot) * off;
+          const lz = Math.sin(rot) * 0 + Math.cos(rot) * off;
+          e.set(0, rot + (level % 2 ? Math.PI / 2 : 0), 0);
+          q.setFromEuler(e);
+          mtx.compose(new THREE.Vector3(sx + lx, 0.05 + level * 0.1, sz + lz), q, one);
+          if (bi < 26) bars.setMatrixAt(bi++, mtx);
+        }
+      });
+    };
+    stack(2.75, -70.8, 0.3, [5, 4, 3, 2, 1]);
+    stack(-2.2, -67.55, -0.5, [4, 3, 2, 1, 1]);
+    bars.count = bi;
+    this.scene.add(bars);
+
     /* ---------- lights ---------- */
     this.scene.add(new THREE.HemisphereLight(0x33406a, 0x140d08, 0.35));
     const moon = new THREE.DirectionalLight(0x9fb2ff, 0.5);
@@ -368,7 +539,6 @@ export class TombScene {
     this.inner.position.set(0, 3.2, -4.5);
     this.scene.add(this.inner);
 
-    const glow = glowTexture();
     const flame = (x: number, y: number, z: number, base: number, size: number, withBowl = true) => {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
       sprite.position.set(x, y + 0.3, z);
@@ -561,6 +731,12 @@ export class TombScene {
       }
     }
 
+    /* the gold winks */
+    this.glints.forEach((g, i) => {
+      const s = Math.sin(t * (1.7 + i * 0.37) + i * 1.9);
+      (g.material as THREE.PointsMaterial).opacity = Math.pow(Math.max(0, s), 5);
+    });
+
     /* dust drifts upward slowly */
     const arr = this.dust.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < arr.count; i++) {
@@ -581,7 +757,7 @@ export class TombScene {
     if (t > 2 && t - this.lastResCheck > 1.5) {
       this.lastResCheck = t;
       const cap = Math.min(window.devicePixelRatio || 1, 1.5);
-      const next = this.frameAvg > 30 ? Math.max(0.5, this.res * 0.8) : this.frameAvg < 18 ? Math.min(cap, this.res * 1.1) : this.res;
+      const next = this.frameAvg > 30 ? Math.max(0.75, this.res * 0.85) : this.frameAvg < 18 ? Math.min(cap, this.res * 1.1) : this.res;
       if (Math.abs(next - this.res) > 0.04) {
         this.res = next;
         this.onResize();

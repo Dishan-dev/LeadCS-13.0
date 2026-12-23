@@ -80,7 +80,7 @@ function SineWave({ active }: { active: boolean }) {
 /**
  * Lusion-inspired fixed-position floating header:
  * - Left: AIESEC in CS logo (adapts contrast on light papyrus vs dark night)
- * - Right: Fixed [ Sine-Wave Audio ] + [ REGISTER • ] + [ MENU •• ] pills
+ * - Right: [ Sine-Wave Audio ] + the section links laid out in a bar (desktop) or a [ MENU •• ] pill (smaller screens)
  * - Dropdown: Floating rounded menu card with sliding hover pill, right arrow reveal, and active dot.
  */
 export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' | 'team' }) {
@@ -238,54 +238,35 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             <SineWave active={musicOn} />
           </button>
 
-          {/* REGISTER Pill with YouTube-style rotating outline glow */}
-          <div className="relative inline-flex rounded-full p-[2px]">
-            {/* Soft outer ambient glow */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-[3px] overflow-hidden rounded-full opacity-75 blur-[6px]"
-            >
-              <span
-                className="register-glow-ring absolute left-1/2 top-1/2 h-[260%] w-[260%]"
-                style={{
-                  background:
-                    'conic-gradient(from 0deg, #e8b243, #fff3cf, #c85a24, #f3b75e, #e8b243)',
-                }}
-              />
-            </span>
-            {/* Crisp 2px rotating outline */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
-            >
-              <span
-                className="register-glow-ring absolute left-1/2 top-1/2 h-[260%] w-[260%]"
-                style={{
-                  background:
-                    'conic-gradient(from 0deg, #e8b243, #fff3cf, #c85a24, #f3b75e, #e8b243)',
-                }}
-              />
-            </span>
-
-            <a
-              href={SITE.registerUrl}
-              onClick={SITE.registerUrl.startsWith('#') ? go(SITE.registerUrl.slice(1)) : undefined}
-              className="group relative z-10 inline-flex h-12 items-center overflow-hidden rounded-full bg-night px-3.5 sm:px-6 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-white transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 md:h-[52px] md:px-7 md:text-[14px]"
-            >
-              <ArrowRight
-                size={16}
-                strokeWidth={2.4}
-                aria-hidden="true"
-                className="absolute left-5 -translate-x-5 opacity-0 transition-[transform,opacity] duration-500 ease-[var(--ease-expo)] group-hover:translate-x-0 group-hover:opacity-100 md:left-6"
-              />
-              <span className="transition-transform duration-500 ease-[var(--ease-expo)] group-hover:translate-x-3">
-                Register
-              </span>
-              <span
-                aria-hidden="true"
-                className="ml-3 h-1.5 w-1.5 rounded-full bg-gold transition-[transform,opacity] duration-400 ease-[var(--ease-expo)] group-hover:scale-0 group-hover:opacity-0"
-              />
-            </a>
+          {/* Desktop: every section laid out in the bar, a pill sliding to the hovered link and resting on the current one */}
+          <div
+            className="hidden items-center rounded-full border border-ink/10 bg-[#FAF4E8]/90 p-1.5 shadow-[0_10px_28px_-6px_rgba(18,12,8,0.28)] backdrop-blur-[4px] lg:flex"
+            onPointerLeave={() => setHovered(null)}
+          >
+            {NAV.map(({ id, label }) => {
+              const lit = hovered ? hovered === id : active === id;
+              return (
+                <a
+                  key={id}
+                  href={hrefFor(id)}
+                  onClick={go(id)}
+                  aria-current={active === id ? 'true' : undefined}
+                  onPointerEnter={() => setHovered(id)}
+                  onFocus={() => setHovered(id)}
+                  onBlur={() => setHovered(null)}
+                  className="relative inline-flex h-10 items-center rounded-full px-4 font-nav text-[12.5px] font-bold uppercase tracking-[0.12em] text-ink outline-none xl:px-5 xl:text-[13px]"
+                >
+                  {lit && (
+                    <motion.span
+                      layoutId="nav-bar-pill"
+                      className="absolute inset-0 rounded-full bg-[#EAD9B5]"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    />
+                  )}
+                  <span className="relative z-10 whitespace-nowrap">{id === 'team' ? 'Team' : label}</span>
+                </a>
+              );
+            })}
           </div>
 
           {/* MENU / CLOSE Pill with vertical text roll & rotating 2-dot glyph */}
@@ -296,7 +277,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             aria-expanded={open}
             aria-controls="lusion-nav-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}
-            className="group relative inline-flex h-12 items-center gap-2.5 sm:gap-3.5 rounded-full border border-ink/10 bg-[#FAF4E8] px-3.5 sm:px-6 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-ink shadow-[0_10px_28px_-6px_rgba(18,12,8,0.28)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 md:h-[52px] md:px-7 md:text-[14px]"
+            className="group relative inline-flex lg:hidden h-12 items-center gap-2.5 sm:gap-3.5 rounded-full border border-ink/10 bg-[#FAF4E8] px-3.5 sm:px-6 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-ink shadow-[0_10px_28px_-6px_rgba(18,12,8,0.28)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 md:h-[52px] md:px-7 md:text-[14px]"
           >
             <span className="relative block h-[1.15em] w-[4.2em] overflow-hidden text-left leading-[1.15]">
               <span

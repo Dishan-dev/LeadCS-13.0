@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import gsap from 'gsap';
-import DesertPanorama from './DesertPanorama';
-import { SITE } from '../../data';
+import HeroDepth from './HeroDepth';
+import { INTRO, SITE } from '../../data';
 import { isFinePointer, prefersReducedMotion, scrollToTarget, seeded } from '../../lib/motion';
 import { useMagnetic } from '../../hooks/useMagnetic';
 import { Birds, FarLayer, ForegroundLayer, NearLayer, PyramidLayer, SkyLayer, SunLayer, TempleLayer } from './HeroScene';
@@ -125,7 +125,8 @@ export default function Hero() {
     <section id="home" ref={root} aria-label={`${SITE.name} ${SITE.edition}`} className="hero-under-prologue relative isolate z-0 h-[100svh] min-h-[620px] overflow-hidden bg-night">
       {SITE.heroBgSrc ? (
         <>
-          <DesertPanorama src={SITE.heroBgSrc} />
+          {/* the painting in 3D: layers at different depths that follow the cursor */}
+          <HeroDepth />
           {/* Top: melts out of the intro film's doorway light (#F4E8D2, sampled from this sky).
               Bottom: #120c08 melt into the next section. */}
           <div
@@ -167,33 +168,53 @@ export default function Hero() {
       )}
 
       {/* Caesar Dressing Hero Title, matching dark ink + bronze 13.0 */}
-      <div data-hero-content className="pointer-events-none absolute inset-x-0 top-[clamp(92px,14vh,165px)] z-10 flex flex-col items-center px-6 text-center">
-        <h1 className="font-display text-[clamp(3.2rem,8.4vw,7.2rem)] font-normal uppercase leading-[0.95] tracking-[0.06em] text-ink">
-          Lead CS{' '}
-          <span className="text-[#8c5214]">{SITE.edition}</span>
-        </h1>
-        <p data-hero-fade className="mt-4 font-body text-[clamp(0.9rem,1.25vw,1.1rem)] font-semibold uppercase tracking-[0.2em] text-ink/85">
-          {SITE.tagline}
+      <div data-hero-content className="pointer-events-none absolute inset-x-0 top-[clamp(128px,21vh,230px)] z-10 flex flex-col items-center px-6 text-center">
+        {/* the title in the buttons' materials: "Lead CS" in polished obsidian with a gold edge, "13.0" in gold leaf with a glint */}
+        <p data-hero-fade className="hero-eyebrow">
+          <span aria-hidden="true" className="hero-rule" />
+          <span>{INTRO.presenter} presents</span>
+          <span aria-hidden="true" className="hero-rule hero-rule--r" />
         </p>
-        <div data-hero-fade className="pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-3 md:gap-4">
-          <a
-            ref={cta}
-            href={SITE.registerUrl}
-            onClick={onRegister}
-            className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-night px-7 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-papyrus shadow-[0_14px_32px_-10px_rgba(18,12,8,0.55)] transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 md:h-[54px] md:px-8 md:text-[14px]"
-          >
-            Register
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gold transition-colors duration-500 group-hover:bg-night" />
+        <h1 className="hero-title mt-4">
+          <span className="hero-title__lift hero-title__lift--obsidian">
+            <span className="hero-title__obsidian">Lead CS</span>
+          </span>{' '}
+          <span className="hero-title__lift hero-title__lift--gold">
+            <span className="hero-title__gold">{SITE.edition}</span>
+            {/* glints that wink across the gold */}
+            <span aria-hidden="true" className="hero-sparkle" style={{ left: '18%', top: '22%', animationDelay: '0.4s' }} />
+            <span aria-hidden="true" className="hero-sparkle" style={{ left: '62%', top: '64%', animationDelay: '1.9s' }} />
+            <span aria-hidden="true" className="hero-sparkle" style={{ left: '88%', top: '18%', animationDelay: '3.1s' }} />
+          </span>
+        </h1>
+        <p data-hero-fade className="hero-tagline mt-5">
+          <span aria-hidden="true" className="hero-rule hero-rule--short" />
+          <span>{SITE.tagline}</span>
+          <span aria-hidden="true" className="hero-rule hero-rule--short hero-rule--r" />
+        </p>
+        <div data-hero-fade className="pointer-events-auto mt-10 flex flex-wrap items-center justify-center gap-5 md:gap-7">
+          {/* Register: gold leaf set in a polished gold rim; a bead of light runs round the rim, a glint crosses the leaf */}
+          <a ref={cta} href={SITE.registerUrl} onClick={onRegister} className="hero-gold group">
+            <span aria-hidden="true" className="hero-gold__rim">
+              <span className="hero-gold__rim-light" />
+            </span>
+            <span aria-hidden="true" className="hero-gold__leaf">
+              <span className="hero-gold__glint" />
+            </span>
+            <span className="hero-gold__label">Register now</span>
           </a>
+          {/* Merch: obsidian set in the same gold rim, gold lettering */}
           <a
             href="#merch"
             onClick={(e) => {
               e.preventDefault();
               scrollToTarget('#merch');
             }}
-            className="inline-flex h-12 items-center rounded-full border border-ink/40 bg-[#FAF4E8]/70 px-7 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-ink backdrop-blur-[3px] transition-[background-color,border-color,transform] duration-500 ease-[var(--ease-expo)] hover:border-ink hover:bg-[#FAF4E8] active:scale-95 md:h-[54px] md:px-8 md:text-[14px]"
+            className="hero-onyx group"
           >
-            Merch
+            <span aria-hidden="true" className="hero-onyx__rim" />
+            <span aria-hidden="true" className="hero-onyx__body" />
+            <span className="hero-onyx__label">Merch</span>
           </a>
         </div>
       </div>

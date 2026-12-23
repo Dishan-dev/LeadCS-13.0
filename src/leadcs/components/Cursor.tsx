@@ -8,6 +8,7 @@ type Mode = '' | 'link' | 'play' | 'pause' | 'view' | 'drag';
  * A burning torch pointer that straightens and flares over links; a filled gold disc with a label appears on
  * data-cursor="play|pause|view|drag".
  * Torch art: "Animated pixel torch" by XLIVE99, OpenGameArt.org, CC0 (https://opengameart.org/content/animated-pixel-torch).
+ * Eye of Horus: Openclipart 285220 (public domain), tinted to papyrus ink and to gold.
  */
 export default function Cursor() {
   const wrap = useRef<HTMLDivElement>(null);
@@ -16,6 +17,16 @@ export default function Cursor() {
   const [mode, setMode] = useState<Mode>('');
   const [visible, setVisible] = useState(false);
   const modeRef = useRef<Mode>('');
+  /** A torch while the visitor is inside the dark temple; a golden ankh once they step out into daylight. */
+  const [inTemple, setInTemple] = useState(true);
+
+  useEffect(() => {
+    // pages without the temple intro (the team page) start in daylight
+    if (!document.getElementById('intro')) setInTemple(false);
+    const out = () => setInTemple(false);
+    window.addEventListener('leadcs:daylight', out);
+    return () => window.removeEventListener('leadcs:daylight', out);
+  }, []);
 
   useEffect(() => {
     if (!enabled || !wrap.current || !dot.current) return;
@@ -87,25 +98,44 @@ export default function Cursor() {
         </div>
       </div>
       <div ref={dot} className="absolute left-0 top-0 will-change-transform">
-        {/* a burning torch, held at a tilt; the tip of the flame is the hotspot */}
-        <img
-          src="/assets/cursor-torch.webp"
-          alt=""
-          width={23}
-          height={48}
-          draggable={false}
-          className="block h-[48px] w-[23px] max-w-none select-none [image-rendering:pixelated] transition-[transform,opacity,filter] duration-300 ease-out"
-          style={{
-            translate: '-9px -1px',
-            transformOrigin: '9px 1px',
-            transform: mode === 'link' ? 'rotate(4deg) scale(1.12)' : 'rotate(20deg)',
-            opacity: labelled ? 0 : 1,
-            filter:
-              mode === 'link'
-                ? 'drop-shadow(0 0 8px rgba(255,170,70,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.6))'
-                : 'drop-shadow(0 0 5px rgba(255,170,70,0.6)) drop-shadow(0 2px 3px rgba(0,0,0,0.6))',
-          }}
-        />
+        {inTemple ? (
+          /* a burning torch, held at a tilt; the tip of the flame is the hotspot */
+          <img
+            src="/assets/cursor-torch.webp"
+            alt=""
+            width={23}
+            height={48}
+            draggable={false}
+            className="block h-[48px] w-[23px] max-w-none select-none [image-rendering:pixelated] transition-[transform,opacity,filter] duration-300 ease-out"
+            style={{
+              translate: '-9px -1px',
+              transformOrigin: '9px 1px',
+              transform: mode === 'link' ? 'rotate(4deg) scale(1.12)' : 'rotate(20deg)',
+              opacity: labelled ? 0 : 1,
+              filter:
+                mode === 'link'
+                  ? 'drop-shadow(0 0 8px rgba(255,170,70,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.6))'
+                  : 'drop-shadow(0 0 5px rgba(255,170,70,0.6)) drop-shadow(0 2px 3px rgba(0,0,0,0.6))',
+            }}
+          />
+        ) : (
+          /* the Eye of Horus in papyrus ink, its pupil on the pointer; over anything clickable it turns gold, grows and blinks */
+          <div
+            className="relative h-[28px] w-[44px] transition-[transform,opacity] duration-300 ease-out"
+            style={{
+              translate: '-22px -9px',
+              transformOrigin: '22px 9px',
+              transform: mode === 'link' ? 'scale(1.3)' : 'scale(1)',
+              opacity: labelled ? 0 : 1,
+              filter: 'drop-shadow(0 1px 1.5px rgba(255,248,232,0.85)) drop-shadow(0 2px 3px rgba(30,20,10,0.35))',
+            }}
+          >
+            <div key={mode === 'link' ? 'lit' : 'rest'} className={`absolute inset-0 ${mode === 'link' ? 'cursor-blink' : ''}`}>
+              <img src="/assets/cursor-eye.png" alt="" width={44} height={28} draggable={false} className="absolute inset-0 h-full w-full max-w-none select-none transition-opacity duration-300" style={{ opacity: mode === 'link' ? 0 : 1 }} />
+              <img src="/assets/cursor-eye-gold.png" alt="" width={44} height={28} draggable={false} className="absolute inset-0 h-full w-full max-w-none select-none transition-opacity duration-300" style={{ opacity: mode === 'link' ? 1 : 0 }} />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

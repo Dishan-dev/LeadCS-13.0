@@ -112,6 +112,7 @@ export default function Prologue() {
       lockScroll(false);
       scene?.dispose();
       scene = null;
+      window.dispatchEvent(new Event('leadcs:daylight'));
       ScrollTrigger.refresh();
     };
 
@@ -148,6 +149,7 @@ export default function Prologue() {
     };
 
     if (reduce) {
+      window.dispatchEvent(new Event('leadcs:daylight'));
       cream.style.opacity = '1';
       fade(presents, 1);
       setNav(true);

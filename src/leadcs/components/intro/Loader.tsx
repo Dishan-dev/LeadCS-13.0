@@ -19,11 +19,26 @@ export default function Loader() {
   const [ready, setReady] = useState(false);
   const [gone, setGone] = useState(false);
 
-  // lock scrolling until the visitor enters
+  // lock scrolling until the visitor enters, pinned to the very top where the temple is
   useEffect(() => {
     document.documentElement.classList.add('is-locked');
-    const raf = requestAnimationFrame(() => getLenis()?.stop());
-    return () => cancelAnimationFrame(raf);
+    const toTop = () => {
+      window.scrollTo(0, 0);
+      getLenis()?.scrollTo(0, { immediate: true, force: true });
+    };
+    toTop();
+    const raf = requestAnimationFrame(() => {
+      toTop();
+      getLenis()?.stop();
+    });
+    // a browser may still restore the old position after load, or when the page comes back from its cache
+    window.addEventListener('load', toTop, { once: true });
+    window.addEventListener('pageshow', toTop);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('load', toTop);
+      window.removeEventListener('pageshow', toTop);
+    };
   }, []);
 
   // arrival: the words rise out of the dark

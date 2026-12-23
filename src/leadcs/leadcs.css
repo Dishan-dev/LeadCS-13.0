@@ -920,6 +920,308 @@ html.is-autoplay {
   0% { background-position: 130% 0; }
   70%, 100% { background-position: -30% 0; }
 }
+/* ---------- Hero buttons ----------
+   Register: real gold leaf (ambientCG Metal048C, CC0, warmed) set in a polished gold rim, like a cartouche ring:
+   a bevelled band, bright on top and burnt below, with a bead of light running round it. The lettering is
+   engraved into the leaf. Merch: polished obsidian in the same rim, with gold lettering. */
+.hero-gold,
+.hero-onyx {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-family: var(--font-monument);
+  font-weight: 800;
+  text-transform: uppercase;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
+}
+.hero-gold {
+  height: 64px;
+  padding: 0 3rem 0 calc(3rem + 0.24em);
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  filter: drop-shadow(0 14px 22px rgba(150, 90, 20, 0.45)) drop-shadow(0 0 22px rgba(240, 180, 60, 0.35));
+  animation: hero-gold-breathe 3.6s ease-in-out infinite;
+}
+@media (min-width: 768px) {
+  .hero-gold {
+    height: 74px;
+    padding: 0 3.8rem 0 calc(3.8rem + 0.24em);
+    font-size: 17.5px;
+  }
+}
+@keyframes hero-gold-breathe {
+  0%, 100% { filter: drop-shadow(0 14px 22px rgba(150, 90, 20, 0.45)) drop-shadow(0 0 18px rgba(240, 180, 60, 0.3)); }
+  50% { filter: drop-shadow(0 14px 22px rgba(150, 90, 20, 0.45)) drop-shadow(0 0 30px rgba(255, 200, 80, 0.55)); }
+}
+/* the rim: polished gold, light from above */
+.hero-gold__rim,
+.hero-onyx__rim {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff6cf 0%, #f2c75a 18%, #c88a24 48%, #7a4608 72%, #d9a23c 88%, #ffe8a0 100%);
+  box-shadow: 0 0 0 1px rgba(80, 44, 4, 0.55), inset 0 1px 0 rgba(255, 255, 240, 0.9);
+}
+/* a bead of light that travels round the rim */
+.hero-gold__rim-light {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260%;
+  height: 900%;
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 300deg, rgba(255, 255, 240, 0.95) 340deg, transparent 360deg);
+  animation: register-glow-spin 3.4s linear infinite;
+  mix-blend-mode: screen;
+}
+/* the leaf, set inside the rim */
+.hero-gold__leaf {
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 250, 220, 0.75) 0%, rgba(255, 240, 200, 0.12) 45%, transparent 60%),
+    linear-gradient(180deg, rgba(255, 240, 190, 0.25) 0%, rgba(0, 0, 0, 0) 40%, rgba(110, 58, 2, 0.35) 100%),
+    url('/assets/gold-leaf.webp') center / 280px;
+  box-shadow: inset 0 0 0 1px rgba(90, 50, 6, 0.6), inset 0 3px 6px rgba(255, 252, 230, 0.55), inset 0 -6px 10px rgba(110, 60, 6, 0.45);
+}
+.hero-gold__glint {
+  position: absolute;
+  inset: -20% -40%;
+  background: linear-gradient(105deg, transparent 43%, rgba(255, 255, 245, 0.9) 50%, transparent 57%);
+  transform: translateX(-70%);
+  animation: hero-glint 4.2s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+  mix-blend-mode: soft-light;
+}
+@keyframes hero-glint {
+  0%, 55% { transform: translateX(-70%); }
+  85%, 100% { transform: translateX(70%); }
+}
+/* engraved lettering: dark bronze, lit from below */
+.hero-gold__label {
+  position: relative;
+  color: #3b1d03;
+  text-shadow: 0 1px 0 rgba(255, 238, 180, 0.85), 0 -1px 0 rgba(60, 30, 0, 0.45);
+  transition: letter-spacing 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero-gold:hover {
+  transform: translateY(-3px) scale(1.03);
+  animation: none;
+  filter: drop-shadow(0 20px 26px rgba(150, 90, 20, 0.5)) drop-shadow(0 0 40px rgba(255, 200, 80, 0.7)) brightness(1.06);
+}
+.hero-gold:hover .hero-gold__rim-light {
+  animation-duration: 1.2s;
+}
+.hero-gold:hover .hero-gold__glint {
+  animation-duration: 1.6s;
+}
+.hero-gold:hover .hero-gold__label {
+  letter-spacing: 0.28em;
+}
+.hero-gold:active,
+.hero-onyx:active {
+  transform: translateY(0) scale(0.98);
+}
+.hero-gold:focus-visible,
+.hero-onyx:focus-visible {
+  outline: 2px solid #8c5214;
+  outline-offset: 6px;
+}
+
+/* Merch: obsidian in a slimmer gold rim */
+.hero-onyx {
+  height: 64px;
+  padding: 0 2.5rem 0 calc(2.5rem + 0.22em);
+  font-size: 15px;
+  letter-spacing: 0.22em;
+  filter: drop-shadow(0 12px 18px rgba(30, 18, 8, 0.35));
+}
+@media (min-width: 768px) {
+  .hero-onyx {
+    height: 74px;
+    padding: 0 3.1rem 0 calc(3.1rem + 0.22em);
+    font-size: 17.5px;
+  }
+}
+.hero-onyx__body {
+  position: absolute;
+  inset: 2.5px;
+  z-index: -1;
+  border-radius: inherit;
+  /* obsidian with dust settled in its grain (ambientCG Metal048C, CC0, re-toned), polished on top, shadowed below */
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 220, 160, 0.18) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(60, 40, 24, 0.25) 0%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.45) 100%),
+    linear-gradient(rgba(16, 10, 6, 0.62), rgba(16, 10, 6, 0.62)),
+    url('/assets/obsidian-dust.webp') center / 260px;
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 120, 0.25), inset 0 2px 0 rgba(255, 230, 180, 0.18), inset 0 -6px 10px rgba(0, 0, 0, 0.45);
+  transition: background 0.5s ease;
+}
+.hero-onyx__label {
+  position: relative;
+  background: linear-gradient(180deg, #fff1c2 0%, #f0c35a 45%, #b9791e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: letter-spacing 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero-onyx:hover {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 18px 24px rgba(30, 18, 8, 0.45)) drop-shadow(0 0 22px rgba(240, 180, 60, 0.45));
+}
+.hero-onyx:hover .hero-onyx__body {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 220, 160, 0.32) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(80, 54, 30, 0.3) 0%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.35) 100%),
+    linear-gradient(rgba(20, 13, 8, 0.5), rgba(20, 13, 8, 0.5)),
+    url('/assets/obsidian-dust.webp') center / 260px;
+}
+.hero-onyx:hover .hero-onyx__label {
+  letter-spacing: 0.26em;
+}
+/* ---------- Hero title: the buttons' materials and lettering ----------
+   Set in Cinzel like the buttons. Each word's metal is painted inside its letters (background-clip: text),
+   and its shadow and glow live on a separate wrapper: putting both on one element makes some browsers drop the fill. */
+.hero-title {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(2.7rem, 7.2vw, 6.3rem);
+  line-height: 1;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.hero-title__lift {
+  display: inline-block;
+}
+.hero-title__lift--obsidian {
+  /* a gold rim hugging the outside of the black letters, then a soft shadow on the papyrus */
+  filter: drop-shadow(1px 0 0 #d4a03c) drop-shadow(-1px 0 0 #d4a03c) drop-shadow(0 1px 0 #b98328) drop-shadow(0 -1px 0 #f2cf7a)
+    drop-shadow(0 12px 16px rgba(30, 18, 8, 0.3));
+}
+.hero-title__lift--gold {
+  filter: drop-shadow(1px 0 0 rgba(120, 70, 10, 0.55)) drop-shadow(-1px 0 0 rgba(120, 70, 10, 0.55)) drop-shadow(0 1px 0 rgba(90, 50, 6, 0.7))
+    drop-shadow(0 10px 16px rgba(150, 90, 20, 0.38)) drop-shadow(0 0 22px rgba(240, 180, 60, 0.35));
+}
+.hero-title__obsidian,
+.hero-title__gold {
+  display: inline-block;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.hero-title__obsidian {
+  background-image: linear-gradient(180deg, #5a3f2a 0%, #24170d 36%, #0e0805 68%, #33220f 100%);
+}
+.hero-title__lift--gold {
+  position: relative;
+}
+.hero-sparkle {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, rgba(255, 255, 245, 1) 0 2px, rgba(255, 236, 170, 0.6) 3px, transparent 7px),
+    linear-gradient(90deg, transparent 0 44%, rgba(255, 250, 225, 0.95) 50%, transparent 56%),
+    linear-gradient(0deg, transparent 0 44%, rgba(255, 250, 225, 0.95) 50%, transparent 56%);
+  opacity: 0;
+  transform: scale(0.2) rotate(0deg);
+  animation: hero-sparkle 4.6s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+@keyframes hero-sparkle {
+  0%, 70%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  80% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+  90% { opacity: 0; transform: scale(0.4) rotate(90deg); }
+}
+/* "AIESEC in University of Moratuwa presents", between fine gold rules */
+.hero-eyebrow,
+.hero-tagline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-transform: uppercase;
+}
+.hero-eyebrow {
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(0.7rem, 0.95vw, 0.85rem);
+  letter-spacing: 0.38em;
+  color: #8c5214;
+}
+.hero-tagline {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: clamp(0.9rem, 1.25vw, 1.1rem);
+  letter-spacing: 0.2em;
+  color: rgba(30, 20, 13, 0.85);
+}
+.hero-rule {
+  display: block;
+  width: clamp(40px, 7vw, 110px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c8902e);
+  position: relative;
+}
+.hero-rule::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -2.5px;
+  width: 6px;
+  height: 6px;
+  background: #c8902e;
+  transform: rotate(45deg);
+}
+.hero-rule--r {
+  transform: scaleX(-1);
+}
+.hero-rule--short {
+  width: clamp(28px, 4vw, 64px);
+}
+@media (max-width: 640px) {
+  .hero-rule {
+    display: none;
+  }
+}
+.hero-title__gold {
+  background-image:
+    linear-gradient(105deg, transparent 40%, rgba(255, 255, 240, 0.85) 50%, transparent 60%),
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 248, 215, 0.75) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(255, 236, 170, 0.3) 0%, rgba(0, 0, 0, 0) 45%, rgba(110, 58, 2, 0.5) 100%),
+    url('/assets/gold-leaf.webp');
+  background-size: 300% 100%, 100% 100%, 100% 100%, 220px;
+  background-position: 120% 0, 0 0, 0 0, center;
+  animation: hero-title-glint 5s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+@keyframes hero-title-glint {
+  0%, 60% { background-position: 120% 0, 0 0, 0 0, center; }
+  90%, 100% { background-position: -20% 0, 0 0, 0 0, center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-title__gold,
+  .hero-sparkle {
+    animation: none;
+  }
+}
+/* the Eye of Horus cursor blinks once when it finds something clickable */
+.cursor-blink {
+  transform-origin: 50% 32%;
+  animation: cursor-blink 0.32s ease-in-out 1;
+}
+@keyframes cursor-blink {
+  0%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(0.12); }
+}
 /* scroll cue: a drop of gold falling down a thread */
 @keyframes cue-drop {
   0% { transform: translateY(-100%); }
@@ -933,7 +1235,10 @@ html.is-autoplay {
 @media (prefers-reduced-motion: reduce) {
   .dune-roll,
   .gate-btn::after,
-  .gate-btn__sheen {
+  .gate-btn__sheen,
+  .hero-gold,
+  .hero-gold__glint,
+  .hero-gold__rim-light {
     animation: none;
   }
 }
