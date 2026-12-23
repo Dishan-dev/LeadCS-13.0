@@ -135,7 +135,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
         setOnLight(contactTop > y);
         return;
       }
-      const lightEl = document.getElementById('showcase'); // cream from the showcase through Merch
+      const lightEl = document.getElementById('showcase'); // cream from the showcase to the footer...
       const lightTop = lightEl ? lightEl.getBoundingClientRect().top : Infinity;
       // The "presents" page and the hero's pale papyrus sky are both cream, so the logo needs dark ink
       // from the top of the page until the hero has scrolled away.
@@ -144,7 +144,10 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
       const lightFrom = (document.getElementById('intro') ?? heroEl)?.getBoundingClientRect().top ?? Infinity;
       const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && lightFrom <= y && heroBox.bottom > y;
       setOverHero(onHero);
-      setOnLight(onHero || (lightTop <= y && contactTop > y));
+      // ...except inside the torch-lit temple room (Venue and Merch)
+      const room = document.getElementById('temple-room')?.getBoundingClientRect();
+      const inRoom = room != null && room.top <= y && room.bottom > y;
+      setOnLight(onHero || (lightTop <= y && contactTop > y && !inRoom));
     };
     checkSurface();
     window.addEventListener('scroll', checkSurface, { passive: true });

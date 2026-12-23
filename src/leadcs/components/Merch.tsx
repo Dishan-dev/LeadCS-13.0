@@ -4,6 +4,7 @@ import { RefreshCw } from 'lucide-react';
 import { MERCH, SITE, type MerchItem, type MerchKind } from '../data';
 import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
 import SectionHeading from './SectionHeading';
+import { MuralSlot } from './TempleRoom';
 
 function Emblem({ x, y, s = 1, ink = '#1e140d' }: { x: number; y: number; s?: number; ink?: string }) {
   return (
@@ -34,7 +35,7 @@ function MerchArt({ kind, side, color }: { kind: MerchKind; side: 'front' | 'bac
   const ink = '#1e140d';
   const shade = 'rgba(0,0,0,0.14)';
   return (
-    <svg viewBox="0 0 400 400" className="h-full w-full" aria-hidden="true">
+    <svg viewBox={kind === 'cap' ? '0 -86 400 400' : '0 0 400 400'} className="h-full w-full" aria-hidden="true">
       <ellipse cx="200" cy="368" rx="130" ry="10" fill="rgba(30,20,13,0.14)" />
       {kind === 'tee' && (
         <>
@@ -97,12 +98,13 @@ function MerchCard({ item }: { item: MerchItem }) {
   const backColor = item.altColor;
   return (
     <li data-merch className="group flex flex-col">
-      <div className="relative aspect-square overflow-hidden rounded-[32px] bg-papyrus-deep">
-        <div className="absolute inset-0 rounded-[32px] bg-[radial-gradient(circle_at_50%_40%,rgba(243,183,94,0.45),transparent_62%)]" />
-        <div className={`absolute inset-[8%] transition-[opacity,transform] duration-700 ease-[var(--ease-expo)] ${flipped ? 'scale-95 opacity-0' : 'opacity-100 md:group-hover:scale-95 md:group-hover:opacity-0'}`}>
+      <div className="stone-frame">
+      <div className="relic-niche">
+        <div aria-hidden="true" className="relic-plinth" />
+        <div className={`absolute inset-x-[8%] bottom-[8%] aspect-square transition-[opacity,transform] duration-700 ease-[var(--ease-expo)] ${flipped ? 'scale-95 opacity-0' : 'opacity-100 md:group-hover:scale-95 md:group-hover:opacity-0'}`}>
           {item.images ? <img src={item.images[0]} alt="" className="h-full w-full object-contain" /> : <MerchArt kind={item.kind} side="front" color={item.color} />}
         </div>
-        <div className={`absolute inset-[8%] transition-[opacity,transform] duration-700 ease-[var(--ease-expo)] ${flipped ? 'scale-100 opacity-100' : 'scale-105 opacity-0 md:group-hover:scale-100 md:group-hover:opacity-100'}`}>
+        <div className={`absolute inset-x-[8%] bottom-[8%] aspect-square transition-[opacity,transform] duration-700 ease-[var(--ease-expo)] ${flipped ? 'scale-100 opacity-100' : 'scale-105 opacity-0 md:group-hover:scale-100 md:group-hover:opacity-100'}`}>
           {item.images ? <img src={item.images[1]} alt="" className="h-full w-full object-contain" /> : <MerchArt kind={item.kind} side="back" color={backColor} />}
         </div>
         <span className="absolute left-4 top-4 rounded-full bg-night px-3 py-1.5 font-nav text-[11px] uppercase tracking-[0.18em] text-gold">Pre-order</span>
@@ -116,12 +118,13 @@ function MerchCard({ item }: { item: MerchItem }) {
           <RefreshCw size={18} />
         </button>
       </div>
+      </div>
       <div className="mt-5 flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-monument text-xl font-bold text-ink">{item.name}</h3>
-          <p className="mt-1 text-[14px] text-ink-muted">{item.note}</p>
+          <h3 className="font-monument text-xl font-bold text-papyrus">{item.name}</h3>
+          <p className="mt-1 text-[14px] text-papyrus/80">{item.note}</p>
         </div>
-        <p className="tabular shrink-0 font-nav text-[15px] tracking-[0.06em] text-ink">{item.price}</p>
+        <p className="tabular shrink-0 font-nav text-[15px] tracking-[0.06em] text-gold">{item.price}</p>
       </div>
       <a
         href={SITE.registerUrl}
@@ -131,7 +134,7 @@ function MerchCard({ item }: { item: MerchItem }) {
             scrollToTarget(SITE.registerUrl);
           }
         }}
-        className="mt-4 inline-flex h-12 items-center justify-center rounded-full border border-ink/15 font-nav text-[13px] font-semibold uppercase tracking-[0.18em] text-ink transition-colors duration-300 hover:border-night hover:bg-night hover:text-gold"
+        className="mt-4 inline-flex h-12 items-center justify-center rounded-full border border-gold/60 bg-night/60 font-nav text-[13px] font-semibold uppercase tracking-[0.18em] text-papyrus transition-colors duration-300 hover:border-gold hover:bg-gold hover:text-night"
       >
         Reserve
       </a>
@@ -157,9 +160,12 @@ export default function Merch() {
   }, []);
 
   return (
-    <section id="merch" ref={ref} className="grain relative -mt-px bg-papyrus py-28 text-ink md:py-40">
+    <section id="merch" ref={ref} className="relative py-24 text-papyrus md:py-32">
       <div className="relative mx-auto max-w-[1440px] px-5 md:px-10">
-        <SectionHeading eyebrow="Sacred relics" title="Wear the prophecy" intro="Limited LeadCS 13.0 pieces, crafted for the collective. Reserve yours before the sands run out." />
+        <div className="flex items-end justify-between gap-12">
+          <SectionHeading tone="light" eyebrow="Sacred relics" title="Wear the prophecy" intro="Limited LeadCS 13.0 pieces, crafted for the collective. Reserve yours before the sands run out." />
+          <MuralSlot src="/assets/tomb/mural_566408.webp" className="hidden aspect-[0.796] w-[280px] shrink-0 lg:block" />
+        </div>
         <ul data-merch-grid className="mt-16 grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 md:mt-20 lg:grid-cols-4">
           {MERCH.map((m) => (
             <MerchCard key={m.name} item={m} />

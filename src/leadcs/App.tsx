@@ -12,6 +12,7 @@ import Prologue from './components/intro/Prologue';
 import About from './components/About';
 import Sunrise from './components/Sunrise';
 import PhotoSlideshow from './components/PhotoSlideshow';
+import TempleRoom, { TempleHall } from './components/TempleRoom';
 import VenueShowcase from './components/VenueShowcase';
 import Merch from './components/Merch';
 import Faq from './components/Faq';
@@ -59,8 +60,11 @@ export default function App() {
         <About />
         <Sunrise />
         <PhotoSlideshow />
-        <VenueShowcase />
-        <Merch />
+        <TempleRoom>
+          <VenueShowcase />
+          <TempleHall mural="/assets/tomb/mural_545140.webp" aspect={2.158} />
+          <Merch />
+        </TempleRoom>
         <Faq />
       </main>
       <Contact />

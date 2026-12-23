@@ -43,7 +43,7 @@ export default function VenueSealed() {
     <div
       role="img"
       aria-label="The venue is yet to be revealed: a gold map of Sri Lanka with a pin moving between places on the island"
-      className="venue-sealed relative aspect-[16/10] w-full overflow-hidden bg-night"
+      className="venue-sealed relative aspect-[16/10] w-full overflow-hidden bg-[#e0895a] bg-blend-multiply bg-[url(/assets/tomb/old_sandstone_02_diff.webp)] bg-[length:560px] bg-center"
     >
       <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <defs>
@@ -66,7 +66,7 @@ export default function VenueSealed() {
           </linearGradient>
         </defs>
 
-        <rect width="800" height="500" fill="url(#vs-sky)" />
+        <rect width="800" height="500" fill="url(#vs-sky)" fillOpacity="0.78" />
 
         {/* latitude / longitude grid */}
         <g stroke="#e8b243" strokeOpacity="0.09" strokeWidth="1" strokeDasharray="2 6">
