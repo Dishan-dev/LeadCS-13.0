@@ -55,6 +55,7 @@ export default function PhotoSlideshow() {
     const el = ref.current!;
     const items = Array.from(el.querySelectorAll<HTMLElement>('[data-stop]'));
     const hall = el.querySelector<HTMLElement>('[data-hall-space]')!;
+    const stage = el.querySelector<HTMLElement>('.walk__stage')!;
     const room = el.querySelector<HTMLElement>('[data-hall-room]')!;
     const fog = el.querySelector<HTMLElement>('[data-hall-fog]')!;
     const end = el.querySelector<HTMLElement>('[data-hall-end]')!;
@@ -74,7 +75,9 @@ export default function PhotoSlideshow() {
       const next = p * END;
       // the stone repeats every 480px, so the walls only ever need to slide by one block
       // the hall comes out of the dark and goes back into it, so it has no first or last edge
-      const inRoom = Math.min(1, Math.max(0, p / 0.05), Math.max(0, (0.985 - p) / 0.07));
+      const rise = Math.min(1, Math.max(0, 1 - r.top / window.innerHeight)); // 0: still below the screen, 1: fills it
+      stage.style.maskImage = rise < 1 ? `linear-gradient(180deg, transparent, #000 ${((1 - rise) * 60 + 8).toFixed(1)}%)` : '';
+      const inRoom = Math.min(1, Math.max(0, (rise - 0.1) / 0.6), Math.max(0, (0.985 - p) / 0.07));
       room.style.opacity = fog.style.opacity = inRoom.toFixed(3);
       room.style.transform = `${hall.style.transform} translateZ(${(next % 480).toFixed(1)}px)`;
       if (Math.abs(next - cam) < 0.2) return;

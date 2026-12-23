@@ -204,6 +204,16 @@ button.nav-stone:hover {
     padding-top: 12svh;
   }
 }
+/* narrow screens: the words pass in front of the queen, so she steps back into shadow behind them */
+@media (max-width: 860px) {
+  .about::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, transparent, rgba(10, 6, 5, 0.8) 22svh);
+  }
+}
 
 /* ---------- Last year: a hall of pictures you walk through ---------- */
 .walk {
@@ -299,6 +309,23 @@ button.nav-stone:hover {
 }
 .walk__photo:hover .portrait {
   filter: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  /* the hall starts glowing right under the film: its top is see-through while it rises */
+  .walk:not(.walk--still) {
+    margin-top: -16svh;
+    background: none;
+    pointer-events: none;
+  }
+  .walk__stage {
+    --gap: 20vw;
+  }
+  .walk__photo {
+    width: 70vw;
+  }
+  .walk__photo--portrait {
+    width: 56vw;
+  }
 }
 .walk__end {
   position: absolute;
@@ -1243,22 +1270,45 @@ button.nav-stone:hover {
   .crowd__row--president {
     --big: 1.5;
   }
-  .hall__leads {
-    flex-direction: column;
-    align-items: center;
-    gap: 60px;
+  .council__head {
+    min-height: 88svh;
   }
-  .figure,
-  .figure--big {
+  /* a whole team fits one phone screen: vice presidents side by side, their members in a row beneath */
+  .hall {
+    padding: 84px 14px 60px;
+  }
+  .hall__title {
+    font-size: min(11.5vw, 3.4rem);
+  }
+  .hall__leads {
+    gap: 2vw;
+    margin-top: 34px;
+  }
+  .figure {
+    width: min(45vw, 340px);
+  }
+  .figure:only-child {
+    width: min(68vw, 340px);
+  }
+  .figure--big:only-child {
     width: min(82vw, 380px);
   }
   .figure__name {
-    font-size: clamp(2.4rem, 13vw, 3.6rem);
+    font-size: min(7.6vw, 2.6rem);
+  }
+  .figure:only-child .figure__name {
+    font-size: clamp(2.2rem, 11.5vw, 3.4rem);
   }
   .lineup {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 26px 0;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin-top: 44px;
+  }
+  .lineup h4 {
+    font-size: 1rem;
+    text-wrap: balance;
   }
   .lineup::after {
     display: none;
