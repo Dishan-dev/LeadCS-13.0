@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import DesertPanorama from './DesertPanorama';
 import { SITE } from '../../data';
 import { isFinePointer, prefersReducedMotion, scrollToTarget, seeded } from '../../lib/motion';
+import { deepLinkTarget } from '../../lib/nav';
 import { useMagnetic } from '../../hooks/useMagnetic';
 import { Birds, FarLayer, ForegroundLayer, NearLayer, PyramidLayer, SkyLayer, SunLayer, TempleLayer } from './HeroScene';
 
@@ -55,21 +56,23 @@ export default function Hero() {
     const reduce = prefersReducedMotion();
     const hasCustomArt = Boolean(SITE.heroBgSrc);
 
+    // On the homepage the hero waits under the intro and makes its entrance as the tomb's light clears
+    // (Prologue fires leadcs:intro-out), so it reads as stepping out of the doorway into the day.
+    const waitForIntro = !reduce && !deepLinkTarget() && !!document.getElementById('intro');
+    let entrance: gsap.core.Timeline | null = null;
+
     const ctx = gsap.context(() => {
       if (reduce) return;
+      entrance = gsap.timeline({ paused: waitForIntro });
       if (!hasCustomArt) {
-        gsap.from('[data-rise]', {
-          yPercent: (_i: number, t: HTMLElement) => Number(t.dataset.rise),
-          duration: 2.2,
-          ease: 'expo.out',
-          stagger: 0.09,
-          delay: 0.1,
-        });
-        gsap.from('[data-sun]', { yPercent: 18, opacity: 0, duration: 2.6, ease: 'expo.out', delay: 0.2 });
+        entrance.from('[data-rise]', { yPercent: (_i: number, t: HTMLElement) => Number(t.dataset.rise), duration: 2.2, ease: 'expo.out', stagger: 0.09 }, 0.1);
+        entrance.from('[data-sun]', { yPercent: 18, opacity: 0, duration: 2.6, ease: 'expo.out' }, 0.2);
+      } else {
+        // eyes adjusting to daylight: the land eases back from close in, and the glare settles
+        entrance.fromTo('[data-hero-world]', { scale: 1.12, filter: 'brightness(1.35) saturate(0.8)' }, { scale: 1, filter: 'brightness(1) saturate(1)', duration: 3, ease: 'expo.out', clearProps: 'filter' }, 0);
       }
-
-      gsap.from('[data-char]', { y: 40, opacity: 0, duration: 1.15, ease: 'expo.out', stagger: 0.045, delay: 0.45 });
-      gsap.from('[data-hero-fade]', { opacity: 0, y: 18, duration: 1.2, ease: 'power3.out', stagger: 0.15, delay: 1.05 });
+      entrance.from('[data-hero-title]', { y: 40, opacity: 0, filter: 'blur(6px)', duration: 1.6, ease: 'expo.out', clearProps: 'filter' }, 0.35);
+      entrance.from('[data-hero-fade]', { opacity: 0, y: 18, duration: 1.2, ease: 'power3.out', stagger: 0.15 }, 1.05);
 
       const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top top', end: 'bottom top', scrub: true } });
       if (!hasCustomArt) {
@@ -108,7 +111,11 @@ export default function Hero() {
       };
     }
 
+    const play = () => entrance?.play(0);
+    if (waitForIntro) window.addEventListener('leadcs:intro-out', play, { once: true });
+
     return () => {
+      window.removeEventListener('leadcs:intro-out', play);
       ctx.revert();
       removeParallax();
     };
@@ -125,7 +132,9 @@ export default function Hero() {
     <section id="home" ref={root} aria-label={`${SITE.name} ${SITE.edition}`} className="hero-under-prologue relative isolate z-0 h-[100svh] min-h-[620px] overflow-hidden bg-night">
       {SITE.heroBgSrc ? (
         <>
-          <DesertPanorama src={SITE.heroBgSrc} />
+          <div data-hero-world className="absolute inset-0 origin-[50%_45%] will-change-transform">
+            <DesertPanorama src={SITE.heroBgSrc} />
+          </div>
           {/* Top: melts out of the intro film's doorway light (#F4E8D2, sampled from this sky).
               Bottom: #120c08 melt into the next section. */}
           <div
@@ -168,7 +177,7 @@ export default function Hero() {
 
       {/* Caesar Dressing Hero Title, matching dark ink + bronze 13.0 */}
       <div data-hero-content className="pointer-events-none absolute inset-x-0 top-[clamp(92px,14vh,165px)] z-10 flex flex-col items-center px-6 text-center">
-        <h1 className="font-display text-[clamp(3.2rem,8.4vw,7.2rem)] font-normal uppercase leading-[0.95] tracking-[0.06em] text-ink">
+        <h1 data-hero-title className="font-display text-[clamp(3.2rem,8.4vw,7.2rem)] font-normal uppercase leading-[0.95] tracking-[0.06em] text-ink">
           Lead CS{' '}
           <span className="text-[#8c5214]">{SITE.edition}</span>
         </h1>

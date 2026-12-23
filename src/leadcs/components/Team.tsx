@@ -1,91 +1,224 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { TEAM } from '../data';
-import { prefersReducedMotion } from '../lib/motion';
-import SectionHeading from './SectionHeading';
-import { AvatarArt } from './Placeholders';
+import { Instagram, Linkedin, Mail } from 'lucide-react';
+import { FACI_INTRO, OC_INTRO, faciMembers, ocMembers, type TeamMember } from '../content/team';
+import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
+import { PortraitPlaceholder } from './Portrait';
 
-const PYLON = 'polygon(9% 0, 91% 0, 100% 100%, 0 100%)';
+/* ---------------------------------------------------------------- Card */
 
-function LinkedInIcon() {
+function MemberLinks({ member }: { member: TeamMember }) {
+  const l = member.links ?? {};
+  const items = [
+    l.linkedin && { href: l.linkedin, label: 'LinkedIn', Icon: Linkedin },
+    l.instagram && { href: l.instagram, label: 'Instagram', Icon: Instagram },
+    l.email && { href: `mailto:${l.email}`, label: 'Email', Icon: Mail },
+  ].filter(Boolean) as { href: string; label: string; Icon: typeof Linkedin }[];
+  if (!items.length) return null;
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.05c.53-1 1.83-2.05 3.77-2.05C21.1 9.05 22 11.4 22 14.5V21h-4v-5.8c0-1.4-.03-3.2-1.95-3.2-1.95 0-2.25 1.52-2.25 3.1V21h-4z" />
-    </svg>
+    <ul className="mt-4 flex gap-2">
+      {items.map(({ href, label, Icon }) => (
+        <li key={label}>
+          <a
+            href={href}
+            target={href.startsWith('mailto:') ? undefined : '_blank'}
+            rel="noreferrer"
+            aria-label={`${member.name} on ${label}`}
+            className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 text-ink-muted transition-colors duration-300 hover:border-gold-deep hover:bg-gold-deep hover:text-papyrus"
+          >
+            <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 
+function MemberCard({ member, index, featured = false }: { member: TeamMember; index: number; featured?: boolean }) {
+  return (
+    <article
+      data-member
+      className={`team-card group relative ${featured ? 'grid items-center gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14' : 'flex flex-col'}`}
+    >
+      {/* the portrait stands in an arched niche cut into the stone; the torch (or focus) brings it into the light */}
+      <div className={`niche ${featured ? 'mx-auto w-full max-w-[420px]' : ''}`}>
+        <div className="niche__recess aspect-[3/4] bg-night">
+          <div className="niche__portrait absolute inset-0">
+            {member.photo ? (
+              <img src={member.photo} alt={`Portrait of ${member.name}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+            ) : (
+              <PortraitPlaceholder name={member.name} seed={index} />
+            )}
+          </div>
+          {member.photo.includes('/placeholders/') && (
+            <span className="absolute inset-x-0 bottom-3 flex justify-center">
+              <span className="rounded-full bg-night/65 px-2.5 py-1 font-nav text-[9px] uppercase tracking-[0.24em] text-papyrus/85 backdrop-blur-sm">
+                Placeholder photo
+              </span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className={featured ? 'text-center md:text-left' : 'mt-6'}>
+        {featured && <p className="font-nav text-[11px] font-semibold uppercase tracking-[0.3em] text-terracotta">Leading the kingdom</p>}
+        <h3 className={`font-monument font-bold tracking-[0.02em] text-ink ${featured ? 'mt-3 text-[clamp(1.8rem,3.4vw,2.8rem)] leading-tight' : 'text-[1.15rem]'}`}>
+          {member.name}
+        </h3>
+        <p className={`font-nav uppercase tracking-[0.18em] text-gold-deep ${featured ? 'mt-2 text-[13px]' : 'mt-1.5 text-[11px] leading-snug'}`}>{member.role}</p>
+        <div aria-hidden="true" className={`my-4 h-px w-12 bg-gold-deep/40 ${featured ? 'mx-auto md:mx-0' : ''}`} />
+        <p className={`font-editorial italic text-ink-muted ${featured ? 'mx-auto max-w-md text-[1.3rem] leading-snug md:mx-0' : 'text-[1.06rem] leading-snug'}`}>{member.bio}</p>
+        <div className={featured ? 'flex justify-center md:justify-start' : ''}>
+          <MemberLinks member={member} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* ---------------------------------------------------------------- Section */
+
+function TeamSection({
+  id,
+  numeral,
+  intro,
+  lead,
+  members,
+}: {
+  id: string;
+  numeral: string;
+  intro: { eyebrow: string; title: string; intro: string };
+  lead: TeamMember[];
+  members: TeamMember[];
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28 py-20 md:py-28">
+      <header className="grid gap-6 border-t border-ink/15 pt-10 md:grid-cols-12 md:gap-10">
+        <p className="font-editorial text-[clamp(3.5rem,7vw,6rem)] italic leading-none text-gold-deep/70 md:col-span-2" aria-hidden="true">
+          {numeral}
+        </p>
+        <div className="md:col-span-7">
+          <p className="font-nav text-[12px] font-semibold uppercase tracking-[0.3em] text-terracotta">{intro.eyebrow}</p>
+          <h2 id={`${id}-title`} className="mt-3 font-display text-[clamp(2.2rem,5vw,4.2rem)] uppercase leading-[1.02] tracking-[0.04em] text-ink">
+            {intro.title}
+          </h2>
+          <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-muted">{intro.intro}</p>
+        </div>
+        <p className="self-end font-nav text-[11px] uppercase tracking-[0.24em] text-ink-muted md:col-span-3 md:text-right">
+          {lead.length + members.length} members
+        </p>
+      </header>
+
+      {lead.length > 0 && (
+        <div data-team-grid className="mt-14 md:mt-20">
+          {lead.map((m, i) => (
+            <MemberCard key={i} member={m} index={i} featured />
+          ))}
+        </div>
+      )}
+
+      <div data-team-grid className="mt-16 grid grid-cols-1 gap-x-8 gap-y-14 min-[480px]:grid-cols-2 md:mt-24 lg:grid-cols-3 xl:grid-cols-4">
+        {members.map((m, i) => (
+          <MemberCard key={i} member={m} index={i + lead.length} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Page body */
+
+const TABS = [
+  { id: 'the-oc', label: 'The OC' },
+  { id: 'the-faci', label: 'The Faci' },
+];
+
 export default function Team() {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(TABS[0].id);
+
   useEffect(() => {
-    if (prefersReducedMotion()) return;
     const ctx = gsap.context(() => {
-      gsap.from('[data-member]', {
-        y: 70,
-        opacity: 0,
-        duration: 1.2,
-        ease: 'expo.out',
-        stagger: { each: 0.06 },
-        scrollTrigger: { trigger: '[data-team-grid]', start: 'top 82%' },
-      });
+      if (!prefersReducedMotion()) {
+        gsap.utils.toArray<HTMLElement>('[data-team-grid]').forEach((grid) => {
+          gsap.from(grid.querySelectorAll('[data-member]'), {
+            y: 50,
+            opacity: 0,
+            duration: 1.1,
+            ease: 'expo.out',
+            stagger: 0.07,
+            scrollTrigger: { trigger: grid, start: 'top 85%' },
+          });
+        });
+      }
     }, ref);
-    return () => ctx.revert();
+
+    // Highlight the switcher tab for the section in view
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setCurrent(e.target.id)),
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    TABS.forEach((t) => {
+      const el = document.getElementById(t.id);
+      if (el) io.observe(el);
+    });
+    return () => {
+      ctx.revert();
+      io.disconnect();
+    };
   }, []);
 
   return (
-    <section id="team" ref={ref} className="grain relative -mt-px bg-papyrus pb-28 pt-10 text-ink md:pb-40">
-      <div className="relative mx-auto max-w-[1440px] px-5 md:px-10">
-        <SectionHeading
-          eyebrow="Keepers of the kingdom"
-          title="The Conference Team"
-          intro="No single pharaoh, but a collective of builders, dreamers and doers crafting every moment of your journey."
-        />
+    <div ref={ref} id="team" className="stone relative bg-papyrus text-ink" data-nav-tone="light" data-torch="light">
+      {/* Page header */}
+      <header className="relative mx-auto max-w-[1440px] px-5 pb-6 pt-32 md:px-10 md:pt-44">
+        <p className="font-nav text-[12px] font-semibold uppercase tracking-[0.32em] text-terracotta">Keepers of the kingdom</p>
+        <h1 className="mt-4 max-w-5xl font-display text-[clamp(2.8rem,8vw,7rem)] uppercase leading-[0.95] tracking-[0.03em]">The Conference Team</h1>
+        <p className="mt-6 max-w-2xl font-editorial text-[clamp(1.3rem,2vw,1.6rem)] italic leading-snug text-ink-muted">
+          The people who plan every hour of LeadCS 13.0, and the people who walk beside you through it.
+        </p>
+      </header>
 
-        <ul data-team-grid className="mt-16 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-20 md:grid-cols-3 md:gap-x-8 lg:grid-cols-4">
-          {TEAM.map((m, i) => (
-            <li key={i} data-member className="group">
-              <div className="relative">
-                <div className="relative aspect-[3/4] overflow-hidden" style={{ clipPath: PYLON }}>
-                  <div className="absolute inset-0 transition-transform duration-[900ms] ease-[var(--ease-expo)] group-hover:scale-[1.06]">
-                    {m.photo ? <img src={m.photo} alt="" loading="lazy" className="h-full w-full object-cover" /> : <AvatarArt seed={i} />}
-                  </div>
-                  <div className="absolute inset-x-0 bottom-0 hidden translate-y-full flex-col gap-3 bg-gradient-to-t from-night/90 via-night/60 to-transparent px-[12%] pb-6 pt-16 transition-transform duration-700 ease-[var(--ease-expo)] group-focus-within:translate-y-0 group-hover:translate-y-0 md:flex">
-                    <p className="font-nav text-[13px] uppercase leading-snug tracking-[0.14em] text-gold">{m.role}</p>
-                    <a
-                      href={m.linkedin}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex w-fit items-center gap-2 rounded-full bg-papyrus/10 px-3 py-2 text-[13px] font-semibold text-papyrus backdrop-blur-sm transition-colors hover:bg-gold hover:text-night"
-                      aria-label={`${m.name} on LinkedIn`}
-                    >
-                      <LinkedInIcon /> LinkedIn
-                    </a>
-                  </div>
-                </div>
-                {/* Gold pylon outline that draws on hover */}
-                <svg viewBox="0 0 100 133" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-                  <polygon
-                    points="9,0 91,0 100,133 0,133"
-                    fill="none"
-                    stroke="#b88224"
-                    strokeWidth="1.2"
-                    vectorEffect="non-scaling-stroke"
-                    pathLength={1}
-                    strokeDasharray="1"
-                    className="[stroke-dashoffset:1] transition-[stroke-dashoffset] duration-[1100ms] ease-[var(--ease-expo)] group-hover:[stroke-dashoffset:0]"
-                    transform="translate(0 0)"
-                  />
-                </svg>
-              </div>
-              <h3 className="mt-4 font-monument text-[clamp(1rem,1.4vw,1.2rem)] font-bold tracking-[0.02em]">{m.name}</h3>
-              <p className="mt-1 text-[14px] leading-snug text-ink-muted md:hidden">{m.role}</p>
-              <a href={m.linkedin} className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-terracotta md:hidden" aria-label={`${m.name} on LinkedIn`}>
-                <LinkedInIcon /> LinkedIn
-              </a>
-            </li>
-          ))}
-        </ul>
+      {/* In-page switcher, sticks under the navbar */}
+      <nav aria-label="Team sections" className="sticky top-[76px] z-20 mx-auto mt-6 max-w-[1440px] px-5 md:px-10">
+          <ul className="flex w-fit gap-1 rounded-full border border-ink/15 bg-papyrus/85 p-1 backdrop-blur-md">
+            {TABS.map((t) => (
+              <li key={t.id}>
+                <a
+                  href={`#${t.id}`}
+                  aria-current={current === t.id ? 'location' : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToTarget(`#${t.id}`, -90);
+                    history.replaceState(null, '', `#${t.id}`);
+                  }}
+                  className={`inline-flex h-10 items-center rounded-full px-5 font-nav text-[11px] font-semibold uppercase tracking-[0.22em] transition-colors duration-300 ${
+                    current === t.id ? 'bg-ink text-papyrus' : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {t.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+      </nav>
+
+      <div className="relative mx-auto max-w-[1440px] px-5 pb-24 md:px-10 md:pb-36">
+        <TeamSection
+          id="the-oc"
+          numeral="i."
+          intro={OC_INTRO}
+          lead={ocMembers.filter((m) => m.tier === 'ocp')}
+          members={ocMembers.filter((m) => m.tier !== 'ocp')}
+        />
+        <TeamSection
+          id="the-faci"
+          numeral="ii."
+          intro={FACI_INTRO}
+          lead={faciMembers.filter((m) => m.tier === 'lead')}
+          members={faciMembers.filter((m) => m.tier !== 'lead')}
+        />
       </div>
-    </section>
+    </div>
   );
 }

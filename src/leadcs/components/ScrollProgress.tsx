@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getLenis } from '../lib/motion';
+import { toneAt } from '../lib/surface';
 
 /**
  * Lusion-inspired floating vertical pill scrollbar on the right edge.
@@ -28,7 +29,8 @@ export default function ScrollProgress() {
       const mid = window.innerHeight * 0.5;
       const teamTop = teamEl ? teamEl.getBoundingClientRect().top : Infinity;
       const contactTop = contactEl ? contactEl.getBoundingClientRect().top : Infinity;
-      const nextLight = teamTop <= mid && contactTop > mid;
+      const tone = toneAt(mid);
+      const nextLight = tone ? tone === 'light' : teamTop <= mid && contactTop > mid;
       if (nextLight !== lightRef.current) {
         lightRef.current = nextLight;
         setOnLight(nextLight);

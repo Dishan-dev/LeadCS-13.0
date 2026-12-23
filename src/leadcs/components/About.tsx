@@ -8,7 +8,7 @@ import WebGLReelCanvas, { type ReelState } from './WebGLReelCanvas';
 import AftermovieModal from './AftermovieModal';
 
 const STATEMENT =
-  'LeadCS is the leadership seminar of AIESEC in CS: two days where a new generation discovers that leadership is not about occupying a throne. It is about earning trust, taking responsibility, and rising together.';
+  'LeadCS is the leadership seminar of AIESEC in University of Moratuwa: two days where a new generation discovers that leadership is not about occupying a throne. It is about earning trust, taking responsibility, and rising together.';
 
 const HIEROGLYPHS = [
   '𓀀', '𓁐', '𓂀', '𓃀', '𓄿', '𓅓', '𓆣', '𓇋', '𓈖', '𓉐',
@@ -173,6 +173,7 @@ export default function About() {
   const bgWrapRef = useRef<HTMLDivElement>(null);
   const ribbonRef = useRef<SVGSVGElement>(null);
   const fallbackBoxRef = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
 
   const topBarRef = useRef<HTMLDivElement>(null);
   const botBarRef = useRef<HTMLDivElement>(null);
@@ -264,6 +265,14 @@ export default function About() {
       ribbonRef.current.style.transform = `translate3d(${(p * 110).toFixed(1)}px, ${(-p * 140).toFixed(1)}px, 0)`;
     }
 
+    // 2b. The statement and facts step back as the film lifts off its dock, so the growing reel
+    //     never sweeps over live text (it used to cover the fact labels mid-morph).
+    if (copyRef.current) {
+      const fade = reduce ? 0 : clamp01((p - 0.04) / 0.14);
+      copyRef.current.style.opacity = (1 - fade).toFixed(3);
+      copyRef.current.style.transform = fade ? `translate3d(0, ${(-fade * 28).toFixed(1)}px, 0)` : '';
+    }
+
     // 3. Dock hit-box only clickable before expansion begins
     dock.style.pointerEvents = p < 0.3 ? 'auto' : 'none';
 
@@ -307,7 +316,11 @@ export default function About() {
   }, []);
 
   useEffect(() => {
-    if (!isDesktop) return;
+    if (!isDesktop) {
+      copyRef.current?.style.removeProperty('opacity');
+      copyRef.current?.style.removeProperty('transform');
+      return;
+    }
     const reduce = prefersReducedMotion();
 
     const ctx = gsap.context(() => {
@@ -350,7 +363,7 @@ export default function About() {
   const previewVideoUrl = SITE.aftermoviePreviewSrc || (SITE.aftermovieYoutubeId ? '' : SITE.aftermovieSrc);
 
   return (
-    <section id="about" ref={sectionRef} className="relative -mt-px bg-night">
+    <section id="about" ref={sectionRef} data-torch="dark" className="relative -mt-px bg-night">
       <svg aria-hidden="true" className="pointer-events-none absolute h-0 w-0">
         <defs>
           <filter id="prophecy-duotone" colorInterpolationFilters="sRGB">
@@ -393,11 +406,11 @@ export default function About() {
       <div
         data-headline-block
         data-prophecy-stage
-        className="relative z-10 overflow-hidden px-5 pb-4 pt-16 md:px-10 md:pb-6 md:pt-20 lg:px-12"
+        className="relative z-10 overflow-hidden px-5 pb-4 pt-24 md:px-10 md:pb-6 md:pt-28 lg:px-12 lg:pt-32"
       >
         <div className="relative z-10 w-full">
           <h2 className="font-monument text-[clamp(2.6rem,8.4vw,7.8rem)] font-bold uppercase leading-[0.95] tracking-[-0.025em] text-white">
-            <span className="block overflow-hidden pb-[0.06em] pl-[4vw] md:pl-[14vw]">
+            <span className="block overflow-hidden pb-[0.06em] md:pl-[14vw]">
               <span data-hero-line className="block">
                 One Kingdom,
               </span>
@@ -413,11 +426,15 @@ export default function About() {
 
       {/* Part B: Normal-Flow Lusion Scroll Stage (No Sticky Trap) */}
       <div className="relative z-10 w-full overflow-hidden">
-        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           {stars.map((s, i) => (
-            <circle key={i} className="star" cx={`${s.x}%`} cy={`${s.y}%`} r={s.s} fill="#FFF3CF" style={{ ['--tw' as string]: `${s.tw}s`, ['--td' as string]: `${s.td}s` }} />
+            <span
+              key={i}
+              className="star absolute rounded-full bg-[#FFF3CF]"
+              style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s * 2, height: s.s * 2, ['--tw' as string]: `${s.tw}s`, ['--td' as string]: `${s.td}s` }}
+            />
           ))}
-        </svg>
+        </div>
 
         {/* Looping S-Curve Ribbon */}
         <svg
@@ -425,7 +442,7 @@ export default function About() {
           viewBox="0 0 1440 900"
           preserveAspectRatio="none"
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full will-change-transform"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full will-change-transform md:block"
         >
           <defs>
             <linearGradient id="prophecy-arc-grad" x1="0" y1="0" x2="1" y2="1">
@@ -436,7 +453,7 @@ export default function About() {
           </defs>
           <path
             data-prophecy-arc
-            d="M 330 -40 C 370 260, 40 310, 52 195 C 66 70, 560 95, 860 310 C 1020 425, 1080 540, 1240 520 C 1380 500, 1410 640, 1490 880"
+            d="M 240 170 C 420 120, 640 170, 860 310 C 1020 425, 1080 540, 1240 520 C 1380 500, 1410 640, 1490 880"
             fill="none"
             stroke="url(#prophecy-arc-grad)"
             strokeWidth="20"
@@ -459,12 +476,12 @@ export default function About() {
             className="hidden aspect-[16/10] w-full rounded-[22px] md:col-span-6 md:mt-0 md:block"
           />
 
-          <div className="w-full pb-12 md:col-span-6 md:col-start-7 md:pt-2 md:pb-4">
+          <div ref={copyRef} className="w-full pb-12 will-change-[opacity,transform] md:col-span-6 md:col-start-7 md:pt-2 md:pb-4">
             <DecodedStatement />
 
             <div
               data-facts
-              className="mt-8 grid grid-cols-3 gap-6 border-t border-white/15 pt-7 md:mt-10 md:pt-8"
+              className="mt-8 grid grid-cols-[repeat(3,auto)] justify-between gap-x-5 gap-y-6 border-t border-white/15 pt-7 md:mt-10 md:grid-cols-3 md:justify-normal md:gap-6 md:pt-8"
             >
               {FACTS.map((f) => (
                 <div key={f.label} data-fact>

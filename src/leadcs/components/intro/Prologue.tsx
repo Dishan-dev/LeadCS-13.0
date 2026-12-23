@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { INTRO } from '../../data';
-import { getLenis, prefersReducedMotion } from '../../lib/motion';
+import { getLenis, prefersReducedMotion, scrollToTarget } from '../../lib/motion';
+import { deepLinkTarget } from '../../lib/nav';
 import { emit, markSceneReady, on } from '../../lib/sceneBus';
 import { TombScene } from './TombScene';
 
@@ -54,6 +55,7 @@ export default function Prologue() {
     const line2 = $('[data-night-line="2"]');
     const cue = $('[data-night-cue]');
     const presents = $('[data-presents]');
+    const skipBtn = $('[data-skip-intro]');
     const nav = document.querySelector<HTMLElement>('[data-site-nav]');
     const hero = document.getElementById('home');
 
@@ -68,6 +70,26 @@ export default function Prologue() {
       nav.style.opacity = show ? '1' : '0';
       nav.style.pointerEvents = show ? '' : 'none';
     };
+
+    /* Arriving from another page with a section in the URL (/#venue): skip the temple and go there. */
+    if (deepLinkTarget()) {
+      el.style.display = 'none';
+      if (hero) hero.style.marginTop = '0px';
+      setNav(true);
+      markSceneReady();
+      let raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => {
+          ScrollTrigger.refresh();
+          const target = deepLinkTarget();
+          if (target) scrollToTarget(target);
+        });
+      });
+      return () => {
+        cancelAnimationFrame(raf);
+        el.style.display = '';
+        if (hero) hero.style.marginTop = '';
+      };
+    }
 
     /* ---------- the 3D temple ---------- */
     let scene: TombScene | null = null;
@@ -115,6 +137,30 @@ export default function Prologue() {
       ScrollTrigger.refresh();
     };
 
+    /** "Skip intro" (here, or on the gate): leave the temple at once and land on the hero. */
+    let skipped = false;
+    const skip = () => {
+      if (skipped) return;
+      skipped = true;
+      auto?.kill();
+      auto = null;
+      retire();
+      setNav(true);
+      window.dispatchEvent(new Event('leadcs:intro-out'));
+    };
+    const showSkip = () => {
+      skipBtn.style.opacity = '1';
+      skipBtn.style.pointerEvents = 'auto';
+    };
+    skipBtn.addEventListener('click', skip);
+    window.addEventListener('leadcs:skip-intro', skip);
+    window.addEventListener('leadcs:enter', showSkip, { once: true });
+    const offSkip = () => {
+      skipBtn.removeEventListener('click', skip);
+      window.removeEventListener('leadcs:skip-intro', skip);
+      window.removeEventListener('leadcs:enter', showSkip);
+    };
+
     /** The corridor is done: pause scrolling, glide into the chamber, let the light swell, then "presents", then the hero. */
     const startAuto = () => {
       if (auto) return;
@@ -134,11 +180,13 @@ export default function Prologue() {
         .fromTo(presents, { autoAlpha: 0, y: 26, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.4, ease: 'power3.out' }, '+=0.2')
         .to(presents, { autoAlpha: 0, y: -30, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' }, `+=${PRESENTS_HOLD}`)
         .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut' }, '-=0.35')
+        // the hero steps out of the light as it clears (see Hero)
+        .add(() => window.dispatchEvent(new Event('leadcs:intro-out')), '<')
         .add(() => setNav(true), '-=0.7');
     };
 
     const render = (p: number) => {
-      if (auto) return;
+      if (auto || skipped) return;
       lastP = p;
       scene?.walk(p / AUTO_FROM);
       fade(cue, entered ? 1 - win(p, T.cueOut) : 0);
@@ -151,7 +199,10 @@ export default function Prologue() {
       cream.style.opacity = '1';
       fade(presents, 1);
       setNav(true);
-      return () => offs.forEach((o) => o());
+      return () => {
+        offs.forEach((o) => o());
+        offSkip();
+      };
     }
 
     render(0);
@@ -176,6 +227,7 @@ export default function Prologue() {
 
     return () => {
       offs.forEach((o) => o());
+      offSkip();
       st?.kill();
       auto?.kill();
       scene?.dispose();
@@ -210,6 +262,17 @@ export default function Prologue() {
             <p className="mt-4 font-monument text-[clamp(1rem,1.8vw,1.5rem)] italic tracking-[0.3em] text-[#8c5214]">presents</p>
           </div>
         </div>
+
+        <button
+          type="button"
+          data-skip-intro
+          className="pointer-events-none absolute bottom-[max(5vh,26px)] right-5 z-10 flex h-11 items-center gap-2 rounded-full border border-papyrus/25 bg-black/45 px-5 font-nav text-[11px] font-semibold uppercase tracking-[0.22em] text-papyrus/85 opacity-0 transition-[opacity,background-color,color,border-color] duration-500 hover:border-gold hover:bg-black/70 hover:text-gold focus-visible:opacity-100 md:right-10 md:text-[12px]"
+        >
+          <span className="pl-[0.22em]">Skip intro</span>
+          <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor">
+            <path d="M2 2.5v11l7-5.5zM8.5 2.5v11l7-5.5z" />
+          </svg>
+        </button>
 
         <div data-night-cue className="pointer-events-none absolute inset-x-0 bottom-[max(5vh,26px)] flex flex-col items-center gap-2.5 opacity-0">
           <span className="font-monument text-[11px] uppercase tracking-[0.4em] text-papyrus/80">Scroll to walk in</span>

@@ -1,9 +1,7 @@
-import { useEffect } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
-import { prefersReducedMotion, setLenis } from './lib/motion';
+import { useSmoothScroll } from './hooks/useSmoothScroll';
 import Cursor from './components/Cursor';
+import TorchGlow from './components/fx/TorchGlow';
+import PauseOffscreen from './components/fx/PauseOffscreen';
 import ScrollProgress from './components/ScrollProgress';
 import Navbar from './components/Navbar';
 import Hero from './components/hero/Hero';
@@ -17,32 +15,8 @@ import Merch from './components/Merch';
 import Faq from './components/Faq';
 import Contact from './components/Contact';
 
-gsap.registerPlugin(ScrollTrigger);
-
 export default function App() {
-  useEffect(() => {
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    window.scrollTo(0, 0);
-    if (prefersReducedMotion()) return;
-    const lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
-    setLenis(lenis);
-    lenis.on('scroll', ScrollTrigger.update);
-    const raf = (t: number) => lenis.raf(t * 1000);
-    gsap.ticker.add(raf);
-    gsap.ticker.lagSmoothing(0);
-    return () => {
-      gsap.ticker.remove(raf);
-      lenis.destroy();
-      setLenis(null);
-    };
-  }, []);
-
-  useEffect(() => {
-    const refresh = () => ScrollTrigger.refresh();
-    window.addEventListener('load', refresh);
-    document.fonts?.ready.then(refresh);
-    return () => window.removeEventListener('load', refresh);
-  }, []);
+  useSmoothScroll();
 
   return (
     <>
@@ -51,8 +25,10 @@ export default function App() {
       </a>
       <Loader />
       <Cursor />
+      <TorchGlow />
+      <PauseOffscreen />
       <ScrollProgress />
-      <Navbar />
+      <Navbar currentPage="home" />
       <main id="main">
         <Prologue />
         <Hero />
@@ -63,7 +39,7 @@ export default function App() {
         <Merch />
         <Faq />
       </main>
-      <Contact />
+      <Contact page="home" />
     </>
   );
 }

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { INTRO, SITE } from '../../data';
-import { playMusic } from '../../lib/audio';
+import { playMusic, resumeMusicIfWanted } from '../../lib/audio';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
+import { deepLinkTarget } from '../../lib/nav';
 import { emit, on, sceneReady } from '../../lib/sceneBus';
 
 const HIEROGLYPHS = { fontFamily: '"Noto Sans Egyptian Hieroglyphs", serif' };
@@ -19,8 +20,17 @@ export default function Loader() {
   const [ready, setReady] = useState(false);
   const [gone, setGone] = useState(false);
 
-  // lock scrolling until the visitor enters
+  // lock scrolling until the visitor enters. Deep links (/#venue from another page) skip the gate.
   useEffect(() => {
+    if (deepLinkTarget()) {
+      setGone(true);
+      const raf = requestAnimationFrame(() => window.dispatchEvent(new Event('leadcs:enter')));
+      const detach = resumeMusicIfWanted();
+      return () => {
+        cancelAnimationFrame(raf);
+        detach();
+      };
+    }
     document.documentElement.classList.add('is-locked');
     const raf = requestAnimationFrame(() => getLenis()?.stop());
     return () => cancelAnimationFrame(raf);
@@ -36,11 +46,22 @@ export default function Loader() {
   }, []);
 
   // embers shed by the torch as it moves
+  // (the loop runs only while embers are alive, and stops for good once the gate is gone)
   useEffect(() => {
     const canvas = embersRef.current;
-    if (!canvas || prefersReducedMotion() || !window.matchMedia('(pointer: fine)').matches) return;
+    if (gone || !canvas || prefersReducedMotion() || !window.matchMedia('(pointer: fine)').matches) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    // one pre-rendered ember, drawn with globalAlpha (no gradient objects per ember per frame)
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 64;
+    const sctx = sprite.getContext('2d')!;
+    const sg = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    sg.addColorStop(0, 'rgba(255,226,160,0.95)');
+    sg.addColorStop(0.35, 'rgba(244,150,60,0.55)');
+    sg.addColorStop(1, 'rgba(200,80,30,0)');
+    sctx.fillStyle = sg;
+    sctx.fillRect(0, 0, 64, 64);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const size = () => {
       canvas.width = window.innerWidth * dpr;
@@ -67,6 +88,7 @@ export default function Loader() {
           r: 0.8 + Math.random() * 1.8,
         });
       }
+      if (embers.length && !raf) raf = requestAnimationFrame(draw);
     };
     window.addEventListener('pointermove', move, { passive: true });
 
@@ -88,24 +110,19 @@ export default function Loader() {
           continue;
         }
         const a = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
-        g.addColorStop(0, `rgba(255,226,160,${0.95 * a})`);
-        g.addColorStop(0.35, `rgba(244,150,60,${0.55 * a})`);
-        g.addColorStop(1, 'rgba(200,80,30,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
-        ctx.fill();
+        const r = p.r * 4;
+        ctx.globalAlpha = a;
+        ctx.drawImage(sprite, p.x - r, p.y - r, r * 2, r * 2);
       }
-      raf = requestAnimationFrame(draw);
+      ctx.globalAlpha = 1;
+      raf = embers.length ? requestAnimationFrame(draw) : 0;
     };
-    raf = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('resize', size);
     };
-  }, []);
+  }, [gone]);
 
   // progress: the page, the fonts and the temple's textures, smoothed so it never jumps
   useEffect(() => {
@@ -170,6 +187,16 @@ export default function Loader() {
     emit('open');
   };
 
+  /** Straight to the site: no doors, no walk through the temple, no music. Works even while the torches are still being lit. */
+  const skip = () => {
+    window.scrollTo(0, 0);
+    document.documentElement.classList.remove('is-locked');
+    getLenis()?.start();
+    setGone(true);
+    window.dispatchEvent(new Event('leadcs:enter'));
+    window.dispatchEvent(new Event('leadcs:skip-intro'));
+  };
+
   if (gone) return null;
 
   return (
@@ -227,6 +254,21 @@ export default function Loader() {
               </span>
             </div>
           )}
+        </div>
+
+        {/* the quieter ways in */}
+        <div data-gate-rise className="pointer-events-auto mt-4 flex items-center gap-1 font-nav text-[11px] font-semibold uppercase tracking-[0.22em] text-papyrus/70 md:text-[12px]">
+          {ready && (
+            <>
+              <button type="button" onClick={() => enter(false)} className="gate-alt">
+                <span className="pl-[0.22em]">Enter without sound</span>
+              </button>
+              <span aria-hidden="true" className="h-1 w-1 rotate-45 bg-gold/60" />
+            </>
+          )}
+          <button type="button" onClick={skip} className="gate-alt">
+            <span className="pl-[0.22em]">Skip intro</span>
+          </button>
         </div>
       </div>
     </div>

@@ -1,0 +1,5 @@
+# Netlify / Cloudflare Pages clean URLs for the multi-page build (Vercel uses vercel.json instead).
+/about            /about.html     200
+/gallery          /gallery.html   200
+/team             /team.html      200
+/conference-team  /team.html      200

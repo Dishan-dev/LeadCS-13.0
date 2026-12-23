@@ -6,11 +6,11 @@
 export const SITE = {
   name: 'LeadCS',
   edition: '13.0',
-  org: 'AIESEC in CS',
+  org: 'AIESEC in University of Moratuwa',
   dates: 'Feb 13 & 14',
   tagline: 'Not one shall wear the crown alone',
 
-  /** [INSERT_LOGO_PATH], e.g. '/assets/aiesec-in-cs-logo.svg'. Empty = built-in wordmark. */
+  /** [INSERT_LOGO_PATH], e.g. '/assets/aiesec-uom-logo.svg'. Empty = built-in wordmark. */
   logoSrc: '',
 
   /** Where every Register CTA points. Swap for your Tally / Google Form link. */
@@ -46,82 +46,78 @@ export const SITE = {
   ],
 };
 
-export const NAV = [
-  { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About' },
-  { id: 'venue', label: 'Venue' },
-  { id: 'merch', label: 'Merch' },
-  { id: 'faq', label: 'FAQ' },
-  { id: 'team', label: 'Conference Team' },
-  { id: 'contact', label: 'Contact' },
-] as const;
-
 /**
- * Parts of the event, in the order the showcase scrolls through them.
- * The big label over the showcase switches to each one as its photos pass the middle of the screen.
+ * Primary navigation, in display order.
+ * - `page` items are standalone pages (clean URLs, see vite.config.ts / vercel.json).
+ * - `section` items scroll to a section of the homepage (or of the footer, for Contact).
  */
-export const MOMENTS = [
-  { id: 'opening', label: 'Opening' },
-  { id: 'sessions', label: 'Sessions' },
-  { id: 'theme-party', label: 'Theme Party' },
-  { id: 'obt', label: 'OBT' },
+export const NAV = [
+  { id: 'home', label: 'Home', page: '/' },
+  { id: 'about', label: 'About', page: '/about' },
+  { id: 'gallery', label: 'Gallery', page: '/gallery' },
+  { id: 'venue', label: 'Venue', section: 'venue' },
+  { id: 'merch', label: 'Merch', section: 'merch' },
+  { id: 'faq', label: 'FAQ', section: 'faq' },
+  { id: 'team', label: 'Conference Team', page: '/team' },
+  { id: 'contact', label: 'Contact', section: 'contact' },
 ] as const;
 
-export type MomentId = (typeof MOMENTS)[number]['id'];
+export type NavItem = (typeof NAV)[number];
+export type NavId = NavItem['id'];
+/** Which page is rendering (one per HTML entry). */
+export type PageId = 'home' | 'about' | 'gallery' | 'team';
 
 export type Photo = {
   /** [INSERT_PHOTO_URLS]: leave empty to show a vector placeholder. */
   src: string;
-  /** Which part of the event this photo is from (see MOMENTS). */
-  moment: MomentId;
   caption: string;
   detail: string;
   shape: 'landscape' | 'portrait';
   palette: [string, string, string];
 };
 
+/** Photos for the homepage mosaic ("LEADCS 12.0"). The full archive lives in content/gallery.ts. */
 export const PHOTOS: Photo[] = [
-  { src: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80', moment: 'opening', caption: 'Opening Ceremony', detail: 'Day 01 · The gates open', shape: 'landscape', palette: ['#2a140c', '#b63b24', '#f3b75e'] },
-  { src: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80', moment: 'obt', caption: 'The Obstacle Course', detail: 'Day 01 · Outbound trials', shape: 'portrait', palette: ['#421b0d', '#c85a24', '#f3b75e'] },
-  { src: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=900&q=80', moment: 'sessions', caption: 'Keynote Session', detail: 'Day 01 · Voices of leadership', shape: 'landscape', palette: ['#120c08', '#8c5214', '#e8b243'] },
-  { src: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80', moment: 'sessions', caption: 'Team Huddle', detail: 'Day 01 · Collective strategy', shape: 'portrait', palette: ['#1c4e63', '#8c5214', '#f2e6cc'] },
-  { src: 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=900&q=80', moment: 'theme-party', caption: 'Cultural Night', detail: 'Day 01 · Under the stars', shape: 'landscape', palette: ['#120c08', '#6b2a14', '#e8b243'] },
-  { src: 'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=900&q=80', moment: 'obt', caption: 'Rebuild the Pyramid', detail: 'Day 02 · Built together', shape: 'portrait', palette: ['#3d1a0e', '#b63b24', '#f3b75e'] },
-  { src: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=80', moment: 'theme-party', caption: 'Closing Circle', detail: 'Day 02 · The prophecy fulfilled', shape: 'landscape', palette: ['#5c2412', '#c85a24', '#fff3cf'] },
-  { src: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=900&q=80', moment: 'opening', caption: 'The 12.0 Family', detail: 'Day 02 · Until next time', shape: 'portrait', palette: ['#1c4e63', '#b63b24', '#f3b75e'] },
+  { src: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80', caption: 'Opening Ceremony', detail: 'Day 01 · The gates open', shape: 'landscape', palette: ['#2a140c', '#b63b24', '#f3b75e'] },
+  { src: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80', caption: 'The Obstacle Course', detail: 'Day 01 · Outbound trials', shape: 'portrait', palette: ['#421b0d', '#c85a24', '#f3b75e'] },
+  { src: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=900&q=80', caption: 'Keynote Session', detail: 'Day 01 · Voices of leadership', shape: 'landscape', palette: ['#120c08', '#8c5214', '#e8b243'] },
+  { src: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80', caption: 'Team Huddle', detail: 'Day 01 · Collective strategy', shape: 'portrait', palette: ['#1c4e63', '#8c5214', '#f2e6cc'] },
+  { src: 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=900&q=80', caption: 'Cultural Night', detail: 'Day 01 · Under the stars', shape: 'landscape', palette: ['#120c08', '#6b2a14', '#e8b243'] },
+  { src: 'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=900&q=80', caption: 'Rebuild the Pyramid', detail: 'Day 02 · Built together', shape: 'portrait', palette: ['#3d1a0e', '#b63b24', '#f3b75e'] },
+  { src: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=80', caption: 'Closing Circle', detail: 'Day 02 · The prophecy fulfilled', shape: 'landscape', palette: ['#5c2412', '#c85a24', '#fff3cf'] },
+  { src: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=900&q=80', caption: 'The 12.0 Family', detail: 'Day 02 · Until next time', shape: 'portrait', palette: ['#1c4e63', '#b63b24', '#f3b75e'] },
 ];
 
-export type Member = { name: string; role: string; photo: string; linkedin: string };
+/* Conference team data lives in content/team.ts (ocMembers, faciMembers). */
 
-export const TEAM: Member[] = [
-  { name: 'Member Name', role: 'Organizing Committee President', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Delegate Experience', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Marketing', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Programme', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Logistics', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Finance & Partnerships', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Talent', photo: '', linkedin: '#' },
-  { name: 'Member Name', role: 'OCVP - Digital', photo: '', linkedin: '#' },
-];
-
-export type MerchKind = 'tee' | 'hoodie' | 'tote' | 'cap';
+export type MerchKind = 'tee' | 'bucket' | 'stickers';
 export type MerchItem = {
+  id: MerchKind;
   name: string;
   kind: MerchKind;
   price: string;
   color: string;
   altColor: string;
   note: string;
-  /** Optional real product shots: [front, back]. */
+  /** Optional real product shots, [front, back], e.g. ['/assets/merch/tee-front.webp', '/assets/merch/tee-back.webp'].
+   *  Square images work best. When set, they replace the illustration. */
   images?: [string, string];
 };
 
+/** The pieces, each also sold on its own. Prices are placeholders. */
 export const MERCH: MerchItem[] = [
-  { name: 'Prophecy Tee', kind: 'tee', price: 'LKR -', color: '#1e140d', altColor: '#1e140d', note: 'Hover to see the back print' },
-  { name: 'Dune Hoodie', kind: 'hoodie', price: 'LKR -', color: '#1c4e63', altColor: '#1c4e63', note: 'Heavyweight, Nile lapis' },
-  { name: 'Cartouche Tote', kind: 'tote', price: 'LKR -', color: '#d4b483', altColor: '#b63b24', note: 'Two colourways' },
-  { name: 'Sun Disk Cap', kind: 'cap', price: 'LKR -', color: '#b63b24', altColor: '#1e140d', note: 'Embroidered emblem' },
+  { id: 'tee', name: 'Prophecy Tee', kind: 'tee', price: 'LKR -', color: '#1e140d', altColor: '#1e140d', note: 'Printed front and back' },
+  { id: 'bucket', name: 'Sun Bucket Hat', kind: 'bucket', price: 'LKR -', color: '#1c4e63', altColor: '#1c4e63', note: 'Embroidered emblem' },
+  { id: 'stickers', name: 'Sticker Pack', kind: 'stickers', price: 'LKR -', color: '#f2e6cc', altColor: '#f2e6cc', note: 'A sheet of LeadCS 13.0 stickers' },
 ];
+
+/** The bundle: all three pieces in one pack. Price is a placeholder. */
+export const MERCH_KIT: { name: string; price: string; note: string; includes: MerchKind[]; images?: [string, string] } = {
+  name: 'The Full Kit',
+  price: 'LKR -',
+  note: 'The tee, the bucket hat and the sticker pack, together in one pack.',
+  includes: ['tee', 'bucket', 'stickers'],
+};
 
 /* ---------- Intro (Enter gate, night desert prologue, then a "<presenter> presents" page before the hero) ---------- */
 export const INTRO = {
@@ -156,7 +152,7 @@ export type FaqItem = { q: string; a: string };
 export const FAQS: FaqItem[] = [
   {
     q: 'Who can join LeadCS 13.0?',
-    a: 'Every AIESEC in CS member, and any University of Moratuwa undergraduate ready to step up and lead. No prior experience needed, just the will to show up and take part.',
+    a: 'Every AIESEC in University of Moratuwa member, and any University of Moratuwa undergraduate ready to step up and lead. No prior experience needed, just the will to show up and take part.',
   },
   {
     q: 'What does my registration cover?',

@@ -1,17 +1,17 @@
 import { VENUE } from '../data';
-import VenueSealed from './VenueSealed';
+import VenueStage from './venue/VenueStage';
 
 export default function VenueShowcase() {
   return (
-    <section id="venue" className="relative -mt-px bg-papyrus py-24 text-ink md:py-36">
+    <section id="venue" data-torch="light" className="stone relative -mt-px bg-papyrus py-24 text-ink md:py-36">
       <div className="mx-auto max-w-[1440px] px-5 md:px-10">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left: Architectural / Venue Visual */}
           <div className="lg:col-span-7">
             <div className="relative overflow-hidden rounded-[28px] bg-papyrus-deep shadow-[0_24px_60px_-20px_rgba(30,20,13,0.22)]">
-              {/* Venue not announced yet: show the sealed gate. Swap back to the photo
+              {/* Venue not announced yet: the sealed island (3D, over the flat map). Swap back to the photo
                   (<img src={VENUE.imageSrc} .../>) once the venue is revealed. */}
-              <VenueSealed />
+              <VenueStage />
             </div>
           </div>
 

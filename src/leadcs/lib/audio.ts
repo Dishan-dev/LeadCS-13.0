@@ -15,6 +15,25 @@ let resumeAfterVideo = false;
 
 const emit = (on: boolean) => window.dispatchEvent(new CustomEvent('leadcs:audio', { detail: on }));
 
+/* The site is several HTML pages, so the music element restarts on every page load. We remember
+   (per tab) whether the visitor chose sound and where the track was, and pick it up on the next page. */
+const WANT_KEY = 'leadcs:music';
+const TIME_KEY = 'leadcs:music-time';
+const store = (key: string, value: string) => {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    /* private mode etc. */
+  }
+};
+const read = (key: string) => {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
 function get() {
   if (!SITE.ambientAudioSrc) return null;
   if (!audio) {
@@ -23,6 +42,11 @@ function get() {
     audio.volume = BASE_VOLUME;
     audio.addEventListener('play', () => emit(true));
     audio.addEventListener('pause', () => emit(false));
+    const t = Number(read(TIME_KEY));
+    if (t > 0) audio.currentTime = t;
+    window.addEventListener('pagehide', () => {
+      if (audio) store(TIME_KEY, String(audio.currentTime));
+    });
   }
   return audio;
 }
@@ -45,6 +69,7 @@ function fadeTo(a: HTMLAudioElement, to: number, ms: number, done?: () => void) 
 export const isMusicOn = () => Boolean(audio && !audio.paused);
 
 export function playMusic() {
+  store(WANT_KEY, 'on');
   const a = get();
   if (!a) return Promise.resolve(false);
   cancelAnimationFrame(fadeRaf);
@@ -54,7 +79,9 @@ export function playMusic() {
   return a.play().then(() => true).catch(() => false);
 }
 
-export function pauseMusic() {
+/** Pause. `remember: false` pauses without recording the visitor's choice (e.g. on unmount). */
+export function pauseMusic({ remember = true }: { remember?: boolean } = {}) {
+  if (remember) store(WANT_KEY, 'off');
   cancelAnimationFrame(fadeRaf);
   fadeToken++;
   resumeAfterVideo = false;
@@ -89,4 +116,22 @@ export function fadeInAfterVideo(ms = 1600) {
     .catch(() => {
       a.volume = BASE_VOLUME;
     });
+}
+
+/**
+ * If the visitor turned sound on earlier in this tab, resume it on this page. Browsers may block
+ * playback until the first interaction, so we retry once on the first pointer/key press.
+ */
+export function resumeMusicIfWanted() {
+  if (read(WANT_KEY) !== 'on' || isMusicOn()) return () => {};
+  const events = ['pointerdown', 'keydown'] as const;
+  const retry = () => {
+    detach();
+    if (read(WANT_KEY) === 'on' && !isMusicOn()) void playMusic();
+  };
+  const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
+  void playMusic().then((ok) => {
+    if (!ok) events.forEach((e) => window.addEventListener(e, retry, { once: true }));
+  });
+  return detach;
 }

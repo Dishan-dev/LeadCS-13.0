@@ -38,7 +38,18 @@ const hopKeyframes = (() => {
   }).join(' ') + ` 100% { transform: translate(${HOPS[0][0] + MAP_SHIFT}px, ${HOPS[0][1]}px) }`;
 })();
 
-export default function VenueSealed() {
+/** "Somewhere in Sri Lanka": shared by the flat map and the 3D island laid over it. */
+export function VenueCaption() {
+  return (
+    <div className="pointer-events-none absolute bottom-6 left-6 md:bottom-8 md:left-8">
+      <p className="font-nav text-[10px] uppercase tracking-[0.28em] text-gold/70 md:text-[11px]">Somewhere in</p>
+      <p className="mt-1 font-monument text-[clamp(1.25rem,2.2vw,1.9rem)] font-bold leading-none text-papyrus">Sri Lanka</p>
+      <p className="mt-2 font-nav text-[10px] uppercase tracking-[0.28em] text-gold/60 tabular md:text-[11px]">??° N · ??° E</p>
+    </div>
+  );
+}
+
+export default function VenueSealed({ caption = true }: { caption?: boolean }) {
   return (
     <div
       role="img"
@@ -132,12 +143,7 @@ export default function VenueSealed() {
         </g>
       </svg>
 
-      {/* caption */}
-      <div className="pointer-events-none absolute bottom-6 left-6 md:bottom-8 md:left-8">
-        <p className="font-nav text-[10px] uppercase tracking-[0.28em] text-gold/70 md:text-[11px]">Somewhere in</p>
-        <p className="mt-1 font-monument text-[clamp(1.25rem,2.2vw,1.9rem)] font-bold leading-none text-papyrus">Sri Lanka</p>
-        <p className="mt-2 font-nav text-[10px] uppercase tracking-[0.28em] text-gold/60 tabular md:text-[11px]">??° N · ??° E</p>
-      </div>
+      {caption && <VenueCaption />}
 
       <style>{`
         .venue-sealed .vs-coast { stroke-dasharray: 1; stroke-dashoffset: 1; animation: vs-draw 3.2s ease-out .2s forwards; }

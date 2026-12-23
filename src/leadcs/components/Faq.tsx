@@ -6,7 +6,7 @@ export default function Faq() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="relative -mt-px border-t border-ink/10 bg-papyrus py-24 text-ink md:py-32">
+    <section id="faq" data-torch="light" className="stone relative -mt-px border-t border-ink/10 bg-papyrus py-24 text-ink md:py-32">
       <div className="mx-auto max-w-[1440px] px-5 md:px-10">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-4">
