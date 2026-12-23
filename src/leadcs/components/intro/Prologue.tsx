@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { INTRO } from '../../data';
-import { getLenis, prefersReducedMotion } from '../../lib/motion';
+import { getLenis, prefersReducedMotion, shouldSkipIntro } from '../../lib/motion';
 import { emit, markSceneReady, on } from '../../lib/sceneBus';
 import { TombScene } from './TombScene';
 
@@ -66,8 +66,18 @@ export default function Prologue() {
     const setNav = (show: boolean) => {
       if (!nav) return;
       nav.style.opacity = show ? '1' : '0';
+      nav.style.visibility = show ? 'visible' : 'hidden';
       nav.style.pointerEvents = show ? '' : 'none';
     };
+
+    if (shouldSkipIntro()) {
+      markSceneReady();
+      el.style.display = 'none';
+      if (hero) hero.style.marginTop = '0px';
+      document.documentElement.classList.remove('is-locked', 'is-autoplay');
+      setNav(true);
+      return;
+    }
 
     /* ---------- the 3D temple ---------- */
     let scene: TombScene | null = null;
@@ -185,6 +195,7 @@ export default function Prologue() {
       window.removeEventListener('leadcs:enter', onEnter);
       if (nav) {
         nav.style.opacity = '';
+        nav.style.visibility = '';
         nav.style.pointerEvents = '';
       }
     };

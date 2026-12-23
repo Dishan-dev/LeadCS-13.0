@@ -136,7 +136,10 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
         return;
       }
       const lightEl = document.getElementById('showcase'); // cream from the showcase through Merch
-      const lightTop = lightEl ? lightEl.getBoundingClientRect().top : Infinity;
+      const lightBox = lightEl?.getBoundingClientRect();
+      const lightTop = lightBox ? lightBox.top : Infinity;
+      // ...except while the showcase's doorway scene is filled with photos (it flags itself dark)
+      const onDarkShowcase = lightEl?.dataset.surface === 'dark' && lightBox != null && lightBox.top <= y && lightBox.bottom > y;
       // The "presents" page and the hero's pale papyrus sky are both cream, so the logo needs dark ink
       // from the top of the page until the hero has scrolled away.
       const heroEl = document.getElementById('home');
@@ -144,17 +147,19 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
       const lightFrom = (document.getElementById('intro') ?? heroEl)?.getBoundingClientRect().top ?? Infinity;
       const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && lightFrom <= y && heroBox.bottom > y;
       setOverHero(onHero);
-      setOnLight(onHero || (lightTop <= y && contactTop > y));
+      setOnLight(onHero || (lightTop <= y && contactTop > y && !onDarkShowcase));
     };
     checkSurface();
     window.addEventListener('scroll', checkSurface, { passive: true });
     window.addEventListener('resize', checkSurface, { passive: true });
+    window.addEventListener('leadcs:surface', checkSurface);
 
     return () => {
       cancelAnimationFrame(raf);
       triggers.forEach((t) => t.kill());
       window.removeEventListener('scroll', checkSurface);
       window.removeEventListener('resize', checkSurface);
+      window.removeEventListener('leadcs:surface', checkSurface);
     };
   }, [currentPage]);
 
@@ -194,7 +199,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
 
   const hrefFor = (id: string) => {
     if (id === 'team') return '/team.html';
-    if (currentPage === 'team') return id === 'home' ? '/' : `/#${id}`;
+    if (currentPage === 'team' && id !== 'contact') return `/#${id}`;
     return `#${id}`;
   };
 
@@ -205,45 +210,97 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
     }
     if (currentPage === 'team' && id !== 'team' && id !== 'contact') {
       setOpen(false);
-      return; // normal navigation back to /leadcs.html#id
+      return; // normal navigation back to /#id (skips intro gate and scrolls to section)
     }
     e.preventDefault();
+    setActive(id);
     setOpen(false);
-    requestAnimationFrame(() => scrollToTarget(`#${id}`));
+    scrollToTarget(`#${id}`);
   };
 
   return (
-    <header data-site-nav className="pointer-events-none fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
-      <nav aria-label="Primary" className="flex h-20 w-full items-center justify-between px-3.5 sm:px-5 md:h-24 md:px-10 lg:px-12">
-        {/* Brand Logo */}
+    <header data-site-nav className="pointer-events-none fixed inset-x-0 top-0 z-[120] select-none transition-opacity duration-700">
+      <nav aria-label="Primary" className="pointer-events-none mx-auto flex h-20 w-full max-w-[1520px] items-center justify-between gap-3 px-4 sm:px-6 md:h-[84px] md:px-8 lg:px-10">
+        {/* Brand Logo (Left) */}
         <a
           href={hrefFor('home')}
           onClick={go('home')}
-          className={`pointer-events-auto -ml-3 rounded-full px-3 py-2.5 sm:-ml-4 sm:px-4 transition-[color,background-color,box-shadow] duration-300 ${onLight ? 'text-ink' : 'text-white'} ${overHero ? 'bg-[#FAF4E8]/85 shadow-[0_10px_28px_-10px_rgba(18,12,8,0.3)] backdrop-blur-[3px]' : 'bg-transparent'}`}
+          draggable={false}
+          className={`pointer-events-auto shrink-0 select-none rounded-full px-3 py-2 transition-[color,background-color,box-shadow] duration-300 ${
+            onLight ? 'text-ink' : 'text-white'
+          } ${
+            overHero
+              ? 'bg-[#FAF4E8]/88 shadow-[0_10px_28px_-10px_rgba(18,12,8,0.25)] backdrop-blur-md'
+              : currentPage === 'team' && onLight
+                ? 'bg-[#FAF4E8]/80 shadow-[0_8px_24px_-12px_rgba(18,12,8,0.16)] backdrop-blur-md'
+                : 'bg-transparent'
+          }`}
         >
           <Logo onLight={onLight} />
         </a>
 
-        {/* Fixed-position Lusion Pill Cluster + Floating Menu Card */}
-        <div ref={clusterRef} className="pointer-events-auto relative flex items-center gap-1.5 sm:gap-3 md:gap-3.5">
-          {/* Lusion-style circular music toggle button (real-time Canvas sine wave) */}
+        {/* Horizontal Desktop Navigation Links (Center) */}
+        <ul
+          className={`pointer-events-auto hidden items-center gap-0.5 rounded-full border p-1 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300 lg:flex xl:gap-1 ${
+            onLight
+              ? 'border-ink/12 bg-[#FAF4E8]/92 text-ink shadow-[0_10px_28px_-10px_rgba(18,12,8,0.18)]'
+              : 'border-gold/20 bg-night/78 text-papyrus shadow-[0_14px_34px_-10px_rgba(0,0,0,0.55)]'
+          }`}
+        >
+          {NAV.map(({ id, label }) => {
+            const isActive = active === id;
+            return (
+              <li key={id} className="relative">
+                <a
+                  href={hrefFor(id)}
+                  onClick={go(id)}
+                  draggable={false}
+                  aria-current={isActive ? (id === 'team' && currentPage === 'team' ? 'page' : 'true') : undefined}
+                  className={`relative z-10 inline-flex h-10 cursor-pointer select-none items-center whitespace-nowrap rounded-full px-3 font-nav text-[11px] font-bold uppercase tracking-[0.11em] transition-colors duration-200 xl:px-4 xl:text-[11.5px] xl:tracking-[0.13em] ${
+                    isActive
+                      ? onLight
+                        ? 'text-terracotta'
+                        : 'text-gold'
+                      : onLight
+                        ? 'text-ink/80 hover:bg-ink/[0.06] hover:text-ink'
+                        : 'text-papyrus/80 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className={`pointer-events-none absolute inset-0 -z-10 rounded-full ${
+                        onLight ? 'bg-terracotta/12' : 'bg-gold/16'
+                      }`}
+                    />
+                  )}
+                  {label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Right Side Cluster: Audio Toggle + Refined Register CTA + Mobile Menu */}
+        <div ref={clusterRef} className="pointer-events-auto relative flex shrink-0 items-center gap-2 sm:gap-2.5">
+          {/* Circular music toggle button */}
           <button
             type="button"
             onClick={toggleMusic}
             aria-pressed={musicOn}
             aria-label={musicOn ? 'Mute ambient music' : 'Play ambient music'}
             title={musicOn ? 'Mute ambient music' : 'Play ambient music'}
-            className="hidden h-12 w-12 place-items-center rounded-full border sm:grid border-ink/10 bg-[#FAF4E8] text-ink shadow-[0_10px_28px_-6px_rgba(18,12,8,0.28)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 md:h-[52px] md:w-[52px]"
+            className="hidden h-10 w-10 place-items-center rounded-full border border-ink/10 bg-[#FAF4E8]/95 text-ink shadow-[0_8px_22px_-6px_rgba(18,12,8,0.26)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 sm:grid"
           >
             <SineWave active={musicOn} />
           </button>
 
-          {/* REGISTER Pill with YouTube-style rotating outline glow */}
-          <div className="relative inline-flex rounded-full p-[2px]">
-            {/* Soft outer ambient glow */}
+          {/* Compact Register CTA Pill tucked to the far right */}
+          <div className="relative inline-flex rounded-full p-[1.5px]">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-[3px] overflow-hidden rounded-full opacity-75 blur-[6px]"
+              className="pointer-events-none absolute -inset-[2px] overflow-hidden rounded-full opacity-65 blur-[5px]"
             >
               <span
                 className="register-glow-ring absolute left-1/2 top-1/2 h-[260%] w-[260%]"
@@ -253,7 +310,6 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                 }}
               />
             </span>
-            {/* Crisp 2px rotating outline */}
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
@@ -270,25 +326,26 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             <a
               href={SITE.registerUrl}
               onClick={SITE.registerUrl.startsWith('#') ? go(SITE.registerUrl.slice(1)) : undefined}
-              className="group relative z-10 inline-flex h-12 items-center overflow-hidden rounded-full bg-night px-3.5 sm:px-6 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-white transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 md:h-[52px] md:px-7 md:text-[14px]"
+              draggable={false}
+              className="group relative z-10 inline-flex h-10 select-none items-center overflow-hidden rounded-full bg-night px-4 font-nav text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 sm:px-5 xl:text-[11.5px]"
             >
               <ArrowRight
-                size={16}
+                size={14}
                 strokeWidth={2.4}
                 aria-hidden="true"
-                className="absolute left-5 -translate-x-5 opacity-0 transition-[transform,opacity] duration-500 ease-[var(--ease-expo)] group-hover:translate-x-0 group-hover:opacity-100 md:left-6"
+                className="absolute left-4 -translate-x-4 opacity-0 transition-[transform,opacity] duration-500 ease-[var(--ease-expo)] group-hover:translate-x-0 group-hover:opacity-100"
               />
-              <span className="transition-transform duration-500 ease-[var(--ease-expo)] group-hover:translate-x-3">
+              <span className="transition-transform duration-500 ease-[var(--ease-expo)] group-hover:translate-x-2.5">
                 Register
               </span>
               <span
                 aria-hidden="true"
-                className="ml-3 h-1.5 w-1.5 rounded-full bg-gold transition-[transform,opacity] duration-400 ease-[var(--ease-expo)] group-hover:scale-0 group-hover:opacity-0"
+                className="ml-2 h-1.5 w-1.5 rounded-full bg-gold transition-[transform,opacity] duration-400 ease-[var(--ease-expo)] group-hover:scale-0 group-hover:opacity-0"
               />
             </a>
           </div>
 
-          {/* MENU / CLOSE Pill with vertical text roll & rotating 2-dot glyph */}
+          {/* Mobile / Tablet Menu Pill (hidden on lg+ where horizontal nav is visible) */}
           <button
             ref={menuBtnRef}
             type="button"
@@ -296,9 +353,9 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             aria-expanded={open}
             aria-controls="lusion-nav-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}
-            className="group relative inline-flex h-12 items-center gap-2.5 sm:gap-3.5 rounded-full border border-ink/10 bg-[#FAF4E8] px-3.5 sm:px-6 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-ink shadow-[0_10px_28px_-6px_rgba(18,12,8,0.28)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 md:h-[52px] md:px-7 md:text-[14px]"
+            className="group relative inline-flex h-10 items-center gap-2 rounded-full border border-ink/10 bg-[#FAF4E8] px-3.5 font-nav text-[11px] font-bold uppercase tracking-[0.14em] text-ink shadow-[0_8px_22px_-6px_rgba(18,12,8,0.26)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 lg:hidden"
           >
-            <span className="relative block h-[1.15em] w-[4.2em] overflow-hidden text-left leading-[1.15]">
+            <span className="relative block h-[1.15em] w-[3.9em] overflow-hidden text-left leading-[1.15]">
               <span
                 className={`block transition-transform duration-500 ease-[var(--ease-expo)] ${
                   open ? '-translate-y-full' : 'translate-y-0'
@@ -317,16 +374,16 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
 
             <span
               aria-hidden="true"
-              className={`relative flex h-4 w-4 items-center justify-between transition-transform duration-500 ease-[var(--ease-expo)] ${
+              className={`relative flex h-3.5 w-3.5 items-center justify-between transition-transform duration-500 ease-[var(--ease-expo)] ${
                 open ? 'rotate-90' : 'rotate-0 group-hover:rotate-[55deg]'
               }`}
             >
-              <span className="h-[4.5px] w-[4.5px] rounded-full bg-ink" />
-              <span className="h-[4.5px] w-[4.5px] rounded-full bg-ink" />
+              <span className="h-[4px] w-[4px] rounded-full bg-ink" />
+              <span className="h-[4px] w-[4px] rounded-full bg-ink" />
             </span>
           </button>
 
-          {/* Floating Lusion Dropdown Menu Card */}
+          {/* Mobile / Tablet Dropdown Navigation Drawer */}
           <AnimatePresence>
             {open && (
               <motion.div
@@ -338,7 +395,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                 exit={{ opacity: 0, y: -10, scale: 0.96 }}
                 transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                 onPointerLeave={() => setHovered(null)}
-                className="absolute right-0 top-[calc(100%+12px)] w-[min(88vw,330px)] origin-top-right overflow-hidden rounded-[28px] border border-ink/10 bg-[#FAF4E8] p-2.5 text-ink shadow-[0_28px_70px_-12px_rgba(18,12,8,0.5)]"
+                className="absolute right-0 top-[calc(100%+12px)] w-[min(88vw,320px)] origin-top-right overflow-hidden rounded-[26px] border border-ink/10 bg-[#FAF4E8] p-2.5 text-ink shadow-[0_28px_70px_-12px_rgba(18,12,8,0.5)] lg:hidden"
               >
                 <ul className="flex flex-col gap-0.5">
                   {NAV.map(({ id, label }, idx) => {
@@ -349,7 +406,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                         key={id}
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.04 + idx * 0.035, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                        transition={{ delay: 0.03 + idx * 0.03, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                       >
                         <a
                           href={hrefFor(id)}
@@ -357,12 +414,16 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                           aria-current={isActive ? 'true' : undefined}
                           onPointerEnter={() => setHovered(id)}
                           onFocus={() => setHovered(id)}
-                          className="group/item relative flex h-12 items-center justify-between rounded-full px-5 font-nav text-[15px] font-semibold uppercase tracking-[0.08em] text-ink"
+                          className={`group/item relative flex h-11 items-center justify-between rounded-full px-4 font-nav text-[13px] font-semibold uppercase tracking-[0.1em] ${
+                            isActive ? 'text-terracotta' : 'text-ink'
+                          }`}
                         >
-                          {isHovered && (
+                          {(isHovered || isActive) && (
                             <motion.span
                               layoutId="lusion-menu-pill"
-                              className="absolute inset-0 rounded-full bg-[#EAD9B5]"
+                              className={`absolute inset-0 rounded-full ${
+                                isActive && !isHovered ? 'bg-terracotta/10' : 'bg-[#EAD9B5]'
+                              }`}
                               transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                             />
                           )}
@@ -378,12 +439,12 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                           <span className="relative z-10 flex h-5 w-5 items-center justify-center">
                             <span
                               aria-hidden="true"
-                              className={`h-2 w-2 rounded-full bg-ink transition-[transform,opacity] duration-300 ease-[var(--ease-expo)] ${
+                              className={`h-2 w-2 rounded-full bg-terracotta transition-[transform,opacity] duration-300 ease-[var(--ease-expo)] ${
                                 isActive && !isHovered ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
                               }`}
                             />
                             <ArrowRight
-                              size={17}
+                              size={16}
                               strokeWidth={2}
                               aria-hidden="true"
                               className={`absolute text-ink transition-[transform,opacity] duration-300 ease-[var(--ease-expo)] ${
@@ -396,6 +457,20 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                     );
                   })}
                 </ul>
+                <div className="mt-2 flex items-center justify-between border-t border-ink/10 px-4 pt-2.5 pb-1">
+                  <span className="font-nav text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+                    {SITE.name} {SITE.edition} · {SITE.org}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleMusic}
+                    aria-pressed={musicOn}
+                    aria-label={musicOn ? 'Mute ambient music' : 'Play ambient music'}
+                    className="grid h-8 w-8 place-items-center rounded-full border border-ink/15 bg-white sm:hidden"
+                  >
+                    <SineWave active={musicOn} />
+                  </button>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

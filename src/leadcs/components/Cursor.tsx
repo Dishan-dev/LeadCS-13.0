@@ -25,8 +25,6 @@ export default function Cursor() {
     const dur = reduce ? 0.01 : 0.42;
     const xTo = gsap.quickTo(w, 'x', { duration: dur, ease: 'power3' });
     const yTo = gsap.quickTo(w, 'y', { duration: dur, ease: 'power3' });
-    const dxTo = gsap.quickTo(d, 'x', { duration: 0.06, ease: 'power2' });
-    const dyTo = gsap.quickTo(d, 'y', { duration: 0.06, ease: 'power2' });
     let moved = false;
 
     const onMove = (e: PointerEvent) => {
@@ -38,8 +36,7 @@ export default function Cursor() {
       } else {
         xTo(e.clientX);
         yTo(e.clientY);
-        dxTo(e.clientX);
-        dyTo(e.clientY);
+        gsap.set(d, { x: e.clientX, y: e.clientY });
       }
       const t = e.target as Element | null;
       const tagged = t?.closest?.('[data-cursor]');
@@ -96,8 +93,8 @@ export default function Cursor() {
           draggable={false}
           className="block h-[48px] w-[23px] max-w-none select-none [image-rendering:pixelated] transition-[transform,opacity,filter] duration-300 ease-out"
           style={{
-            translate: '-9px -1px',
-            transformOrigin: '9px 1px',
+            translate: '-11px -4px',
+            transformOrigin: '11px 4px',
             transform: mode === 'link' ? 'rotate(4deg) scale(1.12)' : 'rotate(20deg)',
             opacity: labelled ? 0 : 1,
             filter:

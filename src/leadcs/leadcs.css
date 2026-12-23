@@ -242,193 +242,203 @@ body {
   .dawn-palms { transform: translate(418px, 208px) scale(.75); }
 }
 
-/* ---------------- Staggered 3D Grid Animations (codrops/Staggered3DGridAnimations) ---------------- */
-.s3d-section {
+/* ---------------- Last year's showcase: "through the doorway" (PhotoSlideshow.tsx) ---------------- */
+.dw-section {
   position: relative;
-  overflow-x: clip;
   background: var(--color-papyrus);
   color: var(--color-ink);
-  padding: clamp(3rem, 8svh, 6rem) 0 4rem;
 }
 
-.s3d-header {
+/* The pinned scene. Everything inside is stacked absolutely, later chapters on top. */
+.dw-stage {
   position: relative;
-  z-index: 2;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--color-papyrus);
+}
+
+.dw-intro {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: clamp(4.5rem, 11svh, 7rem) 1.5rem 0;
   text-align: center;
-  padding: clamp(1rem, 4svh, 2.5rem) 1.5rem 2rem;
+  pointer-events: none;
 }
 
-.s3d-grid {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: min(980px, 90vw);
-  margin: 4vh auto 12vh;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: clamp(1rem, 3vw, 3rem);
-  padding: 4vh 0;
-}
-
-/* Heading above each photo group (Opening, Sessions, ...): spans both columns, sits in the gap. */
-.s3d-group {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  margin: clamp(3rem, 9vh, 6rem) 0 clamp(0.5rem, 2vh, 1.25rem);
-  color: var(--color-ink);
-  text-align: center;
-}
-.s3d-group:first-child {
-  margin-top: 0;
-}
-.s3d-group__index {
-  font-size: 0.75rem;
-  letter-spacing: 0.3em;
-  color: var(--color-gold-deep);
-}
-.s3d-group__word {
-  display: flex;
-  justify-content: center;
-  font-size: clamp(2.4rem, 7vw, 5.5rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  perspective: 700px;
-}
-.s3d-group__glyph {
-  display: inline-block;
-  transform-origin: 50% 100%;
-  will-change: transform, opacity, filter;
-}
-
-.s3d-grid__item {
-  margin: 0;
-  position: relative;
-  z-index: 1;
-}
-
-.s3d-grid__imgwrap {
+/* A door covers the whole scene; GSAP clips it to an arch (clip-path also limits where it can be clicked). */
+.dw-door {
+  position: absolute;
+  inset: 0;
   display: block;
-  width: 100%;
-  aspect-ratio: 1.35;
   padding: 0;
   border: 0;
-  border-radius: 6px;
-  position: relative;
   overflow: hidden;
-  background: var(--color-papyrus-deep);
-  box-shadow: 0 12px 28px rgba(30, 20, 13, 0.14);
+  background: var(--color-night);
   cursor: pointer;
+  visibility: hidden;
   will-change: clip-path;
-  transition: transform 0.5s var(--ease-expo), box-shadow 0.5s var(--ease-expo);
 }
-
-/* In the clip-reveal grid the photo is taller than its frame, so its scroll drift never shows an edge.
-   GSAP drives its transform, so no CSS transition here. */
-.s3d-grid__imgwrap .s3d-grid__img {
-  position: absolute;
-  left: 0;
-  top: -8%;
-  height: 116%;
-  transition: none;
-}
-
-.s3d-grid__img {
+.dw-door__img {
   width: 100%;
   height: 100%;
-  background-size: cover;
-  background-position: 50% 20%;
-  backface-visibility: hidden;
+  object-fit: cover;
+  object-position: 50% 35%;
+  user-select: none;
   will-change: transform;
-  transition: transform 0.6s var(--ease-expo);
+}
+.dw-door__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(18, 12, 8, 0.72) 0%, rgba(18, 12, 8, 0.2) 38%, rgba(18, 12, 8, 0) 60%);
+  pointer-events: none;
+}
+.dw-door__shade {
+  position: absolute;
+  inset: 0;
+  background: var(--color-night);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.s3d-grid__imgwrap:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 40px rgba(30, 20, 13, 0.22);
-}
-
-.s3d-text {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  text-transform: uppercase;
-  font-size: clamp(3rem, 12vw, 9rem);
-  font-weight: 800;
-  /* Room for Cinzel's full glyph height: the box clips so letters can rise in from below. */
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  margin: 8vh auto 6vh;
-  padding: 0.08em 1rem;
-  overflow: hidden;
-}
-
-.s3d-char {
-  display: inline-block;
+/* Gilded double outline around the resting door; scaled and faded with it. */
+.dw-frame {
+  position: absolute;
+  border: 1.5px solid rgba(232, 178, 67, 0.85);
+  border-bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 50% 50%;
   will-change: transform, opacity;
 }
-
-.s3d-full {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: 1600px;
-  padding: 1rem clamp(1rem, 3vw, 2.5rem);
-  margin: 6vh auto;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: clamp(0.75rem, 1.5vw, 1.5rem);
+.dw-frame::after {
+  content: '';
+  position: absolute;
+  inset: -7px -7px 0;
+  border: 1px solid rgba(232, 178, 67, 0.4);
+  border-bottom: 0;
+  border-radius: inherit;
 }
 
-.s3d-full .s3d-full__item {
-  aspect-ratio: 0.85;
+.dw-sats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
-
-@media (max-width: 768px) {
-  .s3d-full {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .s3d-full .s3d-full__item {
-    aspect-ratio: 1.2;
-  }
-}
-
-.s3d-full__item {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  perspective: 800px;
-  will-change: transform, opacity;
-}
-
-.s3d-full__btn {
+.dw-sat {
+  position: absolute;
   display: block;
-  width: 100%;
-  height: 100%;
   padding: 0;
   border: 0;
   border-radius: 4px;
   overflow: hidden;
   background: var(--color-papyrus-deep);
+  box-shadow: 0 16px 34px rgba(18, 12, 8, 0.28);
   cursor: pointer;
+  pointer-events: auto;
+  will-change: transform, opacity;
+}
+.dw-sat img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease-expo);
+}
+.dw-sat:hover img {
+  transform: scale(1.07);
 }
 
-.s3d-full__btn:hover .s3d-grid__img {
-  transform: scale(1.08);
+.dw-caption {
+  position: absolute;
+  left: clamp(1.25rem, 5vw, 4.5rem);
+  bottom: clamp(2.25rem, 9svh, 5.5rem);
+  max-width: min(40rem, calc(100% - 2.5rem));
+  color: var(--color-papyrus);
+  pointer-events: none;
+  visibility: hidden;
+}
+.dw-caption__title {
+  margin-top: 0.6rem;
+  font-size: clamp(2.6rem, 8vw, 6.5rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 24px rgba(18, 12, 8, 0.45);
+}
+.dw-caption__sub {
+  margin-top: 0.75rem;
+  font-family: var(--font-body);
+  font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+  color: rgba(242, 230, 204, 0.85);
 }
 
-.s3d-cta {
-  position: relative;
-  z-index: 3;
+.dw-outro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--color-papyrus);
+  pointer-events: none;
+}
+.dw-outro__title {
   display: flex;
   justify-content: center;
-  padding: 2rem 1rem 5rem;
+  overflow: hidden;
+  /* Room for Cinzel's full glyph height: the box clips so letters can rise in from below. */
+  padding: 0.06em 0.1em;
+  font-size: clamp(3rem, 12vw, 9rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.dw-outro__char {
+  display: inline-block;
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+.dw-outro__bit {
+  visibility: hidden;
+}
+.dw-outro .sticky-showcase__button {
+  pointer-events: auto;
+}
+
+/* Reduced motion: a still grid of arched photos instead of the pinned scene. */
+.dw-static {
+  background: var(--color-papyrus);
+  color: var(--color-ink);
+  padding: clamp(4rem, 10svh, 7rem) clamp(1.25rem, 4vw, 3rem);
+}
+.dw-static__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: clamp(1.25rem, 2.5vw, 2.25rem);
+  max-width: 1200px;
+  margin: 3rem auto 0;
+}
+.dw-static__item {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.dw-static__frame {
+  display: block;
+  aspect-ratio: 0.78;
+  overflow: hidden;
+  border-radius: 999px 999px 4px 4px;
+  background: var(--color-papyrus-deep);
+}
+.dw-static__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .sticky-showcase__button {
@@ -936,4 +946,56 @@ html.is-autoplay {
   .gate-btn__sheen {
     animation: none;
   }
+}
+
+
+/* ---------- Conference Team Page (Egyptian Editorial Bands & OC Strips) ---------- */
+.font-glyph {
+  font-family: "Noto Sans Egyptian Hieroglyphs", Georgia, serif;
+}
+
+.egypt-scale-light {
+  background-color: #f6ecd7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cg fill='none' stroke='%23b63b24' stroke-opacity='0.11' stroke-width='1'%3E%3Ccircle cx='32' cy='32' r='28'/%3E%3Ccircle cx='32' cy='32' r='20'/%3E%3Ccircle cx='32' cy='32' r='12'/%3E%3Ccircle cx='0' cy='32' r='28'/%3E%3Ccircle cx='0' cy='32' r='20'/%3E%3Ccircle cx='0' cy='32' r='12'/%3E%3Ccircle cx='64' cy='32' r='28'/%3E%3Ccircle cx='64' cy='32' r='20'/%3E%3Ccircle cx='64' cy='32' r='12'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 32px;
+}
+
+.egypt-scale-dark {
+  background-color: #24110b;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cg fill='none' stroke='%23e8b243' stroke-opacity='0.14' stroke-width='1'%3E%3Ccircle cx='32' cy='32' r='28'/%3E%3Ccircle cx='32' cy='32' r='20'/%3E%3Ccircle cx='32' cy='32' r='12'/%3E%3Ccircle cx='0' cy='32' r='28'/%3E%3Ccircle cx='0' cy='32' r='20'/%3E%3Ccircle cx='0' cy='32' r='12'/%3E%3Ccircle cx='64' cy='32' r='28'/%3E%3Ccircle cx='64' cy='32' r='20'/%3E%3Ccircle cx='64' cy='32' r='12'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 32px;
+}
+
+.egypt-frieze {
+  height: 22px;
+  background-color: #f6ecd7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'%3E%3Cg fill='none' stroke='%23b63b24' stroke-opacity='0.55' stroke-width='1.15'%3E%3Cpath d='M0 22 A22 22 0 0 1 44 22'/%3E%3Cpath d='M6 22 A16 16 0 0 1 38 22'/%3E%3Cpath d='M12 22 A10 10 0 0 1 32 22'/%3E%3Ccircle cx='22' cy='18' r='2' fill='%23e8b243' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 44px 22px;
+  border-top: 1px solid rgba(182, 59, 36, 0.22);
+  border-bottom: 1px solid rgba(182, 59, 36, 0.22);
+}
+
+.faci-badge-cut {
+  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%);
+}
+
+.oc-strip-torn {
+  clip-path: polygon(
+    0% 10%, 4% 8%, 8% 11%, 13% 7%, 18% 10%, 24% 6%, 30% 9%, 36% 5%, 42% 8%, 48% 5%,
+    54% 7%, 60% 4%, 66% 7%, 72% 3%, 78% 6%, 84% 2%, 90% 5%, 96% 1%, 100% 4%,
+    100% 94%, 95% 97%, 89% 93%, 83% 97%, 77% 94%, 71% 98%, 65% 95%, 59% 99%,
+    53% 95%, 47% 98%, 41% 94%, 35% 97%, 29% 93%, 23% 96%, 17% 92%, 11% 96%,
+    5% 93%, 0% 96%
+  );
+}
+
+.oc-strip-torn-rev {
+  clip-path: polygon(
+    0% 4%, 6% 1%, 12% 5%, 18% 2%, 24% 6%, 30% 3%, 36% 7%, 42% 4%, 48% 7%, 54% 5%,
+    60% 8%, 66% 5%, 72% 9%, 78% 6%, 84% 10%, 90% 7%, 96% 11%, 100% 8%,
+    100% 96%, 94% 93%, 88% 96%, 82% 92%, 76% 96%, 70% 93%, 64% 97%, 58% 94%,
+    52% 98%, 46% 95%, 40% 99%, 34% 95%, 28% 98%, 22% 94%, 16% 97%, 10% 93%,
+    4% 97%, 0% 94%
+  );
 }

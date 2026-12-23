@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { prefersReducedMotion, setLenis } from './lib/motion';
+import { prefersReducedMotion, scrollToTarget, setLenis, shouldSkipIntro } from './lib/motion';
 import Cursor from './components/Cursor';
 import ScrollProgress from './components/ScrollProgress';
 import Navbar from './components/Navbar';
@@ -41,6 +41,17 @@ export default function App() {
     const refresh = () => ScrollTrigger.refresh();
     window.addEventListener('load', refresh);
     document.fonts?.ready.then(refresh);
+    if (shouldSkipIntro() && window.location.hash) {
+      const hash = window.location.hash;
+      const timer = window.setTimeout(() => {
+        ScrollTrigger.refresh();
+        if (hash !== '#home') scrollToTarget(hash);
+      }, 120);
+      return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener('load', refresh);
+      };
+    }
     return () => window.removeEventListener('load', refresh);
   }, []);
 

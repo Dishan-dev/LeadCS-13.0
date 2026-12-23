@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { INTRO, SITE } from '../../data';
 import { playMusic } from '../../lib/audio';
-import { getLenis, prefersReducedMotion } from '../../lib/motion';
+import { getLenis, prefersReducedMotion, shouldSkipIntro } from '../../lib/motion';
 import { emit, on, sceneReady } from '../../lib/sceneBus';
 
 const HIEROGLYPHS = { fontFamily: '"Noto Sans Egyptian Hieroglyphs", serif' };
@@ -13,18 +13,20 @@ const HIEROGLYPHS = { fontFamily: '"Noto Sans Egyptian Hieroglyphs", serif' };
  * light grows in the seam of the doors; Enter swings them open and walks the camera to the threshold.
  */
 export default function Loader() {
+  const skip = shouldSkipIntro();
   const root = useRef<HTMLDivElement>(null);
   const embersRef = useRef<HTMLCanvasElement>(null);
-  const [pct, setPct] = useState(0);
-  const [ready, setReady] = useState(false);
-  const [gone, setGone] = useState(false);
+  const [pct, setPct] = useState(skip ? 100 : 0);
+  const [ready, setReady] = useState(skip);
+  const [gone, setGone] = useState(skip);
 
   // lock scrolling until the visitor enters
   useEffect(() => {
+    if (skip) return;
     document.documentElement.classList.add('is-locked');
     const raf = requestAnimationFrame(() => getLenis()?.stop());
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [skip]);
 
   // arrival: the words rise out of the dark
   useLayoutEffect(() => {
@@ -109,6 +111,7 @@ export default function Loader() {
 
   // progress: the page, the fonts and the temple's textures, smoothed so it never jumps
   useEffect(() => {
+    if (skip) return;
     let loaded = false;
     const pageLoaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => window.addEventListener('load', r, { once: true }));
     // never hang on the scene: if it can't load (no WebGL), carry on after a while
