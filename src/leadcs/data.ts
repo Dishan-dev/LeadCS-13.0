@@ -99,65 +99,72 @@ export type Person = {
 };
 
 /** The Organizing Committee President. */
-export const OCP: Person = { name: 'Kavindu Jayalath', role: 'Organizing Committee President', photo: '/assets/team/kavindu-jayalath.webp' };
+export const OCP: Person = { name: 'Kavindu Jayalath', role: 'Organizing Committee President', photo: '/assets/oc/kavindu-jayalath.webp' };
 
 /** The Organizing Committee, team by team: vice presidents (OCVPs) first, then members. */
-export const OC_TEAMS: { name: string; vps: Person[]; members: Person[] }[] = [
+export type Stone = 'carnelian' | 'lapis' | 'malachite' | 'amethyst' | 'gold';
+
+export const OC_TEAMS: { name: string; /** The jewel its hall is cut from (public/assets/stones). */ stone: Stone; vps: Person[]; members: Person[] }[] = [
   {
     name: 'Delegate Experience',
+    stone: 'carnelian',
     vps: [
-      { name: 'Methmi', photo: '/assets/team/methmi.webp' },
-      { name: 'Aaqilah', photo: '/assets/team/aaqilah.webp' },
+      { name: 'Methmi', photo: '/assets/oc/methmi.webp' },
+      { name: 'Aaqilah', photo: '/assets/oc/aaqilah.webp' },
     ],
     members: [
-      { name: 'Sasindi', photo: '/assets/team/sasindi.webp' },
-      { name: 'Semali', photo: '/assets/team/semali.webp' },
-      { name: 'Amaya', photo: '/assets/team/amaya.webp' },
-      { name: 'Manuga', photo: '/assets/team/manuga.webp' },
+      { name: 'Sasindi', photo: '/assets/oc/sasindi.webp' },
+      { name: 'Semali', photo: '/assets/oc/semali.webp' },
+      { name: 'Amaya', photo: '/assets/oc/amaya.webp' },
+      { name: 'Manuga', photo: '/assets/oc/manuga.webp' },
     ],
   },
   {
     // "PD" as written on the photos: spell it out here if you want the full name on the page.
     name: 'PD',
+    stone: 'lapis',
     vps: [
-      { name: 'Aamilah', photo: '/assets/team/aamilah.webp' },
-      { name: 'Desandu', photo: '/assets/team/desandu.webp' },
+      { name: 'Aamilah', photo: '/assets/oc/aamilah.webp' },
+      { name: 'Desandu', photo: '/assets/oc/desandu.webp' },
     ],
     members: [
-      { name: 'Yenuli J', photo: '/assets/team/yenuli-j.webp' },
-      { name: 'Thinara', photo: '/assets/team/thinara.webp' },
-      { name: 'Amodya', photo: '/assets/team/amodya.webp' },
-      { name: 'Shanaz', photo: '/assets/team/shanaz.webp' },
+      { name: 'Yenuli J', photo: '/assets/oc/yenuli-j.webp' },
+      { name: 'Thinara', photo: '/assets/oc/thinara.webp' },
+      { name: 'Amodya', photo: '/assets/oc/amodya.webp' },
+      { name: 'Shanaz', photo: '/assets/oc/shanaz.webp' },
     ],
   },
   {
     name: 'Logistics',
+    stone: 'malachite',
     vps: [
-      { name: 'Menula', photo: '/assets/team/menula.webp' },
-      { name: 'Chanul', photo: '/assets/team/chanul.webp' },
+      { name: 'Menula', photo: '/assets/oc/menula.webp' },
+      { name: 'Chanul', photo: '/assets/oc/chanul.webp' },
     ],
     members: [
-      { name: 'Sanumi', photo: '/assets/team/sanumi.webp' },
-      { name: 'Jalal', photo: '/assets/team/jalal.webp' },
-      { name: 'Kavindu Akalanka', photo: '/assets/team/kavindu-akalanka.webp' },
+      { name: 'Sanumi', photo: '/assets/oc/sanumi.webp' },
+      { name: 'Jalal', photo: '/assets/oc/jalal.webp' },
+      { name: 'Kavindu Akalanka', photo: '/assets/oc/kavindu-akalanka.webp' },
     ],
   },
   {
     name: 'Marketing',
+    stone: 'amethyst',
     vps: [
-      { name: 'Dimalka', photo: '/assets/team/dimalka.webp' },
-      { name: 'Sandiv', photo: '/assets/team/sandiv.webp' },
+      { name: 'Dimalka', photo: '/assets/oc/dimalka.webp' },
+      { name: 'Sandiv', photo: '/assets/oc/sandiv.webp' },
     ],
     members: [
-      { name: 'Tharinda', photo: '/assets/team/tharinda.webp' },
-      { name: 'Oshani', photo: '/assets/team/oshani.webp' },
-      { name: 'Sasmitha', photo: '/assets/team/sasmitha.webp' },
-      { name: 'Ralph', photo: '/assets/team/ralph.webp' },
+      { name: 'Tharinda', photo: '/assets/oc/tharinda.webp' },
+      { name: 'Oshani', photo: '/assets/oc/oshani.webp' },
+      { name: 'Sasmitha', photo: '/assets/oc/sasmitha.webp' },
+      { name: 'Ralph', photo: '/assets/oc/ralph.webp' },
     ],
   },
   {
     name: 'Finance',
-    vps: [{ name: 'Praveen', photo: '/assets/team/praveen.webp' }],
+    stone: 'gold',
+    vps: [{ name: 'Praveen', photo: '/assets/oc/praveen.webp' }],
     members: [],
   },
 ];

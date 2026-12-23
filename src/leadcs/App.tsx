@@ -9,8 +9,8 @@ import Navbar from './components/Navbar';
 import Hero from './components/hero/Hero';
 import Loader from './components/intro/Loader';
 import Prologue from './components/intro/Prologue';
-import About from './components/About';
-import Sunrise from './components/Sunrise';
+import Aftermovie from './components/Aftermovie';
+import Embers from './components/Embers';
 import PhotoSlideshow from './components/PhotoSlideshow';
 import VenueShowcase from './components/VenueShowcase';
 import Merch from './components/Merch';
@@ -52,12 +52,12 @@ export default function App() {
       <Loader />
       <Cursor />
       <ScrollProgress />
+      <Embers />
       <Navbar />
       <main id="main">
         <Prologue />
         <Hero />
-        <About />
-        <Sunrise />
+        <Aftermovie />
         <PhotoSlideshow />
         <VenueShowcase />
         <Merch />

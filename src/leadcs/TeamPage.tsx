@@ -5,6 +5,7 @@ import Lenis from 'lenis';
 import { prefersReducedMotion, setLenis } from './lib/motion';
 import Cursor from './components/Cursor';
 import ScrollProgress from './components/ScrollProgress';
+import Embers from './components/Embers';
 import Navbar from './components/Navbar';
 import Team from './components/Team';
 import Contact from './components/Contact';
@@ -39,6 +40,7 @@ export default function TeamPage() {
       </a>
       <Cursor />
       <ScrollProgress />
+      <Embers />
       <Navbar currentPage="team" />
       <main id="main">
         <Team />

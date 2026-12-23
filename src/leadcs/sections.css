@@ -1,213 +1,793 @@
 /* ==========================================================================
    Everything after the intro.
-   One light, one day: sunset at Gizeh, night, dawn, full gold. Two typefaces: Cinzel for titles, Cairo for reading.
+   One material world: near-black stone, firelight and gold. Two typefaces: Cinzel for titles, Cairo for reading.
    ========================================================================== */
 :root {
-  --night-sky: #0b0a12;
-  --pad: clamp(20px, 6.2vw, 120px);
+  --pad: clamp(24px, 6.2vw, 120px);
   --title-xl: clamp(2.7rem, 7.4vw, 7.2rem);
   --title-l: clamp(2.2rem, 5vw, 4.8rem);
+  --leaf: url('/assets/gold-leaf.webp');
 }
 
-.frieze {
-  height: clamp(54px, 7vw, 104px);
-  background: url('/assets/paint/frieze-warm.webp') center top / auto 100% repeat-x;
-}
-.frieze--flip {
-  transform: scaleY(-1);
+/* Gold-leaf lettering. Shadows go on a parent: a filter here would flatten the clipped fill. */
+.metal-gold {
+  display: inline-block;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(180deg, rgba(255, 240, 190, 0.45), rgba(0, 0, 0, 0) 45%, rgba(110, 58, 2, 0.45)), var(--leaf) center / 260px;
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
-/* ---------- Team page ---------- */
-.team-head {
+/* ---------- Nav: dark polished stone, a hairline of gold ---------- */
+.nav-stone {
   position: relative;
-  background: #f0dcb8;
-  color: var(--color-ink);
-  overflow: hidden;
+  color: #f3e3c1;
+  background: linear-gradient(180deg, rgba(58, 40, 26, 0.82), rgba(18, 11, 7, 0.9)), url('/assets/tomb/old_sandstone_02_diff.webp') center / 320px;
+  box-shadow: inset 0 0 0 1px rgba(226, 172, 78, 0.42), inset 0 1px 0 rgba(255, 226, 160, 0.28), 0 12px 30px -10px rgba(0, 0, 0, 0.75);
+  transition: box-shadow 0.4s ease, scale 0.3s var(--ease-expo);
 }
-.team-head__wall {
-  height: clamp(300px, 62vh, 620px);
-  overflow: hidden;
-  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+a.nav-stone:hover,
+button.nav-stone:hover {
+  box-shadow: inset 0 0 0 1px rgba(255, 206, 110, 0.85), inset 0 1px 0 rgba(255, 226, 160, 0.4), 0 0 26px -4px rgba(255, 160, 60, 0.45);
 }
-.team-head__wall img {
-  height: 100%;
-  width: auto;
-  min-width: 118vw;
-  max-width: none;
-  object-fit: cover;
+.nav-stone--menu {
+  position: absolute;
 }
-.team-head__copy {
-  padding: clamp(8px, 1.5vw, 24px) var(--pad) clamp(48px, 7vw, 100px);
+.nav-stone a[data-lit] {
+  color: #24150a;
 }
-.team-head h1 {
+.nav-stone__lit {
+  background: linear-gradient(180deg, rgba(255, 238, 190, 0.5), rgba(0, 0, 0, 0) 50%, rgba(120, 64, 6, 0.35)), var(--leaf) center / 240px;
+}
+.nav-stone--menu a:hover {
+  color: #24150a;
+}
+
+/* ---------- About, told in front of the queen ---------- */
+.about {
+  position: relative;
+  z-index: 10;
+  padding: 6svh var(--pad) 78svh;
+}
+.about__title {
   font-family: var(--font-monument);
   font-weight: 800;
-  font-size: var(--title-xl);
-  line-height: 0.98;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
+  font-size: clamp(2.4rem, 5vw, 5.4rem);
+  line-height: 1.04;
+  color: #fbeccd;
+  filter: drop-shadow(0 10px 24px rgba(10, 4, 2, 0.7));
 }
-.team-head p {
-  margin-top: 1.3rem;
-  max-width: 44ch;
-  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
-  line-height: 1.55;
-  color: #4b3525;
-}
-.ocp {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: end;
-  gap: clamp(20px, 4vw, 72px);
-  padding: 0 var(--pad) clamp(70px, 9vw, 140px);
-  background: #f0dcb8;
-  color: var(--color-ink);
-}
-.ocp__photo {
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  background: #2a180d;
-}
-.ocp__photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.ocp__words h2 {
-  font-family: var(--font-monument);
-  font-weight: 800;
-  font-size: clamp(2.4rem, 6.6vw, 6.6rem);
-  line-height: 1;
-}
-.ocp__words h2 span {
+.about__mask {
   display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
 }
-.ocp__words p {
-  margin-top: 1.1rem;
-  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+.about__mask > span {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+.about__statement {
+  margin-top: 30svh;
+  max-width: 17.5em;
+  font-size: clamp(1.45rem, 2.5vw, 2.5rem);
   font-weight: 600;
-  color: var(--color-terracotta);
+  line-height: 1.42;
+  color: #fbeccd;
+  text-shadow: 0 1px 18px rgba(10, 4, 2, 0.85);
+  text-wrap: pretty;
 }
-.registers {
-  background: #f0dcb8;
-  color: var(--color-ink);
-  padding: 0 var(--pad) clamp(80px, 10vw, 160px);
+.about__facts {
+  margin-top: 26svh;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem clamp(28px, 4vw, 72px);
+  max-width: 62rem;
+  text-shadow: 0 1px 14px rgba(10, 4, 2, 0.85);
 }
-.register {
-  display: grid;
-  grid-template-columns: clamp(150px, 17vw, 260px) minmax(0, 1fr);
-  gap: clamp(20px, 3vw, 48px);
-  padding-top: clamp(28px, 3.5vw, 52px);
-}
-.register + .register {
-  margin-top: clamp(28px, 3.5vw, 52px);
-  border-top: 3px solid #a8432c;
-}
-.register__name {
+.about__facts dt {
   font-family: var(--font-monument);
   font-weight: 700;
-  font-size: clamp(1.4rem, 2.1vw, 2rem);
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
   line-height: 1.1;
-  text-wrap: balance;
+  color: #f3c668;
 }
-.register__people {
+.about__facts dd {
+  margin-top: 0.35rem;
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  color: #ead7b2;
+}
+
+/* ---------- Aftermovie behind the temple doors ---------- */
+.film {
+  position: relative;
+  height: 230svh;
+  background: var(--color-night);
+}
+.film__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(12px, 1.4vw, 22px);
-}
-.person__frame {
-  aspect-ratio: 4 / 5;
+  place-items: center;
+  perspective: 1700px;
   overflow: hidden;
-  background: #dcc397;
 }
-.person__frame img {
+.film__frame {
+  position: relative;
+  width: min(84vw, calc(76svh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  transform-style: preserve-3d;
+  box-shadow: 0 0 0 10px #1c120b, 0 0 0 11px rgba(226, 172, 78, 0.5), 0 0 140px 10px rgba(255, 140, 50, 0.16);
+}
+.film__screen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  background: #000;
+}
+.film__screen img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* one warm light over photos taken in twenty-five different places */
-  filter: sepia(0.14) saturate(0.94) contrast(1.02);
-  transition: filter 0.5s ease, scale 0.9s var(--ease-expo);
+  filter: brightness(0.82);
 }
-.person:hover img {
-  filter: none;
-  scale: 1.05;
+.film__ui {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  color: #fff3d8;
+  background: radial-gradient(60% 60% at 50% 50%, rgba(10, 6, 5, 0.55), transparent);
 }
-.person__name {
-  margin-top: 0.75rem;
-  font-size: 1.08rem;
+.film__play {
+  display: grid;
+  place-items: center;
+  width: clamp(72px, 7vw, 108px);
+  aspect-ratio: 1;
+  padding-left: 5px;
+  border-radius: 50%;
+  color: #2a1808;
+  background: linear-gradient(180deg, rgba(255, 240, 190, 0.6), rgba(0, 0, 0, 0) 50%, rgba(110, 58, 2, 0.5)), var(--leaf) center / 220px;
+  box-shadow: inset 0 0 0 2px rgba(255, 235, 180, 0.6), 0 0 60px rgba(255, 170, 60, 0.45);
+  transition: scale 0.6s var(--ease-expo), box-shadow 0.6s ease;
+}
+.film__screen:hover .film__play {
+  scale: 1.1;
+  box-shadow: inset 0 0 0 2px #fff0c8, 0 0 90px rgba(255, 180, 70, 0.75);
+}
+.film__name {
+  font-family: var(--font-monument);
   font-weight: 700;
-  line-height: 1.25;
+  font-size: clamp(1.2rem, 2.2vw, 2.1rem);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.8);
 }
-.person__role {
-  font-size: 0.95rem;
-  color: #a8432c;
-  font-weight: 600;
+.film__door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.1%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  backface-visibility: visible;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.1) 60%), url('/assets/tomb/dark_wooden_planks_diff.webp') center / 420px;
+  background-color: #5a3015;
+  background-blend-mode: normal, multiply;
+  box-shadow: inset 0 0 0 6px rgba(20, 10, 4, 0.7), inset 0 0 60px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
 }
-.facis {
-  background: #15100c;
-  color: var(--color-papyrus);
-  padding-bottom: clamp(80px, 10vw, 150px);
+.film__door--l {
+  left: 0;
+  transform-origin: 0 50%;
 }
-.facis__copy {
-  padding: clamp(56px, 7vw, 110px) var(--pad) clamp(30px, 4vw, 60px);
+.film__door--r {
+  right: 0;
+  transform-origin: 100% 50%;
+  background-image: linear-gradient(270deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.1) 60%), url('/assets/tomb/dark_wooden_planks_diff.webp');
 }
-.facis__copy h2 {
+.film__door i {
+  display: block;
+  height: 7%;
+  background: linear-gradient(180deg, rgba(255, 236, 180, 0.55), rgba(0, 0, 0, 0) 45%, rgba(60, 28, 2, 0.7)), var(--leaf) center / 300px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+.film__seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 60px;
+  margin-left: -30px;
+  z-index: 2;
+  background: radial-gradient(50% 60% at 50% 50%, rgba(255, 236, 190, 0.95), rgba(255, 160, 60, 0.45) 40%, transparent 75%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 5/4) {
+  .about {
+    padding-top: 12svh;
+  }
+  .about__statement {
+    margin-top: 40svh;
+  }
+  .film {
+    height: 190svh;
+  }
+  .film__frame {
+    width: 92vw;
+    aspect-ratio: 4 / 5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film {
+    height: auto;
+    padding: 10vh 0;
+  }
+  .film__stage {
+    position: static;
+    height: auto;
+  }
+  .film__door,
+  .film__seam {
+    display: none;
+  }
+}
+
+/* ---------- Last year: a hall of pictures you walk through ---------- */
+.walk {
+  position: relative;
+  height: 640svh;
+  background: var(--color-night);
+}
+.walk__stage {
+  --gap: 27vw;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  perspective: 900px;
+  background: radial-gradient(46% 42% at 50% 50%, #3a1a0a 0%, #1a0b05 45%, var(--color-night) 78%);
+}
+.walk__space {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.walk__title,
+.walk__photo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+.walk__title {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(3.4rem, 12vw, 12rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+.walk__photo {
+  --light: 0;
+  width: min(34vw, 560px);
+  padding: 9px;
+  background: linear-gradient(135deg, rgba(255, 246, 205, 0.75), rgba(120, 66, 8, 0.35) 45%, rgba(255, 226, 150, 0.5)), var(--leaf) center / 300px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 90px rgba(255, 150, 50, calc(var(--light) * 0.28));
+  filter: brightness(var(--light));
+}
+.walk__photo--landscape {
+  aspect-ratio: 4 / 3;
+}
+.walk__photo--portrait {
+  width: min(26vw, 420px);
+  aspect-ratio: 4 / 5;
+}
+.walk__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* different cameras, one firelight */
+  filter: sepia(0.32) saturate(1.05) contrast(1.05);
+  transition: filter 0.6s ease;
+}
+.walk__photo:hover img {
+  filter: none;
+}
+.walk__end {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.8rem;
+  opacity: 0;
+  visibility: hidden;
+  text-align: center;
+  padding: 0 var(--pad);
+}
+.walk__end p {
   font-family: var(--font-monument);
   font-weight: 800;
   font-size: var(--title-l);
-  line-height: 1;
+  line-height: 1.05;
+  color: #fff0d2;
+  text-wrap: balance;
 }
-.facis__copy p {
-  margin-top: 1.1rem;
-  max-width: 48ch;
-  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
-  line-height: 1.6;
-  color: #dcc9a6;
+.walk--still,
+.walk--still .walk__stage {
+  height: auto;
+  position: static;
+}
+.walk--still .walk__space {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 32px;
+  padding: 80px var(--pad);
+}
+.walk--still .walk__title,
+.walk--still .walk__photo,
+.walk--still .walk__end {
+  --light: 1;
+  position: static;
+  visibility: visible;
+  opacity: 1;
+}
+.walk--still .walk__title {
+  width: 100%;
+  text-align: center;
+}
+.walk--still .walk__end {
+  padding-bottom: 100px;
+}
+@media (max-aspect-ratio: 5/4) {
+  .walk__stage {
+    --gap: 21vw;
+  }
+  .walk__title {
+    font-size: 15vw;
+  }
+  .walk__photo {
+    width: 64vw;
+  }
+  .walk__photo--portrait {
+    width: 52vw;
+  }
+}
+
+/* A button cut from the temple's own stone; its letters heat up under the pointer. */
+.stone-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  min-height: 56px;
+  padding: 0.9rem 2.1rem;
+  border-radius: 3px;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #f4c96f;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 220, 160, 0.18);
+  background: linear-gradient(180deg, rgba(74, 46, 24, 0.5), rgba(20, 11, 6, 0.78)), url('/assets/tomb/old_sandstone_02_diff.webp') center / 380px;
+  box-shadow: inset 0 1px 0 rgba(255, 222, 160, 0.4), inset 0 0 0 1px rgba(226, 172, 78, 0.45), inset 0 -10px 20px rgba(0, 0, 0, 0.45), 0 14px 34px -10px rgba(0, 0, 0, 0.8);
+  transition: color 0.4s ease, text-shadow 0.4s ease, box-shadow 0.4s ease, translate 0.4s var(--ease-expo);
+}
+.stone-btn:hover,
+.stone-btn:focus-visible {
+  color: #fff1c9;
+  text-shadow: 0 0 16px rgba(255, 176, 66, 0.95), 0 0 34px rgba(255, 130, 30, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.7), inset 0 0 0 1px rgba(255, 206, 110, 0.9), inset 0 -10px 24px rgba(120, 50, 6, 0.5), 0 14px 44px -6px rgba(255, 140, 40, 0.4);
+  translate: 0 -2px;
+}
+
+/* ---------- OC page: five teams, five stones ---------- */
+.council {
+  --mx: 0.5;
+  --my: 0.35;
+  position: relative;
+  background: var(--color-night);
+  overflow-x: clip;
+}
+.council__lamp {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: radial-gradient(34vmax 34vmax at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(255, 176, 84, 0.2), rgba(255, 130, 40, 0.06) 50%, transparent 72%);
+  mix-blend-mode: screen;
+}
+
+.council__head {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: radial-gradient(64% 52% at 50% 44%, #7a3a12 0%, #331507 48%, transparent 78%);
+}
+.crowd {
+  --w: min(19vw, 33svh);
+  position: absolute;
+  inset: 0;
+}
+.crowd__row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* each row stands behind and above the one in front of it, a little smaller and deeper in shadow */
+  bottom: calc(27svh + var(--r) * var(--w) * 0.47);
+  display: flex;
+  justify-content: center;
+  scale: calc(1 - var(--r) * 0.07);
+  filter: brightness(calc(1 - var(--r) * 0.17));
+}
+.crowd__row img {
+  width: var(--w);
+  height: var(--w);
+  max-width: none;
+  flex: none;
+  margin: 0 calc(var(--w) * -0.2);
+  mask-image: linear-gradient(180deg, #000 70%, transparent 98%);
+  transition: translate 0.6s var(--ease-expo), filter 0.4s ease;
+}
+.crowd__row img:hover {
+  translate: 0 -5%;
+  filter: brightness(1.28) drop-shadow(0 0 22px rgba(255, 180, 80, 0.75));
+}
+.crowd__name {
+  position: absolute;
+  bottom: 24svh;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(1.2rem, 2vw, 1.9rem);
+  color: #ffd98c;
+  text-shadow: 0 2px 18px #000;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.crowd__name[data-on] {
+  opacity: 1;
+}
+.council__copy {
+  position: relative;
+  z-index: 2;
+  padding: 0 var(--pad) clamp(24px, 4.5vh, 54px);
+  pointer-events: none;
+  text-align: center;
+}
+.council__title {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(2.7rem, min(7.4vw, 14svh), 7.6rem);
+  line-height: 0.98;
+  color: #fff0d2;
+  filter: drop-shadow(0 10px 28px rgba(6, 2, 1, 0.9));
+}
+.council__title .about__mask {
+  display: inline-block;
+  margin: 0 0.12em;
+}
+.council__copy p {
+  margin-top: 0.5rem;
+  font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+  font-weight: 600;
+  line-height: 1.45;
+  color: #f0d9ae;
+}
+
+.hall {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(90px, 15vh, 170px) var(--pad);
+}
+.hall__wall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  /* the stone rises out of the dark and sinks back into it: no edge between one hall and the next */
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 74%, transparent 100%);
+}
+.hall__stone {
+  position: absolute;
+  inset: -12% 0;
+  background-size: max(1100px, 78vw);
+  background-position: center;
+}
+.hall__wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60vmax 46vmax at calc(var(--mx) * 100%) 44%, rgba(10, 4, 2, 0.05), rgba(10, 5, 4, 0.72) 100%);
+}
+.hall__title {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(2.8rem, 9vw, 9.6rem);
+  line-height: 0.96;
+  text-align: center;
+  color: #fff0d2;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35)) drop-shadow(0 18px 34px rgba(0, 0, 0, 0.6));
+}
+.hall__title .about__mask {
+  display: inline-block;
+  margin: 0 0.12em;
+}
+.hall__leads {
+  display: flex;
+  justify-content: center;
+  gap: clamp(20px, 7vw, 130px);
+  margin-top: clamp(20px, 5vh, 60px);
+}
+.hall__leads .figure:nth-child(2) {
+  margin-top: clamp(40px, 13vh, 150px);
+}
+
+.figure {
+  position: relative;
+  width: clamp(250px, 32vw, 500px);
+}
+.figure--big {
+  width: clamp(280px, 35vw, 540px);
+}
+.hall--president {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  padding-block: clamp(70px, 12vh, 140px);
+}
+.figure__art {
+  position: relative;
+  aspect-ratio: 1;
+}
+.figure__disc {
+  position: absolute;
+  inset: 12% 7% 2%;
+  border-radius: 50%;
+  translate: calc((0.5 - var(--mx)) * 34px) calc((0.5 - var(--my)) * 22px);
+  background: radial-gradient(circle at calc(20% + var(--mx) * 60%) calc(10% + var(--my) * 55%), rgba(255, 250, 220, 0.75), rgba(255, 214, 120, 0.1) 38%, rgba(90, 40, 0, 0.6) 100%), var(--leaf) center / 340px;
+  box-shadow: inset 0 0 0 3px rgba(255, 233, 170, 0.8), inset 0 0 0 11px rgba(110, 58, 4, 0.55), inset 0 0 0 13px rgba(255, 220, 140, 0.6), 0 0 90px rgba(255, 160, 50, 0.4);
+  overflow: hidden;
+}
+.figure__disc i {
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(105deg, transparent 44%, rgba(255, 252, 225, 0.75) 50%, transparent 56%);
+  animation: disc-glint 5.5s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+@keyframes disc-glint {
+  0%, 55% { translate: -70% 0; }
+  100% { translate: 70% 0; }
+}
+.figure__clip {
+  position: absolute;
+  inset: -4% -2% 2%;
+  overflow: hidden;
+  /* below the disc's middle the body stays inside it; above, head and shoulders are free */
+  border-radius: 0 0 50% 50% / 0 0 50% 50%;
+}
+.figure__clip img {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  translate: calc((var(--mx) - 0.5) * 22px) calc((var(--my) - 0.5) * 10px);
+  scale: 1.04;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 6px 22px rgba(20, 6, 0, 0.55));
+  transition: scale 0.9s var(--ease-expo);
+}
+.figure:hover .figure__clip img {
+  scale: 1.1;
+}
+.figure figcaption {
+  position: relative;
+  margin-top: -9%;
+  text-align: center;
+}
+.figure__name {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(2.3rem, 5.4vw, 5.4rem);
+  line-height: 0.98;
+  color: #fff3d8;
+  filter: drop-shadow(0 3px 0 rgba(30, 10, 2, 0.6)) drop-shadow(0 12px 22px rgba(0, 0, 0, 0.65));
+}
+.figure--big .figure__name {
+  font-size: clamp(2.2rem, 5vw, 4.8rem);
+}
+.figure__word {
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0 0.12em;
+}
+.figure__mask {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0.05em 0 0.08em;
+}
+.figure__mask > span {
+  display: inline-block;
+}
+.figure__role {
+  margin-top: 0.7rem;
+}
+.figure__role > span {
+  display: inline-block;
+  padding: 0.32rem 1.15rem 0.38rem;
+  font-size: clamp(0.98rem, 1.15vw, 1.12rem);
+  font-weight: 700;
+  color: #2a1606;
+  background: linear-gradient(180deg, rgba(255, 240, 190, 0.5), rgba(0, 0, 0, 0) 50%, rgba(110, 58, 2, 0.35)), var(--leaf) center / 240px;
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.7);
+}
+
+/* members stand along one gold ledge */
+.lineup {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  max-width: 1180px;
+  margin: clamp(50px, 9vh, 110px) auto 0;
+}
+.lineup::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 4.1rem);
+  height: 9px;
+  background: linear-gradient(180deg, rgba(255, 244, 200, 0.7), rgba(0, 0, 0, 0) 45%, rgba(80, 40, 2, 0.7)), var(--leaf) center / 300px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6), 0 -2px 30px rgba(255, 170, 60, 0.35);
+}
+.lineup li {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+.lineup__clip {
+  overflow: hidden;
+  margin: 0 -8%;
+  padding-top: 8%;
+}
+.lineup__clip img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 100%;
+  transition: scale 0.8s var(--ease-expo), filter 0.4s ease;
+}
+.lineup:hover img {
+  filter: brightness(0.6);
+}
+.lineup li:hover img {
+  scale: 1.07;
+  filter: brightness(1.12) drop-shadow(0 0 24px rgba(255, 176, 76, 0.55));
+}
+.lineup h4 {
+  height: 4.1rem;
+  padding-top: 1.25rem;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(1.02rem, 1.7vw, 1.5rem);
+  line-height: 1.15;
+  color: #fff0d2;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+
+.facis {
+  position: relative;
+  padding: clamp(70px, 12vh, 140px) var(--pad) clamp(90px, 14vh, 170px);
+}
+.facis__title {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(2.8rem, 9vw, 9.6rem);
+  line-height: 1;
+  text-align: center;
+  color: #fff0d2;
+}
+.facis__copy {
+  margin: 1.2rem auto 0;
+  max-width: 40ch;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+  line-height: 1.5;
+  color: #e9d3a8;
 }
 .facis__row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(26px, 3vw, 48px) clamp(14px, 2vw, 32px);
-  padding: 0 var(--pad);
+  gap: clamp(30px, 4vw, 60px) clamp(14px, 2.4vw, 40px);
+  max-width: 1180px;
+  margin: clamp(40px, 7vh, 80px) auto 0;
   perspective: 1400px;
 }
 .faci__panel {
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border-radius: 46% 46% 0 0 / 30% 30% 0 0;
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  box-shadow: 0 0 0 3px #1c0f07, 0 0 0 6px #c08a34, 0 0 60px -6px rgba(255, 150, 50, 0.28);
 }
 .faci__panel img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: scale 1.1s var(--ease-expo);
+  filter: brightness(0.62) saturate(0.85);
+  transition: scale 1.1s var(--ease-expo), filter 0.6s ease;
 }
-.faci:hover .faci__panel img {
-  scale: 1.06;
+.faci:hover img {
+  scale: 1.07;
+  filter: brightness(1.05);
 }
 .faci h3 {
-  margin-top: 0.9rem;
-  font-size: 1.08rem;
-  font-weight: 700;
+  margin-top: 1.1rem;
+  text-align: center;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: #dcc39a;
 }
-.faci p {
-  font-size: 0.95rem;
-  color: #c9a45e;
-}
-@media (max-width: 1000px) {
-  .register {
-    grid-template-columns: 1fr;
+@media (max-width: 760px) {
+  .crowd {
+    --w: 33vw;
   }
-  .register__people {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .crowd__row {
+    bottom: calc(25svh + var(--r) * var(--w) * 0.5);
   }
-}
-@media (max-width: 640px) {
-  .ocp {
-    grid-template-columns: 1fr;
+  .hall__leads {
+    flex-direction: column;
+    align-items: center;
+    gap: 60px;
   }
-  .register__people,
+  .hall__leads .figure:nth-child(2) {
+    margin-top: 0;
+  }
+  .figure,
+  .figure--big {
+    width: min(82vw, 380px);
+  }
+  .figure__name {
+    font-size: clamp(2.4rem, 13vw, 3.6rem);
+  }
+  .lineup {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px 0;
+  }
+  .lineup::after {
+    display: none;
+  }
+  .lineup__clip {
+    border-bottom: 7px solid #c9953c;
+    margin: 0;
+  }
+  .lineup h4 {
+    height: auto;
+    padding-top: 0.7rem;
+  }
   .facis__row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .figure__disc i {
+    display: none;
   }
 }

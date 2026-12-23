@@ -8,7 +8,7 @@ type Mode = '' | 'link' | 'play' | 'pause' | 'view' | 'drag';
  * A burning torch pointer that straightens and flares over links; a filled gold disc with a label appears on
  * data-cursor="play|pause|view|drag".
  * Torch art: "Animated pixel torch" by XLIVE99, OpenGameArt.org, CC0 (https://opengameart.org/content/animated-pixel-torch).
- * Eye of Horus: Openclipart 285220 (public domain), tinted to papyrus ink and to gold.
+ * Eye of Horus: Openclipart 285220 (public domain), tinted to gold.
  */
 export default function Cursor() {
   const wrap = useRef<HTMLDivElement>(null);
@@ -17,7 +17,7 @@ export default function Cursor() {
   const [mode, setMode] = useState<Mode>('');
   const [visible, setVisible] = useState(false);
   const modeRef = useRef<Mode>('');
-  /** A torch while the visitor is inside the dark temple; a golden ankh once they step out into daylight. */
+  /** A torch while the visitor is inside the dark temple; the golden eye once the title page appears. */
   const [inTemple, setInTemple] = useState(true);
 
   useEffect(() => {
@@ -119,7 +119,7 @@ export default function Cursor() {
             }}
           />
         ) : (
-          /* the Eye of Horus in papyrus ink, its pupil on the pointer; over anything clickable it turns gold, grows and blinks */
+          /* the Eye of Horus in gold, its pupil on the pointer; over anything clickable it grows, brightens and blinks */
           <div
             className="relative h-[28px] w-[44px] transition-[transform,opacity] duration-300 ease-out"
             style={{
@@ -127,12 +127,11 @@ export default function Cursor() {
               transformOrigin: '22px 9px',
               transform: mode === 'link' ? 'scale(1.3)' : 'scale(1)',
               opacity: labelled ? 0 : 1,
-              filter: 'drop-shadow(0 1px 1.5px rgba(255,248,232,0.85)) drop-shadow(0 2px 3px rgba(30,20,10,0.35))',
+              filter: mode === 'link' ? 'brightness(1.35) drop-shadow(0 0 10px rgba(255,190,90,0.95))' : 'brightness(1.12) drop-shadow(0 0 5px rgba(255,170,70,0.55)) drop-shadow(0 2px 3px rgba(0,0,0,0.7))',
             }}
           >
             <div key={mode === 'link' ? 'lit' : 'rest'} className={`absolute inset-0 ${mode === 'link' ? 'cursor-blink' : ''}`}>
-              <img src="/assets/cursor-eye.png" alt="" width={44} height={28} draggable={false} className="absolute inset-0 h-full w-full max-w-none select-none transition-opacity duration-300" style={{ opacity: mode === 'link' ? 0 : 1 }} />
-              <img src="/assets/cursor-eye-gold.png" alt="" width={44} height={28} draggable={false} className="absolute inset-0 h-full w-full max-w-none select-none transition-opacity duration-300" style={{ opacity: mode === 'link' ? 1 : 0 }} />
+              <img src="/assets/cursor-eye-gold.png" alt="" width={44} height={28} draggable={false} className="absolute inset-0 h-full w-full max-w-none select-none" />
             </div>
           </div>
         )}

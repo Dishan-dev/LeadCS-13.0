@@ -1,96 +1,211 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
-import { FACIS, OCP, OC_TEAMS, SITE, type Person } from '../data';
-import { prefersReducedMotion } from '../lib/motion';
-import Frieze from './Frieze';
+import { FACIS, OCP, OC_TEAMS, type Person } from '../data';
+import { isFinePointer, prefersReducedMotion } from '../lib/motion';
 
-function Portrait({ person, role }: { person: Person; role?: string }) {
+const EVERYONE: Person[] = OC_TEAMS.flatMap((t) => [...t.vps, ...t.members]);
+
+/** The whole committee as one group portrait, tallest row at the back, the president in the middle of the front row. */
+function rows(perRow: number[]) {
+  const people = [...EVERYONE];
+  const out = perRow.map((n) => people.splice(0, n));
+  const front = out[out.length - 1];
+  front.splice(Math.floor(front.length / 2), 0, OCP);
+  return out;
+}
+const WIDE = rows([9, 8, 7]);
+const NARROW = rows([5, 5, 5, 5, 4]);
+
+function Crowd() {
+  const [wide, setWide] = useState(() => window.innerWidth >= 760);
+  const [name, setName] = useState('');
+  useEffect(() => {
+    const on = () => setWide(window.innerWidth >= 760);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const layout = wide ? WIDE : NARROW;
   return (
-    <li className="person" data-person>
-      <div className="person__frame">
-        <img src={person.photo} alt={person.name} width={600} height={750} loading="lazy" decoding="async" />
-      </div>
-      <h3 className="person__name">{person.name}</h3>
-      {role && <p className="person__role">{role}</p>}
-    </li>
+    <div className="crowd" onPointerLeave={() => setName('')}>
+      {layout.map((row, r) => (
+        <div key={r} className="crowd__row" style={{ '--r': layout.length - 1 - r } as CSSProperties}>
+          {row.map((p) => (
+            <img key={p.name} data-crowd src={p.photo} alt="" width={720} height={720} onPointerEnter={() => setName(p.name)} />
+          ))}
+        </div>
+      ))}
+      <p className="crowd__name" aria-hidden="true" data-on={name ? '' : undefined}>
+        {name}
+      </p>
+    </div>
   );
 }
 
-/** The whole committee, laid out like a painted tomb wall: one register per team, everyone standing on its line. */
+/** Someone standing in front of a disc of beaten gold, their head breaking over its edge. */
+function Figure({ person, role, big }: { person: Person; role: string; big?: boolean }) {
+  return (
+    <figure data-figure className={`figure ${big ? 'figure--big' : ''}`}>
+      <div className="figure__art">
+        <span className="figure__disc" data-disc aria-hidden="true">
+          <i />
+        </span>
+        <span className="figure__clip">
+          <img data-person src={person.photo} alt={person.name} width={720} height={720} />
+        </span>
+      </div>
+      <figcaption>
+        <h3 className="figure__name" aria-label={person.name}>
+          {person.name.split(' ').map((word, w) => (
+            <span key={w} aria-hidden="true" className="figure__word">
+              {Array.from(word).map((c, i) => (
+                <span key={i} className="figure__mask">
+                  <span data-char>{c}</span>
+                </span>
+              ))}
+            </span>
+          ))}
+        </h3>
+        <p className="figure__role">
+          <span data-role>{role}</span>
+        </p>
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * Five teams, five stones. Each hall is cut from the jewel its team brings to the crown; the stones melt into the dark
+ * between halls, so the page is one long walk rather than a stack of panels.
+ */
 export default function Team() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const root = ref.current!;
     if (prefersReducedMotion()) return;
     const ctx = gsap.context(() => {
-      gsap.to('[data-team-mural]', { xPercent: -14, ease: 'none', scrollTrigger: { trigger: '[data-team-head]', start: 'top top', end: 'bottom top', scrub: true } });
-      gsap.from('[data-team-title] > *', { y: 50, opacity: 0, duration: 1.3, stagger: 0.12, ease: 'expo.out', delay: 0.15 });
-      gsap.from('[data-ocp-photo]', { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.5, ease: 'expo.inOut', scrollTrigger: { trigger: '[data-ocp]', start: 'top 78%' } });
-      gsap.from('[data-ocp-words] > *', { y: 40, opacity: 0, duration: 1.2, stagger: 0.12, delay: 0.35, ease: 'expo.out', scrollTrigger: { trigger: '[data-ocp]', start: 'top 78%' } });
-      // each register: people step up from behind the line they stand on
-      gsap.utils.toArray<HTMLElement>('[data-register]').forEach((row) => {
-        const st = { trigger: row, start: 'top 80%' };
-        gsap.from(row.querySelectorAll('.person__frame img'), { yPercent: 102, duration: 1.25, stagger: 0.08, ease: 'expo.out', scrollTrigger: st });
-        gsap.from(row.querySelectorAll('.person__name, .person__role, [data-register-name]'), { opacity: 0, y: 14, duration: 0.9, stagger: 0.03, delay: 0.25, ease: 'power3.out', scrollTrigger: st });
+      const all = gsap.utils.toArray<HTMLElement>;
+
+      // the group portrait fills up from the middle outwards
+      gsap.from('[data-crowd]', { yPercent: 70, opacity: 0, duration: 1.5, ease: 'expo.out', delay: 0.1, stagger: { each: 0.035, from: 'center' } });
+      gsap.from('[data-title-line]', { yPercent: 115, rotate: 3, duration: 1.4, ease: 'expo.out', stagger: 0.12, delay: 0.55 });
+      gsap.from('[data-title-sub]', { opacity: 0, y: 24, duration: 1.2, delay: 1 });
+      all('.crowd__row').forEach((row, i) =>
+        gsap.to(row, { yPercent: 10 + i * 12, ease: 'none', scrollTrigger: { trigger: '[data-team-head]', start: 'top top', end: 'bottom top', scrub: true } }),
+      );
+
+      all('[data-hall]').forEach((hall) => {
+        gsap.fromTo(hall.querySelector('[data-stone]'), { yPercent: -9 }, { yPercent: 9, ease: 'none', scrollTrigger: { trigger: hall, start: 'top bottom', end: 'bottom top', scrub: true } });
+        const title = hall.querySelector('[data-hall-title]');
+        if (title) gsap.from(title.querySelectorAll('span'), { yPercent: 115, rotate: 3, duration: 1.3, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: title, start: 'top 86%', toggleActions: 'play none none reverse' } });
       });
-      gsap.from('[data-faci]', { yPercent: 18, opacity: 0, rotateY: -28, duration: 1.4, stagger: 0.09, ease: 'expo.out', scrollTrigger: { trigger: '[data-facis]', start: 'top 74%' } });
-    }, ref);
-    return () => ctx.revert();
+
+      all('[data-figure]').forEach((f) => {
+        const st = { trigger: f, start: 'top 72%', toggleActions: 'play none none reverse' };
+        gsap
+          .timeline({ scrollTrigger: st })
+          .from(f.querySelector('[data-disc]'), { scale: 0, rotate: -140, duration: 1.5, ease: 'expo.out' }, 0)
+          .from(f.querySelector('[data-person]'), { yPercent: 104, duration: 1.4, ease: 'expo.out' }, 0.18)
+          .from(f.querySelectorAll('[data-char]'), { yPercent: 118, rotate: 12, duration: 1, ease: 'expo.out', stagger: 0.028 }, 0.42)
+          .from(f.querySelector('[data-role]'), { clipPath: 'inset(0% 100% 0% 0%)', duration: 0.8, ease: 'power3.inOut' }, 0.62);
+        // disc and person travel at different speeds, so the figure stands clear of the wall
+        gsap.fromTo(f.querySelector('.figure__disc'), { y: 46 }, { y: -46, ease: 'none', scrollTrigger: { trigger: f, start: 'top bottom', end: 'bottom top', scrub: true } });
+      });
+
+      all('[data-line-up]').forEach((row) => {
+        const st = { trigger: row, start: 'top 80%', toggleActions: 'play none none reverse' };
+        gsap.from(row.querySelectorAll('img'), { yPercent: 103, duration: 1.3, ease: 'expo.out', stagger: 0.09, scrollTrigger: st });
+        gsap.from(row.querySelectorAll('h4'), { yPercent: 60, opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.09, delay: 0.25, scrollTrigger: st });
+      });
+
+      gsap.from('[data-faci]', { yPercent: 22, rotateY: -38, opacity: 0, duration: 1.4, ease: 'expo.out', stagger: 0.09, scrollTrigger: { trigger: '[data-facis]', start: 'top 70%', toggleActions: 'play none none reverse' } });
+    }, root);
+
+    // the pointer is a lamp: light and depth follow it everywhere on the page
+    let raf = 0;
+    const at = { x: 0.5, y: 0.35 };
+    const to = { x: 0.5, y: 0.35 };
+    const step = () => {
+      at.x += (to.x - at.x) * 0.09;
+      at.y += (to.y - at.y) * 0.09;
+      root.style.setProperty('--mx', at.x.toFixed(4));
+      root.style.setProperty('--my', at.y.toFixed(4));
+      raf = Math.abs(to.x - at.x) + Math.abs(to.y - at.y) > 0.001 ? requestAnimationFrame(step) : 0;
+    };
+    const onMove = (e: PointerEvent) => {
+      to.x = e.clientX / window.innerWidth;
+      to.y = e.clientY / window.innerHeight;
+      if (!raf) raf = requestAnimationFrame(step);
+    };
+    if (isFinePointer()) window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      ctx.revert();
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onMove);
+    };
   }, []);
 
   return (
-    <div ref={ref} id="team">
-      <header data-team-head className="team-head">
-        {/* "Craftsmen", tomb of Nebamun and Ipuky: a whole workshop, everyone at their own task */}
-        <div className="team-head__wall" aria-hidden="true">
-          <img data-team-mural src="/assets/tomb/mural_548568.webp" alt="" width={1600} height={527} />
-        </div>
-        <div data-team-title className="team-head__copy">
-          <h1>The hands behind it</h1>
-          <p>
-            {SITE.name} {SITE.edition} is built the way everything great in Egypt was: by a lot of people, each holding up their part.
-          </p>
+    <div ref={ref} id="team" className="council">
+      <div aria-hidden="true" className="council__lamp" />
+      <header data-team-head className="council__head">
+        <Crowd />
+        <div className="council__copy">
+          <h1 className="council__title">
+            <span className="about__mask">
+              <span data-title-line>The hands</span>
+            </span>
+            <span className="about__mask">
+              <span data-title-line className="metal-gold">
+                behind it
+              </span>
+            </span>
+          </h1>
+          <p data-title-sub>Five teams, five stones. Set together, they make the crown.</p>
         </div>
       </header>
 
-      <section data-ocp aria-label={OCP.role} className="ocp">
-        <div data-ocp-photo className="ocp__photo">
-          <img src={OCP.photo} alt={OCP.name} width={960} height={1200} />
-        </div>
-        <div data-ocp-words className="ocp__words">
-          <h2>
-            {OCP.name.split(' ').map((w) => (
-              <span key={w}>{w}</span>
-            ))}
-          </h2>
-          <p>{OCP.role}</p>
-        </div>
+      <section data-hall aria-label={OCP.role} className="hall hall--president">
+        <Figure person={OCP} role={OCP.role ?? ''} big />
       </section>
 
-      <div className="registers">
-        {OC_TEAMS.map((team) => (
-          <section key={team.name} data-register className="register" aria-label={team.name}>
-            <h2 data-register-name className="register__name">
-              {team.name}
-            </h2>
-            <ul className="register__people">
-              {team.vps.map((p) => (
-                <Portrait key={p.name} person={p} role="Vice President" />
-              ))}
+      {OC_TEAMS.map((team) => (
+        <section key={team.name} data-hall aria-label={team.name} className={`hall hall--${team.stone}`}>
+          <div aria-hidden="true" className="hall__wall">
+            <div data-stone className="hall__stone" style={{ backgroundImage: `url(/assets/stones/${team.stone}.webp)` }} />
+          </div>
+          <h2 data-hall-title className="hall__title">
+            {team.name.split(' ').map((w) => (
+              <span key={w} className="about__mask">
+                <span>{w}</span>
+              </span>
+            ))}
+          </h2>
+          <div className="hall__leads">
+            {team.vps.map((p) => (
+              <Figure key={p.name} person={p} role="Vice President" />
+            ))}
+          </div>
+          {team.members.length > 0 && (
+            <ul data-line-up className="lineup">
               {team.members.map((p) => (
-                <Portrait key={p.name} person={p} />
+                <li key={p.name}>
+                  <div className="lineup__clip">
+                    <img src={p.photo} alt="" width={720} height={720} />
+                  </div>
+                  <h4>{p.name}</h4>
+                </li>
               ))}
             </ul>
-          </section>
-        ))}
-      </div>
+          )}
+        </section>
+      ))}
 
       <section data-facis className="facis" aria-labelledby="facis-title">
-        <Frieze />
-        <div className="facis__copy">
-          <h2 id="facis-title">The Facis</h2>
-          <p>Our facilitators are still a secret. Until they are announced, eight faces from Roman Egypt are keeping their seats warm.</p>
-        </div>
+        <h2 id="facis-title" className="facis__title">
+          The Facis
+        </h2>
+        <p className="facis__copy">Still a secret. Until they are announced, eight faces from Roman Egypt are keeping their seats warm.</p>
         <ul className="facis__row">
           {FACIS.map((f, i) => (
             <li key={i} data-faci className="faci">
@@ -98,7 +213,6 @@ export default function Team() {
                 <img src={f.photo} alt="" width={480} height={600} loading="lazy" decoding="async" />
               </div>
               <h3>{f.name}</h3>
-              <p>{f.role ?? 'Facilitator'}</p>
             </li>
           ))}
         </ul>

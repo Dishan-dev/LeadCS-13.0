@@ -1,23 +1,17 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import DepthPainting, { type PaintState, type View } from '../paint/DepthPainting';
+import About from '../About';
+import { StatueStage } from '../stage/StatueStage';
 import { INTRO, SITE } from '../../data';
 import { prefersReducedMotion, scrollToTarget } from '../../lib/motion';
 import { useMagnetic } from '../../hooks/useMagnetic';
 
 /**
- * David Roberts, "Approach of the Simoom, Desert of Gizeh" (1849), public domain. Two scans of the lithograph,
- * aligned and merged: the colour of one, the finer drawing of the other.
+ * The throne room: one pinned 3D stage behind both the title and the About text, so the page reads as a single room.
  */
-const SUN: [number, number, number] = [0.372, 0.6, 0.075];
-
-/** Wide screens: title in the open sky on the left, Sphinx on the right. Tall screens: title above, Sphinx below. */
-const frame = (aspect: number): View => (aspect < 0.8 ? { cx: 0.655, cy: 0.34, h: 1.02 } : aspect < 1.25 ? { cx: 0.6, cy: 0.42, h: 0.98 } : { cx: 0.5, cy: 0.525, h: 0.9 });
-
 export default function Hero() {
-  const root = useRef<HTMLElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const cta = useRef<HTMLAnchorElement>(null);
-  const paint = useRef<PaintState>({ night: 0, push: 0 });
   useMagnetic(cta, 0.25);
 
   useEffect(() => {
@@ -27,40 +21,50 @@ export default function Hero() {
     const cue = el.querySelector<HTMLElement>('[data-hero-cue]')!;
     const dusk = el.querySelector<HTMLElement>('[data-hero-dusk]')!;
 
-    /** The stage is pinned while the sun goes down: the words leave, the light drains, the stars come out. */
+    const canvas = el.querySelector('canvas')!;
+    let stage: StatueStage | null = null;
+    try {
+      stage = new StatueStage(canvas, () => (canvas.style.opacity = '1'));
+    } catch {
+      // no WebGL: the title stands on dark stone
+    }
+
+    const home = el.querySelector<HTMLElement>('#home')!;
+
+    /** She turns to profile while the title leaves, stays beside the About text, then the hall goes dark. */
     const onTick = () => {
       const r = el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) return;
-      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
-      paint.current.push = p;
-      paint.current.night = Math.min(1, Math.max(0, (p - 0.12) / 0.7));
-      const out = Math.min(1, p / 0.42);
+      const vh = window.innerHeight;
+      if (r.bottom < 0 || r.top > vh) return;
+      const p = Math.min(1, Math.max(0, -r.top / home.offsetHeight));
+      const left = (r.bottom - vh) / vh; // screens left before the stage lets go
+      if (stage) {
+        stage.progress = p;
+        stage.about = Math.min(1, Math.max(0, (-r.top - home.offsetHeight) / Math.max(1, r.height - home.offsetHeight - vh)));
+      }
+      const out = Math.min(1, p / 0.5);
       content.style.opacity = String(1 - out);
       content.style.transform = reduce ? '' : `translate3d(0, ${(-out * 70).toFixed(1)}px, 0)`;
       content.style.visibility = out >= 1 ? 'hidden' : 'visible';
-      cue.style.opacity = String(1 - Math.min(1, p / 0.12));
-      dusk.style.opacity = String(Math.min(1, Math.max(0, (p - 0.45) / 0.55)));
+      cue.style.opacity = String(1 - Math.min(1, p / 0.15));
+      dusk.style.opacity = String(Math.min(1, Math.max(0, 1 - left / 0.75)));
     };
     gsap.ticker.add(onTick);
-    return () => gsap.ticker.remove(onTick);
+    return () => {
+      gsap.ticker.remove(onTick);
+      stage?.dispose();
+    };
   }, []);
 
   return (
-    <section id="home" ref={root} aria-label={`${SITE.name} ${SITE.edition}`} className="hero-under-prologue relative isolate z-0 h-[185svh] bg-[#0b0a12]">
-      <div className="sticky top-0 h-[100svh] min-h-[560px] overflow-hidden">
-        <DepthPainting
-          src="/assets/hero/gizeh.webp"
-          srcSmall="/assets/hero/gizeh-1100.webp"
-          depth="/assets/hero/gizeh-depth.png"
-          view={frame}
-          sun={SUN}
-          travel={0.024}
-          sand={1}
-          state={paint}
-        />
-        <div aria-hidden="true" className="hero-shade pointer-events-none absolute inset-0" />
-        <div data-hero-dusk aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(11,10,18,0)_30%,#0b0a12_96%)] opacity-0" />
-
+    <div ref={root} className="hero-under-prologue relative isolate z-0 bg-night">
+      <div aria-hidden="true" className="sticky top-0 h-[100svh] min-h-[560px] overflow-hidden">
+        <canvas className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-1000" />
+        <div className="hero-shade pointer-events-none absolute inset-0" />
+        <div data-hero-dusk className="pointer-events-none absolute inset-0 bg-night opacity-0" />
+      </div>
+      <section id="home" aria-label={`${SITE.name} ${SITE.edition}`} className="relative z-10 -mt-[max(100svh,560px)] h-[150svh]">
+        <div className="sticky top-0 h-[100svh] min-h-[560px]">
         <div data-hero-content className="hero-copy pointer-events-none absolute z-10">
           <p className="hero-eyebrow">{INTRO.presenter} presents</p>
           <h1 className="hero-title">
@@ -113,9 +117,11 @@ export default function Hero() {
           <span aria-hidden="true" className="text-gold">
             ·
           </span>
-          <span>Scroll, and the sun goes down</span>
+          <span>Scroll to meet the queen</span>
         </div>
-      </div>
-    </section>
+        </div>
+      </section>
+      <About />
+    </div>
   );
 }

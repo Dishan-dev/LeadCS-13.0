@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --color-night: #120c08;
+  --color-night: #0a0605;
   --color-dusk-1: #1d110a;
   --color-dusk-2: #6b2a14;
   --color-dusk-3: #c85a24;
@@ -809,31 +809,64 @@ html.is-autoplay {
   from { transform: translateX(0); }
   to { transform: translateX(var(--roll)); }
 }
-/* ---------- Enter button: plain gold lettering on dark stone, one thin gold edge; it fills with gold on hover ---------- */
+/* ---------- Stone button ----------
+   A block cut from the temple itself (the same sandstone as the portal), its edges catching the torchlight,
+   the words inlaid in gold between two thin gold bands like the ones across the lintel.
+   Hover: no colour change, the fire just comes closer: the stone warms and the gold lights up. */
 .gate-btn {
-  padding: 1rem 2.2rem;
-  border: 1px solid rgba(232, 178, 67, 0.75);
-  border-radius: 999px;
-  background: rgba(16, 10, 6, 0.72);
-  color: #f3cf7f;
+  position: relative;
+  isolation: isolate;
+  padding: 1.15rem 2.6rem;
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgba(255, 190, 110, 0.16), rgba(20, 8, 2, 0.5)),
+    linear-gradient(rgba(74, 40, 20, 0.62), rgba(74, 40, 20, 0.62)),
+    url('/assets/tomb/old_sandstone_02_diff.webp') center / 340px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 150, 0.5),
+    inset 1px 0 0 rgba(255, 214, 150, 0.16),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.6),
+    inset -1px 0 0 rgba(0, 0, 0, 0.4),
+    0 10px 24px rgba(0, 0, 0, 0.55);
+  color: #f2c25c;
   font-family: var(--font-monument);
   font-weight: 700;
-  font-size: 15px;
-  letter-spacing: 0.06em;
+  font-size: 16px;
+  letter-spacing: 0.08em;
   white-space: nowrap;
-  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+  text-shadow: 0 -1px 0 rgba(20, 8, 0, 0.9), 0 1px 0 rgba(255, 220, 150, 0.22);
+  transition: filter 0.6s ease, color 0.6s ease, text-shadow 0.6s ease;
+}
+.gate-btn::before,
+.gate-btn::after {
+  content: '';
+  position: absolute;
+  inset-inline: 12px;
+  height: 2px;
+  background: linear-gradient(90deg, #8a5a18, #e8b243 30%, #ffe0a0 50%, #e8b243 70%, #8a5a18);
+  transition: box-shadow 0.6s ease;
+}
+.gate-btn::before {
+  top: 9px;
+}
+.gate-btn::after {
+  bottom: 9px;
 }
 .gate-btn:hover {
-  background: #e8b243;
-  border-color: #e8b243;
-  color: #1d1009;
+  filter: brightness(1.35) saturate(1.1);
+  color: #ffdf94;
+  text-shadow: 0 -1px 0 rgba(20, 8, 0, 0.9), 0 0 18px rgba(255, 180, 70, 0.75);
+}
+.gate-btn:hover::before,
+.gate-btn:hover::after {
+  box-shadow: 0 0 14px 1px rgba(255, 180, 70, 0.8);
 }
 .gate-btn:focus-visible {
   outline: 2px solid #ffd98a;
   outline-offset: 5px;
 }
 .gate-btn:active {
-  transform: scale(0.98);
+  transform: translateY(1px);
 }
 /* ---------- Hero buttons ----------
    Register: real gold leaf (ambientCG Metal048C, CC0, warmed) set in a polished gold rim, like a cartouche ring:
@@ -1073,16 +1106,14 @@ html.is-autoplay {
 }
 /* only as much shade as the words need, on the side they sit */
 .hero-shade {
-  background:
-    linear-gradient(180deg, rgba(20, 8, 6, 0.42) 0%, transparent 20%),
-    linear-gradient(90deg, rgba(28, 10, 8, 0.5) 0%, rgba(28, 10, 8, 0.24) 38%, transparent 62%),
-    linear-gradient(0deg, rgba(16, 7, 5, 0.6) 0%, transparent 22%);
+  background: linear-gradient(90deg, rgba(10, 6, 5, 0.72) 0%, rgba(10, 6, 5, 0.35) 34%, transparent 56%), linear-gradient(0deg, rgba(10, 6, 5, 0.7) 0%, transparent 20%);
 }
 @media (max-aspect-ratio: 5/4) {
   .hero-copy {
     left: 0;
     right: 0;
-    top: clamp(92px, 13vh, 150px);
+    top: auto;
+    bottom: max(9vh, 64px);
     margin-top: 0;
     max-width: none;
     padding: 0 20px;
@@ -1095,7 +1126,7 @@ html.is-autoplay {
     justify-content: center;
   }
   .hero-shade {
-    background: linear-gradient(180deg, rgba(24, 9, 7, 0.62) 0%, rgba(24, 9, 7, 0.32) 46%, transparent 64%), linear-gradient(0deg, rgba(16, 7, 5, 0.6) 0%, transparent 22%);
+    background: linear-gradient(0deg, rgba(10, 6, 5, 0.94) 0%, rgba(10, 6, 5, 0.82) 34%, transparent 62%);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,296 +1,169 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight } from 'lucide-react';
 import { MOMENTS, PHOTOS, type Photo } from '../data';
-import { getLenis, prefersReducedMotion } from '../lib/motion';
+import { getLenis, isFinePointer, prefersReducedMotion } from '../lib/motion';
 import InfiniteLayersShowcase from './InfiniteLayersShowcase';
 
-// 2-column 3D scroll grid, one titled group per part of the event (2 rows each) + 5-column staggered full grid (20 items)
-const PHOTOS_PER_MOMENT = 4;
-const MOMENT_GROUPS = MOMENTS.map(({ id, label }) => {
-  const pool = PHOTOS.filter((p) => p.moment === id);
-  return { id, label, photos: pool.length ? Array.from({ length: PHOTOS_PER_MOMENT }, (_, i) => pool[i % pool.length]) : [] };
-}).filter((g) => g.photos.length);
-const FULL_GRID_PHOTOS = Array.from({ length: 20 }, (_, i) => PHOTOS[i % PHOTOS.length]);
-const HEADLINE_TEXT = 'LEADCS 12.0';
+type Stop = { kind: 'title'; label: string; z: number } | { kind: 'photo'; photo: Photo; side: -1 | 1; lift: number; z: number };
 
+const STEP = 760; // px of depth between one thing and the next
+const FOG = 3000; // how far the light reaches down the hall
+
+/** Everything hanging in the hall, front to back: the name of each part of the event, then its photos left and right. */
+const STOPS: Stop[] = [];
+let at = 500;
+let turn = 0;
+for (const m of MOMENTS) {
+  const photos = PHOTOS.filter((p) => p.moment === m.id);
+  if (!photos.length) continue;
+  STOPS.push({ kind: 'title', label: m.label, z: at });
+  at += STEP * 0.8;
+  for (const photo of photos) {
+    STOPS.push({ kind: 'photo', photo, side: turn % 2 ? 1 : -1, lift: [-5, 4, 1, -3][turn % 4], z: at });
+    turn++;
+    at += STEP;
+  }
+}
+const END = at + 300;
+
+/** Last year, hung down a dark hall: scrolling carries you through it, and every picture lights up as you come near. */
 export default function PhotoSlideshow() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLDivElement>(null);
-  const fullGridRef = useRef<HTMLDivElement>(null);
-
-  const [showcaseOpen, setShowcaseOpen] = useState(false);
-  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const ref = useRef<HTMLElement>(null);
+  const [all, setAll] = useState(false);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const still = prefersReducedMotion();
 
   useEffect(() => {
-    const isOpen = showcaseOpen || selectedPhoto !== null;
-    if (isOpen) getLenis()?.stop();
-    else getLenis()?.start();
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (selectedPhoto) setSelectedPhoto(null);
-        else if (showcaseOpen) setShowcaseOpen(false);
-      }
+    const open = all || photo !== null;
+    if (!open) return;
+    getLenis()?.stop();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (photo) setPhoto(null);
+      else setAll(false);
     };
-    if (isOpen) window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showcaseOpen, selectedPhoto]);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      getLenis()?.start();
+    };
+  }, [all, photo]);
 
-  useLayoutEffect(() => {
-    const section = sectionRef.current;
-    const grid = gridRef.current;
-    const textEl = textRef.current;
-    const gridFull = fullGridRef.current;
-    if (!section || !grid || !PHOTOS.length || prefersReducedMotion()) return;
-
-    const ctx = gsap.context(() => {
-      // 1. Clip reveal: each frame wipes open from the bottom while the photo inside settles from a zoom.
-      //    The right-hand photo of a row opens a beat later. Once open, the photo drifts against its frame.
-      const imageWraps = Array.from(grid.querySelectorAll<HTMLElement>('.s3d-grid__imgwrap'));
-      imageWraps.forEach((imageWrap, index) => {
-        const imgEl = imageWrap.querySelector<HTMLElement>('.s3d-grid__img');
-        const lag = index % 2 === 0 ? 0 : 7; // % of viewport
-
-        gsap
-          .timeline({
-            scrollTrigger: {
-              trigger: imageWrap,
-              start: `top ${96 - lag}%`,
-              end: `top ${52 - lag}%`,
-              scrub: 0.6,
-            },
-          })
-          .fromTo(imageWrap, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', ease: 'power3.out' }, 0)
-          .fromTo(imgEl, { scale: 1.25 }, { scale: 1, ease: 'power3.out' }, 0);
-
-        gsap.fromTo(
-          imgEl,
-          { yPercent: -6 },
-          {
-            yPercent: 6,
-            ease: 'none',
-            scrollTrigger: { trigger: imageWrap, start: 'top bottom', end: 'bottom top', scrub: true },
-          },
-        );
+  useEffect(() => {
+    if (still) return;
+    const el = ref.current!;
+    const items = Array.from(el.querySelectorAll<HTMLElement>('[data-stop]'));
+    const hall = el.querySelector<HTMLElement>('[data-hall-space]')!;
+    const end = el.querySelector<HTMLElement>('[data-hall-end]')!;
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    let cam = -1;
+    const onMove = (e: PointerEvent) => {
+      mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.ty = (e.clientY / window.innerHeight) * 2 - 1;
+    };
+    const tick = () => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return;
+      const p = Math.min(1, Math.max(0, -r.top / (r.height - window.innerHeight)));
+      mouse.x += (mouse.tx - mouse.x) * 0.06;
+      mouse.y += (mouse.ty - mouse.y) * 0.06;
+      hall.style.transform = `rotateY(${(mouse.x * 4).toFixed(2)}deg) rotateX(${(-mouse.y * 2.5).toFixed(2)}deg)`;
+      const next = p * END;
+      if (Math.abs(next - cam) < 0.2) return;
+      cam = next;
+      items.forEach((it, i) => {
+        const s = STOPS[i];
+        const d = s.z - cam; // depth in front of the visitor
+        const seen = d > -620 && d < FOG;
+        it.style.visibility = seen ? 'visible' : 'hidden';
+        if (!seen) return;
+        const far = Math.max(0, Math.min(1, 1 - d / FOG));
+        const near = d < 0 ? Math.max(0, 1 + d / 560) : 1;
+        const light = Math.pow(far, 1.7);
+        if (s.kind === 'title') {
+          // names hang across the hall and open to let you through
+          it.style.transform = `translate3d(-50%, -50%, ${(-d).toFixed(1)}px)`;
+          it.style.opacity = String(Math.min(light * 1.5, d < 260 ? Math.max(0, (d + 60) / 320) : 1));
+          it.style.letterSpacing = `${Math.max(0, (420 - d) / 420) * 0.32}em`;
+        } else {
+          const turnY = -s.side * (16 + 20 * (1 - Math.min(1, Math.max(0, d) / 1500)));
+          it.style.transform = `translate3d(calc(-50% + ${s.side} * var(--gap)), calc(-50% + ${s.lift}vh), ${(-d).toFixed(1)}px) rotateY(${turnY.toFixed(2)}deg)`;
+          it.style.opacity = near.toFixed(3);
+          it.style.setProperty('--light', (0.06 + light * 0.98).toFixed(3));
+          it.style.pointerEvents = d > -80 && d < 1500 ? 'auto' : 'none';
+        }
       });
+      const e = Math.min(1, Math.max(0, (p - 0.92) / 0.06));
+      end.style.opacity = String(e);
+      end.style.transform = `translateY(${((1 - e) * 40).toFixed(1)}px)`;
+      end.style.pointerEvents = e > 0.5 ? 'auto' : 'none';
+      end.style.visibility = e > 0 ? 'visible' : 'hidden';
+    };
+    gsap.ticker.add(tick);
+    if (isFinePointer()) window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      gsap.ticker.remove(tick);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, [still]);
 
-      // 2. Group headings: letters flip up from below, fanning out from the centre, then drift away above
-      grid.querySelectorAll<HTMLElement>('.s3d-group').forEach((heading) => {
-        const glyphs = heading.querySelectorAll<HTMLElement>('.s3d-group__glyph');
-        const index = heading.querySelector<HTMLElement>('.s3d-group__index');
-        gsap
-          .timeline({ scrollTrigger: { trigger: heading, start: 'top bottom-=8%', end: 'center 55%', scrub: true } })
-          .from(glyphs, {
-            yPercent: 120,
-            rotateX: -95,
-            autoAlpha: 0,
-            filter: 'blur(10px)',
-            stagger: { each: 0.06, from: 'center' },
-            ease: 'expo.out',
-          })
-          .from(index, { autoAlpha: 0, y: 12, ease: 'power2.out' }, 0.25);
-        gsap
-          .timeline({ scrollTrigger: { trigger: heading, start: 'center 28%', end: 'bottom top', scrub: true } })
-          .to(glyphs, {
-            yPercent: -70,
-            rotateX: 70,
-            autoAlpha: 0,
-            filter: 'blur(8px)',
-            stagger: { each: 0.04, from: 'edges' },
-            ease: 'sine.in',
-          })
-          .to(index, { autoAlpha: 0, ease: 'none' }, 0);
-      });
-
-      // 3. Center-outward split-character reveal
-      if (textEl) {
-        const chars = Array.from(textEl.querySelectorAll<HTMLElement>('.s3d-char'));
-        gsap
-          .timeline({
-            scrollTrigger: {
-              trigger: textEl,
-              start: 'top bottom',
-              end: 'center center-=25%',
-              scrub: true,
-            },
-          })
-          .from(chars, {
-            ease: 'sine',
-            yPercent: 300,
-            autoAlpha: 0,
-            stagger: {
-              each: 0.04,
-              from: 'center',
-            },
-          });
-      }
-
-      // 4. Full 7-column mosaic with center-outward column stagger
-      if (gridFull) {
-        const gridFullItems = Array.from(gridFull.querySelectorAll<HTMLElement>('.s3d-full__item'));
-        const colsRaw = getComputedStyle(gridFull).getPropertyValue('grid-template-columns').trim();
-        const numColumns = colsRaw ? colsRaw.split(/\s+/).length : 7;
-        const middleColumnIndex = Math.floor(numColumns / 2);
-
-        const columns: HTMLElement[][] = Array.from({ length: numColumns }, () => []);
-        gridFullItems.forEach((item, index) => {
-          columns[index % numColumns].push(item);
-        });
-
-        columns.forEach((columnItems, columnIndex) => {
-          const delayFactor = Math.abs(columnIndex - middleColumnIndex) * 0.2;
-          gsap
-            .timeline({
-              scrollTrigger: {
-                trigger: gridFull,
-                start: 'top bottom',
-                end: 'center center',
-                scrub: true,
-              },
-            })
-            .from(columnItems, {
-              yPercent: 450,
-              autoAlpha: 0,
-              delay: delayFactor,
-              ease: 'sine',
-            })
-            .from(
-              columnItems.map((item) => item.querySelector('.s3d-grid__img')).filter(Boolean),
-              {
-                transformOrigin: '50% 0%',
-                ease: 'sine',
-              },
-              0,
-            );
-        });
-      }
-    }, section);
-
-    return () => ctx.revert();
-  }, []);
-
-  if (!PHOTOS.length) return null;
+  /** Tabbing to a picture walks the visitor up to it. */
+  const walkTo = (z: number) => {
+    const el = ref.current;
+    if (!el || still) return;
+    const y = window.scrollY + el.getBoundingClientRect().top + ((z - 420) / END) * (el.offsetHeight - window.innerHeight);
+    const lenis = getLenis();
+    if (lenis) lenis.scrollTo(y, { duration: 0.9 });
+    else window.scrollTo(0, y);
+  };
 
   return (
     <>
-      <section ref={sectionRef} id="showcase" aria-label="LeadCS photo showcase" className="s3d-section">
-        <div className="s3d-header">
-          <p className="font-nav text-[12px] uppercase tracking-[0.3em] text-gold-deep">LeadCS 12.0 · Last Year</p>
-          <h2 className="mt-3 font-monument text-[clamp(1.75rem,4vw,3.2rem)] font-bold leading-tight text-ink">
-            Last Year&apos;s Showcase
-          </h2>
-        </div>
-
-        {/* 2-Column 3D Staggered Scroll Grid (narrow centered spine, no inline captions) */}
-        <div ref={gridRef} className="s3d-grid">
-          {MOMENT_GROUPS.map((group, g) => (
-            <Fragment key={group.id}>
-              <h3 className="s3d-group" aria-label={group.label}>
-                <span className="s3d-group__index font-nav" aria-hidden="true">
-                  {String(g + 1).padStart(2, '0')} / {String(MOMENT_GROUPS.length).padStart(2, '0')}
-                </span>
-                <span className="s3d-group__word font-monument" aria-hidden="true">
-                  {group.label.split('').map((ch, i) => (
-                    <span key={i} className="s3d-group__glyph">
-                      {ch === ' ' ? '\u00A0' : ch}
-                    </span>
-                  ))}
-                </span>
-              </h3>
-              {group.photos.map((photo, i) => (
-                <figure key={i} className="s3d-grid__item" data-moment={group.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPhoto(photo)}
-                    className="s3d-grid__imgwrap"
-                    aria-label={`View ${photo.caption}`}
-                  >
-                    <div
-                      className="s3d-grid__img"
-                      style={{ backgroundImage: `url(${photo.src || '/assets/prophecy-crowd.jpg'})` }}
-                    />
-                  </button>
-                </figure>
-              ))}
-            </Fragment>
-          ))}
-        </div>
-
-        {/* Split-character scroll reveal headline */}
-        <div ref={textRef} className="s3d-text font-monument text-ink" aria-label={HEADLINE_TEXT}>
-          {HEADLINE_TEXT.split('').map((ch, idx) => (
-            <span key={idx} className="s3d-char" aria-hidden="true">
-              {ch === ' ' ? '\u00A0' : ch}
-            </span>
-          ))}
-        </div>
-
-        {/* 5-Column Staggered Full Grid */}
-        <div ref={fullGridRef} className="s3d-full">
-          {FULL_GRID_PHOTOS.map((photo, i) => (
-            <figure key={i} className="s3d-full__item">
-              <button
-                type="button"
-                onClick={() => setSelectedPhoto(photo)}
-                className="s3d-full__btn"
-                aria-label={`View ${photo.caption}`}
-              >
-                <div
-                  className="s3d-grid__img"
-                  style={{ backgroundImage: `url(${photo.src || '/assets/prophecy-crowd.jpg'})` }}
-                />
-              </button>
-            </figure>
-          ))}
-        </div>
-
-        <div className="s3d-cta">
-          <button type="button" onClick={() => setShowcaseOpen(true)} className="sticky-showcase__button">
-            <span>View Full Showcase</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </button>
+      <section ref={ref} id="showcase" aria-label="Photos from LeadCS 12.0" className={`walk ${still ? 'walk--still' : ''}`}>
+        <div className="walk__stage">
+          <div data-hall-space className="walk__space">
+            {STOPS.map((s, i) =>
+              s.kind === 'title' ? (
+                <h2 key={i} data-stop className="walk__title metal-gold">
+                  {s.label}
+                </h2>
+              ) : (
+                <button
+                  key={i}
+                  type="button"
+                  data-stop
+                  data-cursor="view"
+                  className={`walk__photo walk__photo--${s.photo.shape}`}
+                  onClick={() => setPhoto(s.photo)}
+                  onFocus={(e) => e.currentTarget.matches(':focus-visible') && walkTo(s.z)}
+                  aria-label={`View photo: ${s.photo.caption}`}
+                >
+                  <img src={s.photo.src} alt="" loading="lazy" decoding="async" />
+                </button>
+              ),
+            )}
+          </div>
+          <div data-hall-end className="walk__end">
+            <p>Next year, you are in these.</p>
+            <button type="button" className="stone-btn" onClick={() => setAll(true)}>
+              See every photo
+            </button>
+          </div>
         </div>
       </section>
 
-      {showcaseOpen && (
-        <InfiniteLayersShowcase
-          photos={PHOTOS}
-          onClose={() => setShowcaseOpen(false)}
-          onSelectPhoto={(photo) => setSelectedPhoto(photo)}
-        />
-      )}
+      {all && <InfiniteLayersShowcase photos={PHOTOS} onClose={() => setAll(false)} onSelectPhoto={setPhoto} />}
 
-      {selectedPhoto && (
-        <div
-          className="showcase-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={selectedPhoto.caption}
-          onClick={() => setSelectedPhoto(null)}
-        >
-          <button
-            type="button"
-            className="showcase-lightbox__close"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedPhoto(null);
-            }}
-            aria-label="Close photo"
-          >
-            Close · Esc
+      {photo && (
+        <div className="showcase-lightbox" role="dialog" aria-modal="true" aria-label={photo.caption} onClick={() => setPhoto(null)}>
+          <button type="button" autoFocus className="showcase-lightbox__close" onClick={() => setPhoto(null)} aria-label="Close photo">
+            Close
           </button>
           <figure className="showcase-lightbox__figure" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={selectedPhoto.src || '/assets/prophecy-crowd.jpg'}
-              alt={selectedPhoto.caption}
-              className="showcase-lightbox__img"
-            />
+            <img src={photo.src} alt={photo.caption} className="showcase-lightbox__img" />
             <figcaption className="showcase-lightbox__caption">
-              <strong className="font-monument text-xl text-papyrus md:text-2xl">{selectedPhoto.caption}</strong>
-              <span className="font-nav text-xs uppercase tracking-[0.2em] text-gold">{selectedPhoto.detail}</span>
+              <strong className="font-monument text-xl text-papyrus md:text-2xl">{photo.caption}</strong>
+              <span className="text-base text-gold">{photo.detail}</span>
             </figcaption>
           </figure>
         </div>

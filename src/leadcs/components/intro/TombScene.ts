@@ -58,7 +58,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
 
 /** Box-project UVs in world units, so a texture keeps one real-world scale on any geometry. Call after placing the geometry. */
-function worldUV(geo: THREE.BufferGeometry, size: number) {
+export function worldUV(geo: THREE.BufferGeometry, size: number) {
   if (!geo.attributes.normal) geo.computeVertexNormals();
   const pos = geo.attributes.position;
   const nor = geo.attributes.normal;
@@ -100,7 +100,7 @@ function featherTexture() {
 }
 
 /** A soft round glow, used for flames and dust. */
-function glowTexture() {
+export function glowTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d')!;
