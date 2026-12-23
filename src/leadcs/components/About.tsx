@@ -30,15 +30,16 @@ export default function About() {
       gsap.fromTo(
         '[data-word]',
         { opacity: 0.14 },
-        { opacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: '[data-statement]', start: 'top 78%', end: 'bottom 48%', scrub: 0.4 } },
+        { opacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: '[data-statement]', start: 'top 92%', end: 'bottom 84%', scrub: 0.4 } },
       );
-      gsap.from('[data-fact]', { y: 46, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: '[data-facts]', start: 'top 84%' } });
+      gsap.from('[data-fact]', { y: 46, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: '[data-about-title]', start: 'top 34%' } });
     }, ref);
     return () => ctx.revert();
   }, []);
 
   return (
     <section id="about" ref={ref} className="about">
+      <div className="about__in">
       <h2 data-about-title className="about__title">
         <span className="about__mask">
           <span data-line>One kingdom,</span>
@@ -64,6 +65,7 @@ export default function About() {
           </div>
         ))}
       </dl>
+      </div>
     </section>
   );
 }

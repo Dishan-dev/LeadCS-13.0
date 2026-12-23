@@ -29,7 +29,7 @@ export default function Hero() {
 
     const home = el.querySelector<HTMLElement>('#home')!;
 
-    /** She turns to profile while the title leaves, stays beside the About text, then the hall goes dark. */
+    /** She turns to profile while the title leaves, stays beside the About text, then the foot of the hall sinks into the dark, so it has no lower edge. */
     const onTick = () => {
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
@@ -45,7 +45,7 @@ export default function Hero() {
       content.style.transform = reduce ? '' : `translate3d(0, ${(-out * 70).toFixed(1)}px, 0)`;
       content.style.visibility = out >= 1 ? 'hidden' : 'visible';
       cue.style.opacity = String(1 - Math.min(1, p / 0.15));
-      dusk.style.opacity = String(Math.min(1, Math.max(0, 1 - left / 0.75)));
+      dusk.style.opacity = String(Math.min(1, Math.max(0, 1 - left / 0.4)));
     };
     gsap.ticker.add(onTick);
     return () => {
@@ -59,7 +59,7 @@ export default function Hero() {
       <div aria-hidden="true" className="sticky top-0 h-[100svh] min-h-[560px] overflow-hidden">
         <canvas className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-1000" />
         <div className="hero-shade pointer-events-none absolute inset-0" />
-        <div data-hero-dusk className="pointer-events-none absolute inset-0 bg-night opacity-0" />
+        <div data-hero-dusk className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,var(--color-night)_4%,transparent_52%)] opacity-0" />
       </div>
       <section id="home" aria-label={`${SITE.name} ${SITE.edition}`} className="relative z-10 -mt-[max(100svh,560px)] h-[150svh]">
         <div className="sticky top-0 h-[100svh] min-h-[560px]">

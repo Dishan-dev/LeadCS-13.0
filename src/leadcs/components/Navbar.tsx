@@ -114,7 +114,8 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
       }
       triggers = NAV.filter(({ id }) => id !== 'team').map(({ id }) => {
         const el = document.getElementById(id);
-        const target = el?.parentElement?.classList.contains('pin-spacer') ? el.parentElement : el;
+        // a pinned section's spacer, and the whole coin scene for #contact (whose id marks only its last screen)
+        const target = el?.closest('.pin-spacer, .crown') ?? el;
         return ScrollTrigger.create({
           trigger: target ?? `#${id}`,
           start: id === 'contact' ? 'top 70%' : 'top 45%',

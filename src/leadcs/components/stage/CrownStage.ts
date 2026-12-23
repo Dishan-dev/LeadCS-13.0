@@ -29,7 +29,7 @@ export class CrownStage extends Stage {
     super(canvas, 1.12);
     this.N = window.innerWidth < 760 ? 3000 : 5200;
     const { scene } = this;
-    scene.fog = new THREE.FogExp2(0x0a0605, 0.07);
+    scene.fog = new THREE.FogExp2(0x0a0605, 0.055);
 
     const manager = new THREE.LoadingManager();
     const loader = new THREE.TextureLoader(manager);

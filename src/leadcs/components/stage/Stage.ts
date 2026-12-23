@@ -20,7 +20,7 @@ export abstract class Stage {
   private io: IntersectionObserver;
 
   constructor(
-    private canvas: HTMLCanvasElement,
+    protected canvas: HTMLCanvasElement,
     exposure = 1.1,
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });

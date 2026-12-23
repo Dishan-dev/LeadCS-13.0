@@ -26,7 +26,7 @@ export default function Aftermovie() {
       if (!fire) return;
       const r = picture.getBoundingClientRect();
       const vh = window.innerHeight;
-      fire.burn = reduce ? 1 : Math.min(1, Math.max(0, (vh * 0.8 - r.top) / (vh * 0.62)));
+      fire.burn = reduce ? 1 : Math.min(1, Math.max(0, (vh * 0.8 - r.top) / (vh * 0.56)));
     };
     gsap.ticker.add(tick);
     const ctx = gsap.context(() => {
@@ -43,7 +43,8 @@ export default function Aftermovie() {
   }, []);
 
   return (
-    <section ref={ref} className="film" aria-label="LeadCS 12.0 aftermovie">
+    <section ref={ref} className="hold" aria-label="LeadCS 12.0 aftermovie">
+      <div className="hold__in film">
       <div className="film__copy">
         <h2 className="section-title">
           <span className="about__mask">
@@ -63,6 +64,7 @@ export default function Aftermovie() {
       <button data-film-picture type="button" className="film__picture" onClick={() => setOpen(true)} aria-label="Play the LeadCS 12.0 aftermovie">
         {plain ? <img src={SITE.aftermovieCover} alt="" /> : <canvas aria-hidden="true" />}
       </button>
+      </div>
       <AftermovieModal open={open} onClose={() => setOpen(false)} />
     </section>
   );

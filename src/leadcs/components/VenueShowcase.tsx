@@ -10,7 +10,7 @@ export default function VenueShowcase() {
   useStage(
     ref,
     async (canvas, ready) => new (await import('./stage/MapStage')).MapStage(canvas, ready),
-    (r, vh) => (vh - r.top) / (r.height + vh),
+    (r, vh) => (vh - r.top) / vh,
   );
 
   useEffect(() => {
@@ -24,7 +24,8 @@ export default function VenueShowcase() {
   }, []);
 
   return (
-    <section id="venue" ref={ref} className="island" aria-labelledby="venue-title">
+    <section id="venue" ref={ref} className="hold hold--long" aria-labelledby="venue-title">
+      <div className="hold__in island">
       <canvas aria-hidden="true" className="island__canvas" />
       <div aria-hidden="true" className="island__edge" />
       <div data-venue-copy className="island__copy">
@@ -45,6 +46,10 @@ export default function VenueShowcase() {
         <p data-venue-text className="island__dates">
           {VENUE.dates}
         </p>
+        <p data-venue-text className="island__hint">
+          Drag the island to turn it.
+        </p>
+      </div>
       </div>
     </section>
   );

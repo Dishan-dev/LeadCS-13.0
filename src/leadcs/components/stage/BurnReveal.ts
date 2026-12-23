@@ -45,6 +45,8 @@ void main(){
   // the front blazes while it moves; afterwards the edge only glows, breathing
   float live=smoothstep(0.,.05,burn)*mix(1.,.2+.1*sin(time*1.7+n*9.),smoothstep(.8,1.,burn));
   vec3 fire=(vec3(1.,.86,.5)*hot*1.25+vec3(1.,.36,.05)*glow*.8)*live;
+  // the glow has died away before the canvas ends, so no box shows round it
+  vec2 o=smoothstep(0.,.055,min(v,1.-v)); fire*=o.x*o.y;
   float fa=clamp(max(fire.r,fire.g),0.,1.);
   gl_FragColor=vec4(col*a+fire,max(a,fa));
 }`;

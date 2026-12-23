@@ -48,7 +48,42 @@ button.nav-stone:hover {
 .about {
   position: relative;
   z-index: 10;
-  padding: 6svh var(--pad) 78svh;
+}
+.about__in {
+  padding: 104px var(--pad) 24px;
+}
+/* A held section stays still for a while as you scroll, whole on the screen, before the next one comes. */
+.hold {
+  position: relative;
+  background: var(--color-night);
+}
+.hold__in {
+  min-height: 100svh;
+}
+.hold--long {
+  height: 215svh;
+}
+.hold--long > .hold__in {
+  position: sticky;
+  top: 0;
+}
+@media (min-width: 861px) and (min-height: 600px) {
+  .hold:not(.hold--long) {
+    height: 160svh;
+  }
+  .about {
+    height: 185svh;
+  }
+  .hold > .hold__in,
+  .about__in {
+    position: sticky;
+    top: 0;
+  }
+}
+@media (max-width: 860px), (max-height: 599px) {
+  .about {
+    padding-bottom: 40svh;
+  }
 }
 .about__title {
   font-family: var(--font-monument);
@@ -68,8 +103,8 @@ button.nav-stone:hover {
   transform-origin: 0 100%;
 }
 .about__statement {
-  margin-top: 30svh;
-  max-width: 17.5em;
+  margin-top: 5.5svh;
+  max-width: 19em;
   font-size: clamp(1.35rem, min(2.2vw, 4.2svh), 2.3rem);
   font-weight: 600;
   line-height: 1.42;
@@ -78,7 +113,7 @@ button.nav-stone:hover {
   text-wrap: pretty;
 }
 .about__facts {
-  margin-top: 26svh;
+  margin-top: 7svh;
   display: flex;
   flex-wrap: wrap;
   gap: 2rem clamp(28px, 4vw, 72px);
@@ -100,7 +135,6 @@ button.nav-stone:hover {
 
 /* ---------- Last year's film: a print with burnt edges ---------- */
 .film {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   align-items: center;
@@ -145,9 +179,6 @@ button.nav-stone:hover {
 @media (max-aspect-ratio: 5/4) {
   .about {
     padding-top: 12svh;
-  }
-  .about__statement {
-    margin-top: 40svh;
   }
 }
 
@@ -325,7 +356,6 @@ button.nav-stone:hover {
 
 /* ---------- Venue: the island in gold ---------- */
 .island {
-  position: relative;
   height: 100svh;
   min-height: 540px;
   display: flex;
@@ -336,6 +366,8 @@ button.nav-stone:hover {
   overflow: hidden;
 }
 .island__canvas {
+  cursor: grab;
+  touch-action: pan-y;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -351,7 +383,8 @@ button.nav-stone:hover {
 }
 .island__copy {
   position: relative;
-  width: min(44vw, 700px);
+  width: min(46vw, 860px);
+  pointer-events: none;
 }
 .island__copy > p {
   margin-top: 1.6rem;
@@ -359,6 +392,11 @@ button.nav-stone:hover {
   font-size: clamp(1.15rem, 1.5vw, 1.45rem);
   line-height: 1.55;
   color: #ecd8b0;
+}
+.island__copy > .island__hint {
+  margin-top: 1.9rem;
+  font-size: 1.05rem;
+  color: #c9a873;
 }
 .island__copy > .island__dates {
   margin-top: 0.8rem;
@@ -368,7 +406,6 @@ button.nav-stone:hover {
 
 /* ---------- Merch: four pieces, each in a lit niche ---------- */
 .shop {
-  position: relative;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -391,7 +428,7 @@ button.nav-stone:hover {
   display: inline-block;
 }
 .shop__head p {
-  max-width: 24em;
+  flex: 0 1 24em;
   padding-bottom: 0.4rem;
   font-size: clamp(1.08rem, 1.3vw, 1.25rem);
   line-height: 1.5;
@@ -410,7 +447,7 @@ button.nav-stone:hover {
   width: 100%;
   aspect-ratio: 4 / 5.2;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(24, 11, 5, 0.42), rgba(12, 6, 3, 0.72)), url('/assets/tomb/sandstone_blocks_08_diff.webp') center / 520px;
+  background: linear-gradient(180deg, rgba(84, 34, 8, 0.5), rgba(24, 9, 3, 0.78)), url('/assets/tomb/sandstone_blocks_08_diff.webp') center / 520px;
   /* cut back into the wall: dark reveal above, lit sill below */
   box-shadow: inset 0 26px 40px -14px #000, inset 18px 0 34px -14px rgba(0, 0, 0, 0.9), inset -18px 0 34px -14px rgba(0, 0, 0, 0.9), inset 0 -5px 0 -1px rgba(255, 206, 128, 0.35), 0 1px 0 rgba(255, 214, 140, 0.4);
 }
@@ -489,7 +526,6 @@ button.nav-stone:hover {
 
 /* ---------- FAQ: questions cut in stone ---------- */
 .asked {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
   gap: clamp(24px, 5vw, 90px);

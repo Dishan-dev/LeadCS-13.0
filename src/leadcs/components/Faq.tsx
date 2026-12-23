@@ -30,7 +30,8 @@ export default function Faq() {
   }, []);
 
   return (
-    <section id="faq" ref={ref} className="asked" aria-labelledby="faq-title">
+    <section id="faq" ref={ref} className="hold" aria-labelledby="faq-title">
+      <div className="hold__in asked">
       <h2 id="faq-title" className="section-title asked__title">
         <span className="about__mask">
           <span data-faq-line>Before</span>
@@ -55,6 +56,7 @@ export default function Faq() {
             </div>
           </div>
         ))}
+      </div>
       </div>
     </section>
   );

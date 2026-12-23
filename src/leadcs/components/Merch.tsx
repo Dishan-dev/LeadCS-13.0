@@ -48,7 +48,8 @@ export default function Merch() {
   }, []);
 
   return (
-    <section id="merch" ref={ref} className="shop" aria-labelledby="merch-title">
+    <section id="merch" ref={ref} className="hold" aria-labelledby="merch-title">
+      <div className="hold__in shop">
       <div className="shop__head">
         <h2 id="merch-title" className="section-title">
           <span className="about__mask">
@@ -67,6 +68,7 @@ export default function Merch() {
           <Piece key={m.name} item={m} />
         ))}
       </ul>
+      </div>
     </section>
   );
 }
