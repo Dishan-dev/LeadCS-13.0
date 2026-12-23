@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Play } from 'lucide-react';
 import { SITE } from '../data';
-import { prefersReducedMotion, seeded } from '../lib/motion';
+import { prefersReducedMotion } from '../lib/motion';
 import WebGLReelCanvas, { type ReelState } from './WebGLReelCanvas';
 import AftermovieModal from './AftermovieModal';
 
@@ -198,17 +198,6 @@ export default function About() {
     endRect: { left: 48, top: 108, width: 1344, height: 684 },
   });
 
-  const stars = useMemo(() => {
-    const r = seeded(7);
-    return Array.from({ length: 45 }, () => ({
-      x: r() * 100,
-      y: r() * 100,
-      s: 0.6 + r() * 1.4,
-      tw: 3 + r() * 4,
-      td: r() * 4,
-    }));
-  }, []);
-
   const handleUnsupported = useCallback(() => setWebglUnsupported(true), []);
 
   useEffect(() => {
@@ -364,6 +353,7 @@ export default function About() {
 
   return (
     <section id="about" ref={sectionRef} data-torch="dark" className="relative -mt-px bg-night">
+      <div aria-hidden="true" className="temple-wall pointer-events-none absolute inset-0 z-0" />
       <svg aria-hidden="true" className="pointer-events-none absolute h-0 w-0">
         <defs>
           <filter id="prophecy-duotone" colorInterpolationFilters="sRGB">
@@ -381,7 +371,7 @@ export default function About() {
         <div
           ref={bgWrapRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[105svh] max-h-[960px] overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[105svh] max-h-[960px] overflow-hidden [mask-image:linear-gradient(#000_55%,transparent)]"
         >
           <img
             src={SITE.prophecyBgSrc}
@@ -416,7 +406,7 @@ export default function About() {
               </span>
             </span>
             <span className="block overflow-hidden pb-[0.06em]">
-              <span data-hero-line className="block text-white">
+              <span data-hero-line className="gold-leaf block">
                 Rising Together
               </span>
             </span>
@@ -426,17 +416,7 @@ export default function About() {
 
       {/* Part B: Normal-Flow Lusion Scroll Stage (No Sticky Trap) */}
       <div className="relative z-10 w-full overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          {stars.map((s, i) => (
-            <span
-              key={i}
-              className="star absolute rounded-full bg-[#FFF3CF]"
-              style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s * 2, height: s.s * 2, ['--tw' as string]: `${s.tw}s`, ['--td' as string]: `${s.td}s` }}
-            />
-          ))}
-        </div>
-
-        {/* Looping S-Curve Ribbon */}
+        {/* S-curve: a groove cut in the wall and filled with gold */}
         <svg
           ref={ribbonRef}
           viewBox="0 0 1440 900"
@@ -455,8 +435,18 @@ export default function About() {
             data-prophecy-arc
             d="M 240 170 C 420 120, 640 170, 860 310 C 1020 425, 1080 540, 1240 520 C 1380 500, 1410 640, 1490 880"
             fill="none"
+            stroke="#080503"
+            strokeOpacity="0.75"
+            strokeWidth="19"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d="M 240 170 C 420 120, 640 170, 860 310 C 1020 425, 1080 540, 1240 520 C 1380 500, 1410 640, 1490 880"
+            transform="translate(1.5 2)"
+            fill="none"
             stroke="url(#prophecy-arc-grad)"
-            strokeWidth="20"
+            strokeWidth="10"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
@@ -481,11 +471,11 @@ export default function About() {
 
             <div
               data-facts
-              className="mt-8 grid grid-cols-[repeat(3,auto)] justify-between gap-x-5 gap-y-6 border-t border-white/15 pt-7 md:mt-10 md:grid-cols-3 md:justify-normal md:gap-6 md:pt-8"
+              className="tablet mt-8 grid grid-cols-[repeat(3,auto)] justify-between gap-x-4 px-5 py-6 md:mt-9 md:px-7 md:py-7"
             >
               {FACTS.map((f) => (
                 <div key={f.label} data-fact>
-                  <p className="tabular whitespace-nowrap font-display text-[clamp(1.35rem,2.5vw,2.6rem)] font-normal uppercase leading-none tracking-[0.04em] text-gold">
+                  <p className="tabular whitespace-nowrap font-display engraved text-[clamp(1.2rem,2.1vw,2.2rem)] font-normal uppercase leading-none tracking-[0.04em] text-gold">
                     {f.value}
                   </p>
                   <p className="mt-2 font-nav text-[11px] uppercase tracking-[0.22em] text-white/80 md:text-[12px]">

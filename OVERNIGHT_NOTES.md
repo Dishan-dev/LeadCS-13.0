@@ -1,5 +1,12 @@
 # Overnight notes: LEADCS 13.0 refactor
 
+> **Update (23 Dec): real LeadCS 12.0 photos, new textures, slideshow and About.** Branch `design/textured-about-showcase`; everything below is now committed.
+> - **Photos:** the 13 photos pushed to `main` replace the Unsplash stock on the homepage, the 96 generated gallery placeholders and the repeated pyramid crops on `/about`. All are listed in `content/gallery.ts`.
+> - **Slideshow:** `components/ShowcaseStage.tsx`, five chapters in a stone frame (`SHOWCASE`), then a mosaic of the other eight photos (`SHOWCASE_MOSAIC`), none repeated. The homepage now uses the gallery's lightbox.
+> - **Textures:** `public/assets/textures/`, baked by `scripts/make-textures.py`. `.stone` and `.stone--dark` use them, so every section with a stone background changed slightly.
+> - **About:** homepage section on a lit temple wall with gold-leaf lettering and a stone facts tablet; `/about` has the Maat wall painting, a painted border, a torn papyrus sheet and framed photos.
+> - **`main`'s other design** (commit `da5f77d`: horizontal navbar, doorway gallery, OC/FACIs team page) was deliberately not taken; only its photos were.
+
 > **Update (15 Dec): merged `origin/kavinduJayyyy` (3D temple gate + tomb corridor intro).**
 > `main` was fast-forwarded to `45c93dd`; the work below is still uncommitted on top of it.
 > His `Loader.tsx`, `Prologue.tsx`, `TombScene.ts`, torch cursor, narration and `.gate-btn` CSS **replace**

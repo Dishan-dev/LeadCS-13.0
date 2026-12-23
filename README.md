@@ -22,10 +22,14 @@ Clean URLs (`/about`, `/gallery`, `/team`) work in `npm run dev` and `npm run pr
 
 All copy and media live in data files; components never need to change to swap content.
 
-- `src/leadcs/data.ts`: site settings (name, dates, register links, socials), navigation, homepage photos, merch, venue, FAQ.
+- `src/leadcs/data.ts`: site settings (name, dates, register links, socials), navigation, merch, venue, FAQ.
 - `src/leadcs/content/about.ts`: `/about` intro, signature events, rough schedule.
-- `src/leadcs/content/gallery.ts`: `/gallery` photo list and filter categories.
+- `src/leadcs/content/gallery.ts`: every event photo: the `/gallery` list and filters, and which ones the homepage slideshow (`SHOWCASE`) and mosaic (`SHOWCASE_MOSAIC`) use.
 - `src/leadcs/content/team.ts`: `ocMembers` and `faciMembers` for the Conference Team page.
+
+## Textures
+
+The stone, papyrus, gold leaf and painted border in `public/assets/textures/` are baked from the intro's stone by `python3 scripts/make-textures.py` (needs numpy and Pillow).
 
 ## Production Build
 

@@ -24,8 +24,16 @@ export const ABOUT_INTRO = {
     { value: 'Feb 13 & 14', label: 'Dates' },
     { value: 'TBA', label: 'Venue' },
   ],
-  /** Background art for the hero. PLACEHOLDER: swap for a real conference photo if you like. */
+  /** Background art for the hero. */
   heroImage: '/assets/hero-egypt-watercolor.webp',
+  /** Wall painting that emerges from the dark beside the title: the winged goddess Maat. */
+  heroMural: '/assets/tomb/mural_566408.webp',
+  /** Photo hung beside the "legacy" text. */
+  legacyPhoto: {
+    src: '/assets/leadcs-12/obt-formation.webp',
+    alt: 'LeadCS 12.0 delegates seen from above, standing on the beach in the shape of the word LEAD',
+    caption: 'LeadCS 12.0, written on the shore',
+  },
 };
 
 export type SignatureEvent = {
@@ -36,10 +44,12 @@ export type SignatureEvent = {
   summary: string;
   /** Up to 3 short bullet points. */
   highlights: string[];
-  /** Photo for the card. PLACEHOLDER: these use crops of the site artwork until real photos are added. */
+  /** Photo for the card (LeadCS 12.0). */
   image: string;
   /** CSS object-position for the image crop. */
   imagePosition?: string;
+  /** Optional second photo, hung over the corner of the feature card. */
+  inset?: string;
   /** Decorative hieroglyph shown on the card. */
   glyph: string;
 };
@@ -53,8 +63,9 @@ export const SIGNATURE_EVENTS: SignatureEvent[] = [
     summary:
       'Keynotes, panels and hands-on workshops that turn big ideas about leadership into tools you can use the week you get home.',
     highlights: ['Keynotes & panel discussions', 'Workshops and case rooms', 'Reflection with your faci group'],
-    image: '/assets/hero-egypt-watercolor.webp',
-    imagePosition: '8% 62%',
+    image: '/assets/leadcs-12/sessions-qa.webp',
+    imagePosition: '44% 50%',
+    inset: '/assets/leadcs-12/sessions-huddle.webp',
     glyph: '𓂀',
   },
   {
@@ -64,8 +75,8 @@ export const SIGNATURE_EVENTS: SignatureEvent[] = [
     summary:
       'Team trials under the open sky. Challenges that can only be won by moving as one, and that show you how you lead when it counts.',
     highlights: ['Team challenges and trials', 'Come in clothes you can move in', 'No experience needed'],
-    image: '/assets/hero-egypt-watercolor.webp',
-    imagePosition: '52% 82%',
+    image: '/assets/leadcs-12/obt-ski-race.webp',
+    imagePosition: '62% 50%',
     glyph: '𓌂',
   },
   {
@@ -74,8 +85,8 @@ export const SIGNATURE_EVENTS: SignatureEvent[] = [
     when: 'Day 01 · Night',
     summary: 'When the sun goes down, the kingdom celebrates. Dress for the theme and dance under the stars with every delegate.',
     highlights: ['Dress-to-theme night', 'Music, dinner and celebration', 'Bring your best outfit'],
-    image: '/assets/hero-egypt-watercolor.webp',
-    imagePosition: '88% 40%',
+    image: '/assets/leadcs-12/party-night.webp',
+    imagePosition: '50% 60%',
     glyph: '𓇳',
   },
   {
@@ -84,9 +95,9 @@ export const SIGNATURE_EVENTS: SignatureEvent[] = [
     when: 'Day 01 · Morning',
     summary: 'The gates open. Meet your fellow delegates, your facilitators and the story that frames the next two days.',
     highlights: ['Welcome and check-in', 'Meet your faci group'],
-    image: '/assets/hero-egypt-watercolor.webp',
-    imagePosition: '45% 60%',
-    glyph: '𓉐',
+    image: '/assets/leadcs-12/opening-stage.webp',
+    imagePosition: '46% 50%',
+    glyph: '𓆣',
   },
   {
     id: 'closing',
@@ -94,8 +105,8 @@ export const SIGNATURE_EVENTS: SignatureEvent[] = [
     when: 'Day 02 · Afternoon',
     summary: 'One last gathering to look back on what was built, celebrate each other and carry the journey home.',
     highlights: ['Reflection and recognition', 'Farewell to the 13.0 family'],
-    image: '/assets/hero-egypt-watercolor.webp',
-    imagePosition: '96% 78%',
+    image: '/assets/leadcs-12/party-closing.webp',
+    imagePosition: '50% 60%',
     glyph: '𓋹',
   },
 ];

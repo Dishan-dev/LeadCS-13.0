@@ -2,10 +2,10 @@
    Gallery: past-conference photo archive (/gallery).
 
    HOW TO ADD REAL PHOTOS
-   1. Put the images in public/assets/gallery/ (e.g. 1600px on the long edge,
+   1. Put the images in public/assets/leadcs-12/ (e.g. 1600px on the long edge,
       WebP/JPEG, ~200-400 KB each). Any public URL works too.
-   2. Replace the placeholder rows below with one row per photo:
-        { src: '/assets/gallery/obt-raft-race.webp', width: 1600, height: 1067,
+   2. Add one row per photo to the list below:
+        { src: '/assets/leadcs-12/obt-raft-race.webp', width: 1600, height: 1067,
           category: 'obt', alt: 'Delegates paddling a raft together during OBT',
           caption: 'Raft race', edition: 'LeadCS 12.0' },
       - width/height: the image's real pixel size (only the ratio matters). They
@@ -46,102 +46,54 @@ export type GalleryPhoto = {
 /** Photos shown at first, and added by each "Load more". */
 export const GALLERY_PAGE_SIZE = 24;
 
-/** PLACEHOLDER: 96 generated placeholder tiles. Replace with real photos (see above). */
+/** LeadCS 12.0. The homepage slideshow and mosaic pick from this list by file name (see SHOWCASE below). */
 export const GALLERY_PHOTOS: GalleryPhoto[] = [
-  { src: '/assets/placeholders/gallery/sessions-1.svg', width: 1200, height: 800, category: 'sessions', alt: 'Placeholder photo 01 (Sessions)', caption: 'Placeholder 01', edition: 'LeadCS 12.0', tone: '#7a4a1e' },
-  { src: '/assets/placeholders/gallery/moments-2.svg', width: 800, height: 1000, category: 'moments', alt: 'Placeholder photo 02 (Moments)', caption: 'Placeholder 02', edition: 'LeadCS 12.0', tone: '#d4b483' },
-  { src: '/assets/placeholders/gallery/obt-3.svg', width: 900, height: 900, category: 'obt', alt: 'Placeholder photo 03 (OBT)', caption: 'Placeholder 03', edition: 'LeadCS 12.0', tone: '#e3b46c' },
-  { src: '/assets/placeholders/gallery/theme-party-4.svg', width: 800, height: 1200, category: 'theme-party', alt: 'Placeholder photo 04 (Theme Party)', caption: 'Placeholder 04', edition: 'LeadCS 12.0', tone: '#c85a24' },
-  { src: '/assets/placeholders/gallery/sessions-2.svg', width: 800, height: 1000, category: 'sessions', alt: 'Placeholder photo 05 (Sessions)', caption: 'Placeholder 05', edition: 'LeadCS 12.0', tone: '#6b5a3a' },
-  { src: '/assets/placeholders/gallery/obt-3.svg', width: 900, height: 900, category: 'obt', alt: 'Placeholder photo 06 (OBT)', caption: 'Placeholder 06', edition: 'LeadCS 12.0', tone: '#e3b46c' },
-  { src: '/assets/placeholders/gallery/moments-4.svg', width: 800, height: 1200, category: 'moments', alt: 'Placeholder photo 07 (Moments)', caption: 'Placeholder 07', edition: 'LeadCS 12.0', tone: '#c9a877' },
-  { src: '/assets/placeholders/gallery/theme-party-1.svg', width: 1200, height: 800, category: 'theme-party', alt: 'Placeholder photo 08 (Theme Party)', caption: 'Placeholder 08', edition: 'LeadCS 12.0', tone: '#6b2a14' },
-  { src: '/assets/placeholders/gallery/moments-3.svg', width: 900, height: 900, category: 'moments', alt: 'Placeholder photo 09 (Moments)', caption: 'Placeholder 09', edition: 'LeadCS 12.0', tone: '#f3c474' },
-  { src: '/assets/placeholders/gallery/obt-4.svg', width: 800, height: 1200, category: 'obt', alt: 'Placeholder photo 10 (OBT)', caption: 'Placeholder 10', edition: 'LeadCS 12.0', tone: '#b5793a' },
-  { src: '/assets/placeholders/gallery/theme-party-1.svg', width: 1200, height: 800, category: 'theme-party', alt: 'Placeholder photo 11 (Theme Party)', caption: 'Placeholder 11', edition: 'LeadCS 12.0', tone: '#6b2a14' },
-  { src: '/assets/placeholders/gallery/sessions-2.svg', width: 800, height: 1000, category: 'sessions', alt: 'Placeholder photo 12 (Sessions)', caption: 'Placeholder 12', edition: 'LeadCS 12.0', tone: '#6b5a3a' },
-  { src: '/assets/placeholders/gallery/obt-4.svg', width: 800, height: 1200, category: 'obt', alt: 'Placeholder photo 13 (OBT)', caption: 'Placeholder 13', edition: 'LeadCS 12.0', tone: '#b5793a' },
-  { src: '/assets/placeholders/gallery/moments-1.svg', width: 1200, height: 800, category: 'moments', alt: 'Placeholder photo 14 (Moments)', caption: 'Placeholder 14', edition: 'LeadCS 12.0', tone: '#e5d2ad' },
-  { src: '/assets/placeholders/gallery/theme-party-2.svg', width: 800, height: 1000, category: 'theme-party', alt: 'Placeholder photo 15 (Theme Party)', caption: 'Placeholder 15', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/sessions-3.svg', width: 900, height: 900, category: 'sessions', alt: 'Placeholder photo 16 (Sessions)', caption: 'Placeholder 16', edition: 'LeadCS 12.0', tone: '#a8722e' },
-  { src: '/assets/placeholders/gallery/obt-1.svg', width: 1200, height: 800, category: 'obt', alt: 'Placeholder photo 17 (OBT)', caption: 'Placeholder 17', edition: 'LeadCS 12.0', tone: '#d29a52' },
-  { src: '/assets/placeholders/gallery/theme-party-2.svg', width: 800, height: 1000, category: 'theme-party', alt: 'Placeholder photo 18 (Theme Party)', caption: 'Placeholder 18', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/sessions-3.svg', width: 900, height: 900, category: 'sessions', alt: 'Placeholder photo 19 (Sessions)', caption: 'Placeholder 19', edition: 'LeadCS 12.0', tone: '#a8722e' },
-  { src: '/assets/placeholders/gallery/obt-1.svg', width: 1200, height: 800, category: 'obt', alt: 'Placeholder photo 20 (OBT)', caption: 'Placeholder 20', edition: 'LeadCS 12.0', tone: '#d29a52' },
-  { src: '/assets/placeholders/gallery/moments-1.svg', width: 1200, height: 800, category: 'moments', alt: 'Placeholder photo 21 (Moments)', caption: 'Placeholder 21', edition: 'LeadCS 12.0', tone: '#e5d2ad' },
-  { src: '/assets/placeholders/gallery/theme-party-3.svg', width: 900, height: 900, category: 'theme-party', alt: 'Placeholder photo 22 (Theme Party)', caption: 'Placeholder 22', edition: 'LeadCS 12.0', tone: '#b63b24' },
-  { src: '/assets/placeholders/gallery/sessions-4.svg', width: 800, height: 1200, category: 'sessions', alt: 'Placeholder photo 23 (Sessions)', caption: 'Placeholder 23', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/moments-1.svg', width: 1200, height: 800, category: 'moments', alt: 'Placeholder photo 24 (Moments)', caption: 'Placeholder 24', edition: 'LeadCS 12.0', tone: '#e5d2ad' },
-  { src: '/assets/placeholders/gallery/theme-party-3.svg', width: 900, height: 900, category: 'theme-party', alt: 'Placeholder photo 25 (Theme Party)', caption: 'Placeholder 25', edition: 'LeadCS 12.0', tone: '#b63b24' },
-  { src: '/assets/placeholders/gallery/sessions-4.svg', width: 800, height: 1200, category: 'sessions', alt: 'Placeholder photo 26 (Sessions)', caption: 'Placeholder 26', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/obt-1.svg', width: 1200, height: 800, category: 'obt', alt: 'Placeholder photo 27 (OBT)', caption: 'Placeholder 27', edition: 'LeadCS 12.0', tone: '#d29a52' },
-  { src: '/assets/placeholders/gallery/moments-2.svg', width: 800, height: 1000, category: 'moments', alt: 'Placeholder photo 28 (Moments)', caption: 'Placeholder 28', edition: 'LeadCS 12.0', tone: '#d4b483' },
-  { src: '/assets/placeholders/gallery/theme-party-4.svg', width: 800, height: 1200, category: 'theme-party', alt: 'Placeholder photo 29 (Theme Party)', caption: 'Placeholder 29', edition: 'LeadCS 12.0', tone: '#c85a24' },
-  { src: '/assets/placeholders/gallery/sessions-1.svg', width: 1200, height: 800, category: 'sessions', alt: 'Placeholder photo 30 (Sessions)', caption: 'Placeholder 30', edition: 'LeadCS 12.0', tone: '#7a4a1e' },
-  { src: '/assets/placeholders/gallery/moments-2.svg', width: 800, height: 1000, category: 'moments', alt: 'Placeholder photo 31 (Moments)', caption: 'Placeholder 31', edition: 'LeadCS 12.0', tone: '#d4b483' },
-  { src: '/assets/placeholders/gallery/obt-3.svg', width: 900, height: 900, category: 'obt', alt: 'Placeholder photo 32 (OBT)', caption: 'Placeholder 32', edition: 'LeadCS 12.0', tone: '#e3b46c' },
-  { src: '/assets/placeholders/gallery/sessions-1.svg', width: 1200, height: 800, category: 'sessions', alt: 'Placeholder photo 33 (Sessions)', caption: 'Placeholder 33', edition: 'LeadCS 12.0', tone: '#7a4a1e' },
-  { src: '/assets/placeholders/gallery/obt-2.svg', width: 800, height: 1000, category: 'obt', alt: 'Placeholder photo 34 (OBT)', caption: 'Placeholder 34', edition: 'LeadCS 12.0', tone: '#c08a4a' },
-  { src: '/assets/placeholders/gallery/moments-3.svg', width: 900, height: 900, category: 'moments', alt: 'Placeholder photo 35 (Moments)', caption: 'Placeholder 35', edition: 'LeadCS 12.0', tone: '#f3c474' },
-  { src: '/assets/placeholders/gallery/theme-party-4.svg', width: 800, height: 1200, category: 'theme-party', alt: 'Placeholder photo 36 (Theme Party)', caption: 'Placeholder 36', edition: 'LeadCS 12.0', tone: '#c85a24' },
-  { src: '/assets/placeholders/gallery/sessions-2.svg', width: 800, height: 1000, category: 'sessions', alt: 'Placeholder photo 37 (Sessions)', caption: 'Placeholder 37', edition: 'LeadCS 12.0', tone: '#6b5a3a' },
-  { src: '/assets/placeholders/gallery/moments-3.svg', width: 900, height: 900, category: 'moments', alt: 'Placeholder photo 38 (Moments)', caption: 'Placeholder 38', edition: 'LeadCS 12.0', tone: '#f3c474' },
-  { src: '/assets/placeholders/gallery/obt-4.svg', width: 800, height: 1200, category: 'obt', alt: 'Placeholder photo 39 (OBT)', caption: 'Placeholder 39', edition: 'LeadCS 12.0', tone: '#b5793a' },
-  { src: '/assets/placeholders/gallery/theme-party-1.svg', width: 1200, height: 800, category: 'theme-party', alt: 'Placeholder photo 40 (Theme Party)', caption: 'Placeholder 40', edition: 'LeadCS 12.0', tone: '#6b2a14' },
-  { src: '/assets/placeholders/gallery/obt-3.svg', width: 900, height: 900, category: 'obt', alt: 'Placeholder photo 41 (OBT)', caption: 'Placeholder 41', edition: 'LeadCS 12.0', tone: '#e3b46c' },
-  { src: '/assets/placeholders/gallery/moments-4.svg', width: 800, height: 1200, category: 'moments', alt: 'Placeholder photo 42 (Moments)', caption: 'Placeholder 42', edition: 'LeadCS 12.0', tone: '#c9a877' },
-  { src: '/assets/placeholders/gallery/theme-party-1.svg', width: 1200, height: 800, category: 'theme-party', alt: 'Placeholder photo 43 (Theme Party)', caption: 'Placeholder 43', edition: 'LeadCS 12.0', tone: '#6b2a14' },
-  { src: '/assets/placeholders/gallery/sessions-2.svg', width: 800, height: 1000, category: 'sessions', alt: 'Placeholder photo 44 (Sessions)', caption: 'Placeholder 44', edition: 'LeadCS 12.0', tone: '#6b5a3a' },
-  { src: '/assets/placeholders/gallery/moments-4.svg', width: 800, height: 1200, category: 'moments', alt: 'Placeholder photo 45 (Moments)', caption: 'Placeholder 45', edition: 'LeadCS 12.0', tone: '#c9a877' },
-  { src: '/assets/placeholders/gallery/obt-1.svg', width: 1200, height: 800, category: 'obt', alt: 'Placeholder photo 46 (OBT)', caption: 'Placeholder 46', edition: 'LeadCS 12.0', tone: '#d29a52' },
-  { src: '/assets/placeholders/gallery/theme-party-2.svg', width: 800, height: 1000, category: 'theme-party', alt: 'Placeholder photo 47 (Theme Party)', caption: 'Placeholder 47', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/sessions-3.svg', width: 900, height: 900, category: 'sessions', alt: 'Placeholder photo 48 (Sessions)', caption: 'Placeholder 48', edition: 'LeadCS 12.0', tone: '#a8722e' },
-  { src: '/assets/placeholders/gallery/moments-1.svg', width: 1200, height: 800, category: 'moments', alt: 'Placeholder photo 49 (Moments)', caption: 'Placeholder 49', edition: 'LeadCS 12.0', tone: '#e5d2ad' },
-  { src: '/assets/placeholders/gallery/theme-party-2.svg', width: 800, height: 1000, category: 'theme-party', alt: 'Placeholder photo 50 (Theme Party)', caption: 'Placeholder 50', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/sessions-3.svg', width: 900, height: 900, category: 'sessions', alt: 'Placeholder photo 51 (Sessions)', caption: 'Placeholder 51', edition: 'LeadCS 12.0', tone: '#a8722e' },
-  { src: '/assets/placeholders/gallery/moments-1.svg', width: 1200, height: 800, category: 'moments', alt: 'Placeholder photo 52 (Moments)', caption: 'Placeholder 52', edition: 'LeadCS 12.0', tone: '#e5d2ad' },
-  { src: '/assets/placeholders/gallery/obt-1.svg', width: 1200, height: 800, category: 'obt', alt: 'Placeholder photo 53 (OBT)', caption: 'Placeholder 53', edition: 'LeadCS 12.0', tone: '#d29a52' },
-  { src: '/assets/placeholders/gallery/theme-party-3.svg', width: 900, height: 900, category: 'theme-party', alt: 'Placeholder photo 54 (Theme Party)', caption: 'Placeholder 54', edition: 'LeadCS 12.0', tone: '#b63b24' },
-  { src: '/assets/placeholders/gallery/sessions-4.svg', width: 800, height: 1200, category: 'sessions', alt: 'Placeholder photo 55 (Sessions)', caption: 'Placeholder 55', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/obt-1.svg', width: 1200, height: 800, category: 'obt', alt: 'Placeholder photo 56 (OBT)', caption: 'Placeholder 56', edition: 'LeadCS 12.0', tone: '#d29a52' },
-  { src: '/assets/placeholders/gallery/theme-party-3.svg', width: 900, height: 900, category: 'theme-party', alt: 'Placeholder photo 57 (Theme Party)', caption: 'Placeholder 57', edition: 'LeadCS 12.0', tone: '#b63b24' },
-  { src: '/assets/placeholders/gallery/sessions-4.svg', width: 800, height: 1200, category: 'sessions', alt: 'Placeholder photo 58 (Sessions)', caption: 'Placeholder 58', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/moments-1.svg', width: 1200, height: 800, category: 'moments', alt: 'Placeholder photo 59 (Moments)', caption: 'Placeholder 59', edition: 'LeadCS 12.0', tone: '#e5d2ad' },
-  { src: '/assets/placeholders/gallery/obt-2.svg', width: 800, height: 1000, category: 'obt', alt: 'Placeholder photo 60 (OBT)', caption: 'Placeholder 60', edition: 'LeadCS 12.0', tone: '#c08a4a' },
-  { src: '/assets/placeholders/gallery/theme-party-4.svg', width: 800, height: 1200, category: 'theme-party', alt: 'Placeholder photo 61 (Theme Party)', caption: 'Placeholder 61', edition: 'LeadCS 12.0', tone: '#c85a24' },
-  { src: '/assets/placeholders/gallery/sessions-1.svg', width: 1200, height: 800, category: 'sessions', alt: 'Placeholder photo 62 (Sessions)', caption: 'Placeholder 62', edition: 'LeadCS 12.0', tone: '#7a4a1e' },
-  { src: '/assets/placeholders/gallery/obt-2.svg', width: 800, height: 1000, category: 'obt', alt: 'Placeholder photo 63 (OBT)', caption: 'Placeholder 63', edition: 'LeadCS 12.0', tone: '#c08a4a' },
-  { src: '/assets/placeholders/gallery/moments-3.svg', width: 900, height: 900, category: 'moments', alt: 'Placeholder photo 64 (Moments)', caption: 'Placeholder 64', edition: 'LeadCS 12.0', tone: '#f3c474' },
-  { src: '/assets/placeholders/gallery/sessions-1.svg', width: 1200, height: 800, category: 'sessions', alt: 'Placeholder photo 65 (Sessions)', caption: 'Placeholder 65', edition: 'LeadCS 12.0', tone: '#7a4a1e' },
-  { src: '/assets/placeholders/gallery/moments-2.svg', width: 800, height: 1000, category: 'moments', alt: 'Placeholder photo 66 (Moments)', caption: 'Placeholder 66', edition: 'LeadCS 12.0', tone: '#d4b483' },
-  { src: '/assets/placeholders/gallery/obt-3.svg', width: 900, height: 900, category: 'obt', alt: 'Placeholder photo 67 (OBT)', caption: 'Placeholder 67', edition: 'LeadCS 12.0', tone: '#e3b46c' },
-  { src: '/assets/placeholders/gallery/theme-party-4.svg', width: 800, height: 1200, category: 'theme-party', alt: 'Placeholder photo 68 (Theme Party)', caption: 'Placeholder 68', edition: 'LeadCS 12.0', tone: '#c85a24' },
-  { src: '/assets/placeholders/gallery/sessions-2.svg', width: 800, height: 1000, category: 'sessions', alt: 'Placeholder photo 69 (Sessions)', caption: 'Placeholder 69', edition: 'LeadCS 12.0', tone: '#6b5a3a' },
-  { src: '/assets/placeholders/gallery/obt-3.svg', width: 900, height: 900, category: 'obt', alt: 'Placeholder photo 70 (OBT)', caption: 'Placeholder 70', edition: 'LeadCS 12.0', tone: '#e3b46c' },
-  { src: '/assets/placeholders/gallery/moments-4.svg', width: 800, height: 1200, category: 'moments', alt: 'Placeholder photo 71 (Moments)', caption: 'Placeholder 71', edition: 'LeadCS 12.0', tone: '#c9a877' },
-  { src: '/assets/placeholders/gallery/theme-party-1.svg', width: 1200, height: 800, category: 'theme-party', alt: 'Placeholder photo 72 (Theme Party)', caption: 'Placeholder 72', edition: 'LeadCS 12.0', tone: '#6b2a14' },
-  { src: '/assets/placeholders/gallery/moments-3.svg', width: 900, height: 900, category: 'moments', alt: 'Placeholder photo 73 (Moments)', caption: 'Placeholder 73', edition: 'LeadCS 12.0', tone: '#f3c474' },
-  { src: '/assets/placeholders/gallery/obt-4.svg', width: 800, height: 1200, category: 'obt', alt: 'Placeholder photo 74 (OBT)', caption: 'Placeholder 74', edition: 'LeadCS 12.0', tone: '#b5793a' },
-  { src: '/assets/placeholders/gallery/theme-party-1.svg', width: 1200, height: 800, category: 'theme-party', alt: 'Placeholder photo 75 (Theme Party)', caption: 'Placeholder 75', edition: 'LeadCS 12.0', tone: '#6b2a14' },
-  { src: '/assets/placeholders/gallery/sessions-2.svg', width: 800, height: 1000, category: 'sessions', alt: 'Placeholder photo 76 (Sessions)', caption: 'Placeholder 76', edition: 'LeadCS 12.0', tone: '#6b5a3a' },
-  { src: '/assets/placeholders/gallery/obt-4.svg', width: 800, height: 1200, category: 'obt', alt: 'Placeholder photo 77 (OBT)', caption: 'Placeholder 77', edition: 'LeadCS 12.0', tone: '#b5793a' },
-  { src: '/assets/placeholders/gallery/moments-1.svg', width: 1200, height: 800, category: 'moments', alt: 'Placeholder photo 78 (Moments)', caption: 'Placeholder 78', edition: 'LeadCS 12.0', tone: '#e5d2ad' },
-  { src: '/assets/placeholders/gallery/theme-party-2.svg', width: 800, height: 1000, category: 'theme-party', alt: 'Placeholder photo 79 (Theme Party)', caption: 'Placeholder 79', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/sessions-3.svg', width: 900, height: 900, category: 'sessions', alt: 'Placeholder photo 80 (Sessions)', caption: 'Placeholder 80', edition: 'LeadCS 12.0', tone: '#a8722e' },
-  { src: '/assets/placeholders/gallery/obt-1.svg', width: 1200, height: 800, category: 'obt', alt: 'Placeholder photo 81 (OBT)', caption: 'Placeholder 81', edition: 'LeadCS 12.0', tone: '#d29a52' },
-  { src: '/assets/placeholders/gallery/theme-party-2.svg', width: 800, height: 1000, category: 'theme-party', alt: 'Placeholder photo 82 (Theme Party)', caption: 'Placeholder 82', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/sessions-3.svg', width: 900, height: 900, category: 'sessions', alt: 'Placeholder photo 83 (Sessions)', caption: 'Placeholder 83', edition: 'LeadCS 12.0', tone: '#a8722e' },
-  { src: '/assets/placeholders/gallery/obt-1.svg', width: 1200, height: 800, category: 'obt', alt: 'Placeholder photo 84 (OBT)', caption: 'Placeholder 84', edition: 'LeadCS 12.0', tone: '#d29a52' },
-  { src: '/assets/placeholders/gallery/moments-1.svg', width: 1200, height: 800, category: 'moments', alt: 'Placeholder photo 85 (Moments)', caption: 'Placeholder 85', edition: 'LeadCS 12.0', tone: '#e5d2ad' },
-  { src: '/assets/placeholders/gallery/theme-party-3.svg', width: 900, height: 900, category: 'theme-party', alt: 'Placeholder photo 86 (Theme Party)', caption: 'Placeholder 86', edition: 'LeadCS 12.0', tone: '#b63b24' },
-  { src: '/assets/placeholders/gallery/sessions-4.svg', width: 800, height: 1200, category: 'sessions', alt: 'Placeholder photo 87 (Sessions)', caption: 'Placeholder 87', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/moments-1.svg', width: 1200, height: 800, category: 'moments', alt: 'Placeholder photo 88 (Moments)', caption: 'Placeholder 88', edition: 'LeadCS 12.0', tone: '#e5d2ad' },
-  { src: '/assets/placeholders/gallery/theme-party-3.svg', width: 900, height: 900, category: 'theme-party', alt: 'Placeholder photo 89 (Theme Party)', caption: 'Placeholder 89', edition: 'LeadCS 12.0', tone: '#b63b24' },
-  { src: '/assets/placeholders/gallery/sessions-4.svg', width: 800, height: 1200, category: 'sessions', alt: 'Placeholder photo 90 (Sessions)', caption: 'Placeholder 90', edition: 'LeadCS 12.0', tone: '#8c5214' },
-  { src: '/assets/placeholders/gallery/obt-1.svg', width: 1200, height: 800, category: 'obt', alt: 'Placeholder photo 91 (OBT)', caption: 'Placeholder 91', edition: 'LeadCS 12.0', tone: '#d29a52' },
-  { src: '/assets/placeholders/gallery/moments-2.svg', width: 800, height: 1000, category: 'moments', alt: 'Placeholder photo 92 (Moments)', caption: 'Placeholder 92', edition: 'LeadCS 12.0', tone: '#d4b483' },
-  { src: '/assets/placeholders/gallery/theme-party-4.svg', width: 800, height: 1200, category: 'theme-party', alt: 'Placeholder photo 93 (Theme Party)', caption: 'Placeholder 93', edition: 'LeadCS 12.0', tone: '#c85a24' },
-  { src: '/assets/placeholders/gallery/sessions-1.svg', width: 1200, height: 800, category: 'sessions', alt: 'Placeholder photo 94 (Sessions)', caption: 'Placeholder 94', edition: 'LeadCS 12.0', tone: '#7a4a1e' },
-  { src: '/assets/placeholders/gallery/moments-2.svg', width: 800, height: 1000, category: 'moments', alt: 'Placeholder photo 95 (Moments)', caption: 'Placeholder 95', edition: 'LeadCS 12.0', tone: '#d4b483' },
-  { src: '/assets/placeholders/gallery/obt-3.svg', width: 900, height: 900, category: 'obt', alt: 'Placeholder photo 96 (OBT)', caption: 'Placeholder 96', edition: 'LeadCS 12.0', tone: '#e3b46c' },
+  { src: '/assets/leadcs-12/opening-stage.webp', width: 1920, height: 1146, category: 'moments', alt: 'A host with a microphone on stage in front of the LEAD CS 12.0 screen', caption: 'Opening Ceremony', edition: 'LeadCS 12.0', tone: '#8a7350' },
+  { src: '/assets/leadcs-12/sessions-qa.webp', width: 1920, height: 1146, category: 'sessions', alt: 'A delegate standing with a microphone among the seated crowd during a session', caption: 'Voices of Leadership', edition: 'LeadCS 12.0', tone: '#5b5560' },
+  { src: '/assets/leadcs-12/obt-formation.webp', width: 1920, height: 1146, category: 'obt', alt: 'Delegates seen from above, standing on the beach in the shape of the word LEAD', caption: 'Built Together', edition: 'LeadCS 12.0', tone: '#d3a878' },
+  { src: '/assets/leadcs-12/party-dance.webp', width: 1920, height: 1146, category: 'theme-party', alt: 'Two delegates dancing in the middle of the hall while everyone watches', caption: 'Theme Party', edition: 'LeadCS 12.0', tone: '#9a836a' },
+  { src: '/assets/leadcs-12/party-closing.webp', width: 1280, height: 854, category: 'moments', alt: 'Delegates with their arms around each other in one large circle', caption: 'Closing Circle', edition: 'LeadCS 12.0', tone: '#a99a94' },
+  { src: '/assets/leadcs-12/obt-blindfold.webp', width: 898, height: 1280, category: 'obt', alt: 'A blindfolded delegate crawling under a rope course on the sand', caption: 'Trust the Rope', edition: 'LeadCS 12.0', tone: '#a8967c' },
+  { src: '/assets/leadcs-12/opening-marquee.webp', width: 1280, height: 764, category: 'moments', alt: 'Large LEAD CS letters lit up and wrapped in flowers', caption: 'LeadCS 12.0', edition: 'LeadCS 12.0', tone: '#8d755a' },
+  { src: '/assets/leadcs-12/party-gallery.webp', width: 1280, height: 764, category: 'moments', alt: 'Friends posing together beside an arch of fairy lights', caption: 'Memory Walk', edition: 'LeadCS 12.0', tone: '#7a5a48' },
+  { src: '/assets/leadcs-12/party-night.webp', width: 898, height: 1280, category: 'theme-party', alt: 'Delegates in evening wear laughing together on the dance floor', caption: 'After Dark', edition: 'LeadCS 12.0', tone: '#8a7766' },
+  { src: '/assets/leadcs-12/obt-ski-race.webp', width: 1280, height: 764, category: 'obt', alt: 'Teams racing across the beach on shared wooden skis', caption: 'Moving as One', edition: 'LeadCS 12.0', tone: '#b39c80' },
+  { src: '/assets/leadcs-12/sessions-huddle.webp', width: 1280, height: 764, category: 'sessions', alt: 'A small group sitting in a circle on the floor, deep in discussion', caption: 'Team Huddle', edition: 'LeadCS 12.0', tone: '#9b8470' },
+  { src: '/assets/leadcs-12/sessions-breakout.webp', width: 1280, height: 764, category: 'sessions', alt: 'Breakout groups sitting in circles in a room lined with bookshelves', caption: 'Breakout Circles', edition: 'LeadCS 12.0', tone: '#b89a55' },
+  { src: '/assets/leadcs-12/opening-capture.webp', width: 1280, height: 764, category: 'moments', alt: 'A delegate filming the opening on a phone', caption: 'First Moments', edition: 'LeadCS 12.0', tone: '#4a3020' },
 ];
+
+export type ShowcaseChapter = {
+  /** File name in public/assets/leadcs-12, without .webp. It must also be in GALLERY_PHOTOS. */
+  photo: string;
+  title: string;
+  line: string;
+  /** Decorative hieroglyph beside the title. */
+  glyph: string;
+  /** CSS object-position: what to keep in view when the photo is cropped (mostly on phones). */
+  focus?: string;
+};
+
+/** Homepage slideshow, in order: one photo for each part of the event. */
+export const SHOWCASE: ShowcaseChapter[] = [
+  { photo: 'opening-stage', title: 'Opening', line: 'The gates open.', glyph: '𓆣', focus: '48% 50%' },
+  { photo: 'sessions-qa', title: 'Sessions', line: 'Every voice gets the floor.', glyph: '𓂀', focus: '44% 50%' },
+  { photo: 'obt-formation', title: 'OBT', line: 'It took all of us to spell it.', glyph: '𓌂', focus: '47% 60%' },
+  { photo: 'party-dance', title: 'Theme Party', line: 'When the sun goes down, the kingdom celebrates.', glyph: '𓇳', focus: '45% 50%' },
+  { photo: 'party-closing', title: 'Closing Circle', line: 'Nobody leaves alone.', glyph: '𓋹', focus: '52% 60%' },
+];
+
+/** Homepage mosaic under the slideshow. The two portrait photos fill a tall space each. */
+export const SHOWCASE_MOSAIC = [
+  'obt-blindfold',
+  'opening-marquee',
+  'obt-ski-race',
+  'party-night',
+  'party-gallery',
+  'sessions-huddle',
+  'sessions-breakout',
+  'opening-capture',
+];
+
+/** Index in GALLERY_PHOTOS of a photo, by file name. */
+export const photoIndex = (name: string) => GALLERY_PHOTOS.findIndex((p) => p.src.endsWith(`/${name}.webp`));
