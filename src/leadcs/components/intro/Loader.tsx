@@ -181,6 +181,14 @@ export default function Loader() {
     };
   }, []);
 
+  // while the gate is up, the keyboard and screen readers stay at the gate
+  useEffect(() => {
+    if (gone) return;
+    const behind = document.querySelectorAll<HTMLElement>('#main, [data-site-nav], #root > a[href="#main"]');
+    behind.forEach((el) => (el.inert = true));
+    return () => behind.forEach((el) => (el.inert = false));
+  }, [gone]);
+
   const enter = (withSound: boolean) => {
     if (!ready) return;
     if (withSound) void playMusic();
