@@ -1,13 +1,23 @@
 import * as THREE from 'three';
 import { isFinePointer, prefersReducedMotion } from '../../lib/motion';
 
-/** Phones can take graphics memory back at any time. Hide the canvas then (dark stone stays), show it again if it returns. */
+/** This device can't draw the scene: show its still picture (data-still) in the canvas instead, if it has one. */
+export function standStill(canvas: HTMLCanvasElement) {
+  const still = canvas.dataset.still;
+  if (still) canvas.style.background = `url(${still}) center / cover no-repeat`;
+  canvas.style.opacity = still ? '1' : '0';
+}
+
+/** Phones can take graphics memory back at any time. Step aside then, and return if it comes back. */
 export function guard(canvas: HTMLCanvasElement) {
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
-    canvas.style.opacity = '0';
+    standStill(canvas);
   });
-  canvas.addEventListener('webglcontextrestored', () => (canvas.style.opacity = '1'));
+  canvas.addEventListener('webglcontextrestored', () => {
+    canvas.style.background = '';
+    canvas.style.opacity = '1';
+  });
 }
 
 /** What every small 3D scene here shares: sizing, pausing off screen, a soft-following pointer, and lowering its resolution on slow machines. */

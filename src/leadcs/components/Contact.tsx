@@ -45,7 +45,7 @@ export default function Contact() {
     <footer className="ending">
       <div ref={crown} className="crown">
         <div className="crown__stage">
-          <canvas aria-hidden="true" className="crown__canvas" />
+          <canvas data-still="/assets/posters/crown.webp" aria-hidden="true" className="crown__canvas" />
           <div aria-hidden="true" className="crown__shade" />
           <div data-crown-ui className="crown__ui">
             <h2 className="section-title">
@@ -96,7 +96,7 @@ export default function Contact() {
               </ul>
             )}
             <p>
-              © {new Date().getFullYear()} {SITE.org}
+              © {new Date().getFullYear()} {SITE.org} <a href="/credits.html" className="ml-4">Credits</a>
             </p>
           </div>
         </div>

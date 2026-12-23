@@ -8,13 +8,13 @@ import { isFinePointer, prefersReducedMotion } from '../../lib/motion';
    cats on guard. The visitor's torch is a real light that moves over her.
 
    Nefertiti: scan of the bust in the Neues Museum, Berlin (CC0).
-   Bastet: Thingiverse / Wikimedia Commons (CC BY 4.0), see CREDITS.md.
+   Bastet: Thingiverse / Wikimedia Commons (CC BY 4.0), credited in public/credits.html.
    Stone: Poly Haven (CC0).
 ------------------------------------------------------------------- */
 
 const T = '/assets/tomb/';
 
-/** Statues are stored as int16 positions + int8 normals + indices (see CREDITS.md); z is up and they face -y. */
+/** Statues are stored as int16 positions + int8 normals + indices ; z is up and they face -y. */
 export async function loadStatue(name: string) {
   const b = await (await fetch(`/assets/statues/${name}.bin`)).arrayBuffer();
   const [verts, count] = new Uint32Array(b, 0, 2);

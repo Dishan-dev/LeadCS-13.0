@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { INTRO } from '../../data';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
 import { emit, markSceneReady, on } from '../../lib/sceneBus';
+import { standStill } from '../stage/Stage';
 import { TombScene } from './TombScene';
 
 /* ------------------------------------------------------------------
@@ -84,7 +85,8 @@ export default function Prologue() {
           }),
         );
       } catch {
-        // no WebGL: let the gate carry on without the temple
+        // no WebGL: a still picture of the temple, and the gate carries on
+        standStill(canvas);
         markSceneReady();
         offs.push(on('open', () => emit('opened')));
       }
@@ -197,7 +199,7 @@ export default function Prologue() {
   return (
     <section id="intro" ref={root} aria-label={`${INTRO.presenter} presents`} className="prologue relative z-10">
       <div data-stage className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b]">
-        <canvas data-tomb className="absolute inset-0 h-full w-full" aria-hidden="true" />
+        <canvas data-tomb data-still="/assets/posters/gate.webp" className="absolute inset-0 h-full w-full" aria-hidden="true" />
         {/* the light at the end, same #F4E8D2 as the top of the hero's sky */}
         <div data-cream aria-hidden="true" className="absolute inset-0 bg-[#F4E8D2] opacity-0" />
 

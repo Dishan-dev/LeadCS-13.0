@@ -6,7 +6,7 @@ import { getLenis, prefersReducedMotion } from '../../lib/motion';
 import { emit, on, sceneReady } from '../../lib/sceneBus';
 
 
-/** What the scenes further down need first; fetched during the loading screen so they are already there on arrival. */
+/** What the scenes further down need first; fetched quietly once the temple is up, while the visitor is at the gate. */
 const AHEAD = ['/assets/statues/nefertiti.bin', '/assets/statues/bastet.bin', '/assets/sri-lanka-relief.webp', '/assets/sri-lanka-normal.webp', SITE.aftermovieCover];
 /** If nothing new has arrived for this long, open the gate with what there is. */
 const STALLED_MS = 12000;
@@ -130,23 +130,16 @@ export default function Loader() {
     const boot = document.getElementById('boot');
     (window as { __leadcs?: boolean }).__leadcs = true;
     let temple = 0;
-    let ahead = 0;
     let loaded = false;
     let beat = performance.now();
     const off = on<number>('loaded', (f) => {
       temple = Math.max(temple, f);
       beat = performance.now();
     });
-    const files = AHEAD.map((url) =>
-      fetch(url)
-        .then((r) => r.blob())
-        .catch(() => undefined)
-        .then(() => {
-          ahead += 1 / AHEAD.length;
-          beat = performance.now();
-        }),
-    );
-    void Promise.all([sceneReady, document.fonts?.ready, ...files]).then(() => (loaded = true));
+    void Promise.all([sceneReady, document.fonts?.ready]).then(async () => {
+      loaded = true;
+      for (const url of AHEAD) await fetch(url).then((r) => r.blob()).catch(() => undefined);
+    });
 
     let v = 0;
     let raf = 0;
@@ -168,7 +161,7 @@ export default function Loader() {
       const dt = Math.min(0.5, (now - last) / 1000);
       last = now;
       if (now - beat > STALLED_MS) loaded = true;
-      const target = loaded ? 1 : Math.min(0.96, temple * 0.75 + ahead * 0.21);
+      const target = loaded ? 1 : temple * 0.96;
       v += (target - v) * (1 - Math.exp(-dt * 5));
       if (loaded && v > 0.992) v = 1;
       const pct = Math.round(v * 100);
