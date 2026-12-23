@@ -55,7 +55,8 @@ export default function Prologue() {
     const cue = $('[data-night-cue]');
     const presents = $('[data-presents]');
     const nav = document.querySelector<HTMLElement>('[data-site-nav]');
-    const hero = document.getElementById('home');
+    // the page behind the prologue: pulled up under it by a negative margin until the prologue leaves
+    const hero = document.querySelector<HTMLElement>('.hero-under-prologue');
 
     const fade = (node: HTMLElement, o: number, y = 0, blur = 0) => {
       node.style.opacity = String(o);

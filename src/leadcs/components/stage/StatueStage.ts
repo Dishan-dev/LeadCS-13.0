@@ -49,6 +49,38 @@ export function fireEnv(renderer: THREE.WebGLRenderer) {
   return t;
 }
 
+/** Heaps of real coins, one draw call: [x, z, radius, height, coins], plus loose ones scattered over the floor. */
+export function coinHeaps(heaps: [number, number, number, number, number][], coin: THREE.Material, under: THREE.Material, loose: number, spread = 12) {
+  const group = new THREE.Group();
+  const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.062, 0.062, 0.013, 14), coin, heaps.reduce((n, h) => n + h[4], loose));
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const m4 = new THREE.Matrix4();
+  const one = new THREE.Vector3(1, 1, 1);
+  const at = new THREE.Vector3();
+  const rnd = Math.random;
+  let k = 0;
+  for (const [hx, hz, R, H, n] of heaps) {
+    const core = new THREE.Mesh(new THREE.ConeGeometry(R * 0.94, H * 0.94, 36, 1, true), under);
+    core.position.set(hx, H * 0.47, hz);
+    group.add(core);
+    for (let i = 0; i < n; i++) {
+      const r = R * Math.sqrt(rnd());
+      const a = rnd() * Math.PI * 2;
+      const edge = rnd() < 0.08;
+      e.set(edge ? Math.PI / 2 : (rnd() - 0.5) * 0.9, rnd() * Math.PI, (rnd() - 0.5) * 0.9);
+      coins.setMatrixAt(k++, m4.compose(at.set(hx + Math.cos(a) * r, H * Math.pow(1 - r / R, 1.1) + 0.012, hz + Math.sin(a) * r), q.setFromEuler(e), one));
+    }
+  }
+  for (let i = 0; i < loose; i++) {
+    e.set((rnd() - 0.5) * 0.25, rnd() * Math.PI, (rnd() - 0.5) * 0.25);
+    coins.setMatrixAt(k++, m4.compose(at.set((rnd() - 0.5) * spread, 0.008, rnd() * 5.5 - 0.5), q.setFromEuler(e), one));
+  }
+  coins.frustumCulled = false;
+  group.add(coins);
+  return group;
+}
+
 export class StatueStage {
   /** 0..1: the title leaving. */
   progress = 0;
@@ -106,6 +138,7 @@ export class StatueStage {
     const env = fireEnv(this.renderer);
     const gold = new THREE.MeshStandardMaterial({ color: 0xe9a93a, metalness: 1, roughness: 0.27, envMap: env, envMapIntensity: 1.15 });
     const coin = new THREE.MeshStandardMaterial({ color: 0xf0b030, metalness: 1, roughness: 0.16, envMap: env, envMapIntensity: 1.3 });
+    const under = new THREE.MeshStandardMaterial({ color: 0xa06c14, metalness: 1, roughness: 0.34, envMap: env, envMapIntensity: 0.8 });
     const onyx = new THREE.MeshStandardMaterial({ color: 0x14100e, metalness: 0.35, roughness: 0.24, envMap: env, envMapIntensity: 1.5 });
     const add = (g: THREE.BufferGeometry, m: THREE.Material) => {
       const o = new THREE.Mesh(g, m);
@@ -136,39 +169,12 @@ export class StatueStage {
       [4.3, 1.6, 1.1, 0.26, 300],
       [0.4, 2.3, 1.4, 0.2, 420],
     ];
-    const LOOSE = 420;
-    const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.062, 0.062, 0.013, 14), coin, heaps.reduce((n, h) => n + h[4], LOOSE));
-    const under = new THREE.MeshStandardMaterial({ color: 0xa06c14, metalness: 1, roughness: 0.34, envMap: env, envMapIntensity: 0.8 });
-    const q = new THREE.Quaternion();
-    const e = new THREE.Euler();
-    const m4 = new THREE.Matrix4();
-    const one = new THREE.Vector3(1, 1, 1);
-    const at = new THREE.Vector3();
-    const hoard = new THREE.Group();
-    let k = 0;
-    const rnd = Math.random;
-    for (const [hx, hz, R, H, n] of heaps) {
-      const core = new THREE.Mesh(new THREE.ConeGeometry(R * 0.94, H * 0.94, 36, 1, true), under);
-      core.position.set(hx, H * 0.47, hz);
-      hoard.add(core);
-      for (let i = 0; i < n; i++) {
-        const r = R * Math.sqrt(rnd());
-        const a = rnd() * Math.PI * 2;
-        const edge = rnd() < 0.08;
-        e.set(edge ? Math.PI / 2 : (rnd() - 0.5) * 0.9, rnd() * Math.PI, (rnd() - 0.5) * 0.9);
-        coins.setMatrixAt(k++, m4.compose(at.set(hx + Math.cos(a) * r, H * Math.pow(1 - r / R, 1.1) + 0.012, hz + Math.sin(a) * r), q.setFromEuler(e), one));
-      }
-    }
-    for (let i = 0; i < LOOSE; i++) {
-      e.set((rnd() - 0.5) * 0.25, rnd() * Math.PI, (rnd() - 0.5) * 0.25);
-      coins.setMatrixAt(k++, m4.compose(at.set((rnd() - 0.5) * 12, 0.008, rnd() * 5.5 - 0.5), q.setFromEuler(e), one));
-    }
-    coins.frustumCulled = false;
-    hoard.add(coins);
+    const hoard = coinHeaps(heaps, coin, under, 420);
     this.hoard = hoard;
     scene.add(hoard, this.statue);
 
     /* fire */
+    const rnd = Math.random;
     const glow = glowTexture();
     const flame = (x: number, y: number, z: number, base: number, size: number) => {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));

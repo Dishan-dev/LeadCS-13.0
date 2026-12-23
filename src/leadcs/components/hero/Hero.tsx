@@ -4,15 +4,13 @@ import About from '../About';
 import { StatueStage } from '../stage/StatueStage';
 import { INTRO, SITE } from '../../data';
 import { prefersReducedMotion, scrollToTarget } from '../../lib/motion';
-import { useMagnetic } from '../../hooks/useMagnetic';
+import GoldButton from '../GoldButton';
 
 /**
  * The throne room: one pinned 3D stage behind both the title and the About text, so the page reads as a single room.
  */
 export default function Hero() {
   const root = useRef<HTMLDivElement>(null);
-  const cta = useRef<HTMLAnchorElement>(null);
-  useMagnetic(cta, 0.25);
 
   useEffect(() => {
     const el = root.current!;
@@ -77,25 +75,16 @@ export default function Hero() {
           </h1>
           <p className="hero-tagline">{SITE.tagline}</p>
           <div className="hero-actions pointer-events-auto">
-            {/* Register: gold leaf set in a polished gold rim; a bead of light runs round the rim, a glint crosses the leaf */}
-            <a
-              ref={cta}
+            <GoldButton
               href={SITE.registerUrl}
               onClick={(e) => {
                 if (!SITE.registerUrl.startsWith('#')) return;
                 e.preventDefault();
                 scrollToTarget(SITE.registerUrl);
               }}
-              className="hero-gold"
             >
-              <span aria-hidden="true" className="hero-gold__rim">
-                <span className="hero-gold__rim-light" />
-              </span>
-              <span aria-hidden="true" className="hero-gold__leaf">
-                <span className="hero-gold__glint" />
-              </span>
-              <span className="hero-gold__label">Register now</span>
-            </a>
+              Register now
+            </GoldButton>
             {/* Merch: obsidian set in the same gold rim, gold lettering */}
             <a
               href="#merch"

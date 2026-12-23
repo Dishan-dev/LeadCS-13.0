@@ -7,7 +7,7 @@ const STATEMENT =
 
 const FACTS = [
   { value: 'Two days', label: 'of leading and being led' },
-  { value: 'Feb 13 & 14', label: 'in Colombo' },
+  { value: 'Feb 13 & 14', label: 'keep them free' },
   { value: 'Sealed', label: 'the venue, for now' },
 ];
 

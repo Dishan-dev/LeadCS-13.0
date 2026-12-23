@@ -1,37 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getLenis } from '../lib/motion';
 
 /**
  * Lusion-inspired floating vertical pill scrollbar on the right edge.
- * Adapts smoothly between obsidian-on-sandstone (light sections) and gold-on-night (dark sections),
- * and supports click + drag scrubbing.
+ * Gold on night; supports click + drag scrubbing.
  */
 export default function ScrollProgress() {
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
-  const [onLight, setOnLight] = useState(false);
-  const lightRef = useRef(false);
   const dragging = useRef(false);
 
   useEffect(() => {
-    const teamEl = document.getElementById('team');
-    const contactEl = document.getElementById('contact');
-
     const sync = (progress: number) => {
       const track = trackRef.current;
       const thumb = thumbRef.current;
       if (track && thumb) {
         const travel = Math.max(0, track.clientHeight - thumb.clientHeight);
         thumb.style.transform = `translate3d(0, ${(progress * travel).toFixed(2)}px, 0)`;
-      }
-      const mid = window.innerHeight * 0.5;
-      const teamTop = teamEl ? teamEl.getBoundingClientRect().top : Infinity;
-      const contactTop = contactEl ? contactEl.getBoundingClientRect().top : Infinity;
-      const nextLight = teamTop <= mid && contactTop > mid;
-      if (nextLight !== lightRef.current) {
-        lightRef.current = nextLight;
-        setOnLight(nextLight);
       }
     };
 
@@ -92,7 +78,7 @@ export default function ScrollProgress() {
         ref={trackRef}
         className="relative h-full w-[6px] overflow-hidden rounded-full transition-colors duration-300 md:w-[7px]"
         style={{
-          backgroundColor: onLight ? 'rgba(30, 20, 13, 0.14)' : 'rgba(242, 230, 204, 0.16)',
+          backgroundColor: 'rgba(242, 230, 204, 0.16)',
         }}
       >
         <div
@@ -102,7 +88,7 @@ export default function ScrollProgress() {
             height: '22%',
             minHeight: '34px',
             transform: 'translate3d(0, 0, 0)',
-            backgroundColor: onLight ? '#120c08' : '#e8b243',
+            backgroundColor: '#e8b243',
           }}
         />
       </div>

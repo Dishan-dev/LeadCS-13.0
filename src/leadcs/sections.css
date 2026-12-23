@@ -53,7 +53,7 @@ button.nav-stone:hover {
 .about__title {
   font-family: var(--font-monument);
   font-weight: 800;
-  font-size: clamp(2.4rem, 5vw, 5.4rem);
+  font-size: clamp(2.3rem, min(4.8vw, 9.5svh), 5.2rem);
   line-height: 1.04;
   color: #fbeccd;
   filter: drop-shadow(0 10px 24px rgba(10, 4, 2, 0.7));
@@ -70,7 +70,7 @@ button.nav-stone:hover {
 .about__statement {
   margin-top: 30svh;
   max-width: 17.5em;
-  font-size: clamp(1.45rem, 2.5vw, 2.5rem);
+  font-size: clamp(1.35rem, min(2.2vw, 4.2svh), 2.3rem);
   font-weight: 600;
   line-height: 1.42;
   color: #fbeccd;
@@ -98,144 +98,56 @@ button.nav-stone:hover {
   color: #ead7b2;
 }
 
-/* ---------- Aftermovie behind the temple doors ---------- */
+/* ---------- Last year's film: a print with burnt edges ---------- */
 .film {
   position: relative;
-  height: 230svh;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 70px);
+  min-height: 100svh;
+  padding: 100px var(--pad) 40px;
   background: var(--color-night);
 }
-.film__stage {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  display: grid;
-  place-items: center;
-  perspective: 1700px;
-  overflow: hidden;
+.film .stone-btn {
+  margin-top: clamp(24px, 4.5vh, 44px);
 }
-.film__frame {
+.film__picture {
   position: relative;
-  width: min(84vw, calc(76svh * 16 / 9));
+  width: min(100%, 104svh);
   aspect-ratio: 16 / 9;
-  transform-style: preserve-3d;
-  box-shadow: 0 0 0 10px #1c120b, 0 0 0 11px rgba(226, 172, 78, 0.5), 0 0 140px 10px rgba(255, 140, 50, 0.16);
+  justify-self: center;
 }
-.film__screen {
+.film__picture canvas,
+.film__picture img {
   position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  background: #000;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  max-width: none;
+  transition: scale 0.9s var(--ease-expo);
 }
-.film__screen img {
-  width: 100%;
-  height: 100%;
+.film__picture:hover canvas {
+  scale: 1.02;
+}
+.film__picture img {
   object-fit: cover;
-  filter: brightness(0.82);
+  filter: sepia(0.6) brightness(0.8);
 }
-.film__ui {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.2rem;
-  color: #fff3d8;
-  background: radial-gradient(60% 60% at 50% 50%, rgba(10, 6, 5, 0.55), transparent);
+@media (max-width: 860px) {
+  .film {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding-block: 12svh;
+  }
 }
-.film__play {
-  display: grid;
-  place-items: center;
-  width: clamp(72px, 7vw, 108px);
-  aspect-ratio: 1;
-  padding-left: 5px;
-  border-radius: 50%;
-  color: #2a1808;
-  background: linear-gradient(180deg, rgba(255, 240, 190, 0.6), rgba(0, 0, 0, 0) 50%, rgba(110, 58, 2, 0.5)), var(--leaf) center / 220px;
-  box-shadow: inset 0 0 0 2px rgba(255, 235, 180, 0.6), 0 0 60px rgba(255, 170, 60, 0.45);
-  transition: scale 0.6s var(--ease-expo), box-shadow 0.6s ease;
-}
-.film__screen:hover .film__play {
-  scale: 1.1;
-  box-shadow: inset 0 0 0 2px #fff0c8, 0 0 90px rgba(255, 180, 70, 0.75);
-}
-.film__name {
-  font-family: var(--font-monument);
-  font-weight: 700;
-  font-size: clamp(1.2rem, 2.2vw, 2.1rem);
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.8);
-}
-.film__door {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50.1%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-evenly;
-  backface-visibility: visible;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.1) 60%), url('/assets/tomb/dark_wooden_planks_diff.webp') center / 420px;
-  background-color: #5a3015;
-  background-blend-mode: normal, multiply;
-  box-shadow: inset 0 0 0 6px rgba(20, 10, 4, 0.7), inset 0 0 60px rgba(0, 0, 0, 0.7);
-  pointer-events: none;
-}
-.film__door--l {
-  left: 0;
-  transform-origin: 0 50%;
-}
-.film__door--r {
-  right: 0;
-  transform-origin: 100% 50%;
-  background-image: linear-gradient(270deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.1) 60%), url('/assets/tomb/dark_wooden_planks_diff.webp');
-}
-.film__door i {
-  display: block;
-  height: 7%;
-  background: linear-gradient(180deg, rgba(255, 236, 180, 0.55), rgba(0, 0, 0, 0) 45%, rgba(60, 28, 2, 0.7)), var(--leaf) center / 300px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
-}
-.film__seam {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 60px;
-  margin-left: -30px;
-  z-index: 2;
-  background: radial-gradient(50% 60% at 50% 50%, rgba(255, 236, 190, 0.95), rgba(255, 160, 60, 0.45) 40%, transparent 75%);
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
+
 @media (max-aspect-ratio: 5/4) {
   .about {
     padding-top: 12svh;
   }
   .about__statement {
     margin-top: 40svh;
-  }
-  .film {
-    height: 190svh;
-  }
-  .film__frame {
-    width: 92vw;
-    aspect-ratio: 4 / 5;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .film {
-    height: auto;
-    padding: 10vh 0;
-  }
-  .film__stage {
-    position: static;
-    height: auto;
-  }
-  .film__door,
-  .film__seam {
-    display: none;
   }
 }
 
@@ -252,7 +164,41 @@ button.nav-stone:hover {
   height: 100svh;
   overflow: hidden;
   perspective: 900px;
-  background: radial-gradient(46% 42% at 50% 50%, #3a1a0a 0%, #1a0b05 45%, var(--color-night) 78%);
+  background: var(--color-night);
+}
+.walk__wall {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: url('/assets/tomb/sandstone_blocks_08_diff.webp') center / 480px;
+}
+.walk__wall--floor,
+.walk__wall--roof {
+  width: 130vw;
+  height: 4800px;
+  margin: -2400px 0 0 -65vw;
+  transform: translate3d(0, 46svh, -1900px) rotateX(90deg);
+}
+.walk__wall--floor {
+  background-image: url('/assets/tomb/red_sandstone_pavement_diff.webp');
+}
+.walk__wall--roof {
+  transform: translate3d(0, -52svh, -1900px) rotateX(90deg);
+}
+.walk__wall--left,
+.walk__wall--right {
+  width: 4800px;
+  height: 100svh;
+  margin: -53svh 0 0 -2400px;
+  transform: translate3d(-62vw, 0, -1900px) rotateY(90deg);
+}
+.walk__wall--right {
+  transform: translate3d(62vw, 0, -1900px) rotateY(90deg);
+}
+.walk__fog {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(75% 75% at 50% 48%, #0d0604 14%, rgba(24, 9, 3, 0.94) 34%, rgba(40, 14, 4, 0.72) 62%, rgba(16, 7, 3, 0.62) 100%), linear-gradient(180deg, var(--color-night), transparent 22%, transparent 76%, var(--color-night));
 }
 .walk__space {
   position: absolute;
@@ -289,7 +235,7 @@ button.nav-stone:hover {
   width: min(26vw, 420px);
   aspect-ratio: 4 / 5;
 }
-.walk__photo img {
+.walk__photo .portrait {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -297,7 +243,7 @@ button.nav-stone:hover {
   filter: sepia(0.32) saturate(1.05) contrast(1.05);
   transition: filter 0.6s ease;
 }
-.walk__photo:hover img {
+.walk__photo:hover .portrait {
   filter: none;
 }
 .walk__end {
@@ -334,6 +280,9 @@ button.nav-stone:hover {
   gap: 32px;
   padding: 80px var(--pad);
 }
+.walk--still .walk__wall {
+  display: none;
+}
 .walk--still .walk__title,
 .walk--still .walk__photo,
 .walk--still .walk__end {
@@ -364,6 +313,384 @@ button.nav-stone:hover {
   }
 }
 
+.section-title {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  /* sized by the screen's height too, so a wide, short window still shows a whole section */
+  font-size: clamp(2.4rem, min(5.4vw, 10.5svh), 6rem);
+  line-height: 1;
+  color: #fff0d2;
+  filter: drop-shadow(0 10px 26px rgba(6, 2, 1, 0.8));
+}
+
+/* ---------- Venue: the island in gold ---------- */
+.island {
+  position: relative;
+  height: 100svh;
+  min-height: 540px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12svh var(--pad);
+  background: var(--color-night);
+  overflow: hidden;
+}
+.island__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+.island__edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--color-night) 2%, transparent 24%, transparent 74%, var(--color-night) 98%), linear-gradient(270deg, rgba(10, 6, 5, 0.7), transparent 46%);
+}
+.island__copy {
+  position: relative;
+  width: min(44vw, 700px);
+}
+.island__copy > p {
+  margin-top: 1.6rem;
+  max-width: 27em;
+  font-size: clamp(1.15rem, 1.5vw, 1.45rem);
+  line-height: 1.55;
+  color: #ecd8b0;
+}
+.island__copy > .island__dates {
+  margin-top: 0.8rem;
+  font-weight: 700;
+  color: #f7cf7e;
+}
+
+/* ---------- Merch: four pieces, each in a lit niche ---------- */
+.shop {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* the wall of niches is as wide as the height of the screen allows */
+  --row: min(100%, max(860px, calc((100svh - 390px) * 3.3)));
+  padding: 100px var(--pad) 36px;
+  background: var(--color-night);
+}
+.shop__head {
+  width: var(--row);
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.4rem 3rem;
+}
+.shop__head .about__mask {
+  display: inline-block;
+}
+.shop__head p {
+  max-width: 24em;
+  padding-bottom: 0.4rem;
+  font-size: clamp(1.08rem, 1.3vw, 1.25rem);
+  line-height: 1.5;
+  color: #ead7b2;
+}
+.shop__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.7vw, 30px);
+  width: var(--row);
+  margin: clamp(18px, 3.4svh, 40px) auto 0;
+}
+.piece__niche {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5.2;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(24, 11, 5, 0.42), rgba(12, 6, 3, 0.72)), url('/assets/tomb/sandstone_blocks_08_diff.webp') center / 520px;
+  /* cut back into the wall: dark reveal above, lit sill below */
+  box-shadow: inset 0 26px 40px -14px #000, inset 18px 0 34px -14px rgba(0, 0, 0, 0.9), inset -18px 0 34px -14px rgba(0, 0, 0, 0.9), inset 0 -5px 0 -1px rgba(255, 206, 128, 0.35), 0 1px 0 rgba(255, 214, 140, 0.4);
+}
+.piece:nth-child(2) .piece__niche {
+  background-position: 30% 70%;
+}
+.piece:nth-child(3) .piece__niche {
+  background-position: 80% 20%;
+}
+.piece:nth-child(4) .piece__niche {
+  background-position: 10% 10%;
+}
+.piece__light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(58% 46% at 50% 44%, rgba(255, 190, 100, 0.5), rgba(255, 140, 50, 0.16) 56%, transparent 100%), radial-gradient(70% 40% at 50% 0%, rgba(255, 214, 140, 0.4), transparent 100%), radial-gradient(60% 12% at 50% 96%, rgba(255, 180, 90, 0.4), transparent 100%);
+  transition: scale 0.9s var(--ease-expo), filter 0.6s ease;
+}
+.piece__niche:hover .piece__light {
+  scale: 1.18;
+  filter: brightness(1.35);
+}
+.piece__garment {
+  position: absolute;
+  inset: 3% 1% 4%;
+  filter: drop-shadow(0 26px 22px rgba(0, 0, 0, 0.65));
+}
+.piece__garment > .portrait {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.45s ease, scale 0.9s var(--ease-expo);
+}
+.piece__garment .portrait__photo {
+  object-fit: contain;
+}
+.piece__back {
+  opacity: 0;
+  scale: 0.94;
+}
+[data-back] .piece__back {
+  opacity: 1;
+  scale: 1.04;
+}
+[data-back] .piece__front {
+  opacity: 0;
+  scale: 1.04;
+}
+.piece h3 {
+  margin-top: 0.8rem;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(1.15rem, 1.4vw, 1.45rem);
+  line-height: 1.15;
+  color: #fff0d2;
+}
+.piece > p {
+  margin-top: 0.25rem;
+  font-size: 1.05rem;
+  color: #dcc39a;
+}
+@media (max-width: 860px) {
+  .shop__row {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 34px;
+  }
+  .island {
+    align-items: flex-end;
+  }
+  .island__edge {
+    background: linear-gradient(180deg, var(--color-night), transparent 16%, transparent 52%, var(--color-night) 78%);
+  }
+  .island__copy {
+    width: 100%;
+  }
+}
+
+/* ---------- FAQ: questions cut in stone ---------- */
+.asked {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: clamp(24px, 5vw, 90px);
+  align-items: center;
+  min-height: 100svh;
+  padding: 100px var(--pad) 40px;
+  background: var(--color-night);
+}
+.asked__title {
+}
+.asked__wall {
+  --x: 50%;
+  --y: -200px;
+  position: relative;
+  background: linear-gradient(180deg, rgba(16, 8, 4, 0.62), rgba(12, 6, 3, 0.82)), url('/assets/tomb/old_sandstone_02_diff.webp') center / 620px;
+  box-shadow: inset 0 1px 0 rgba(255, 222, 160, 0.4), inset 0 -20px 40px rgba(0, 0, 0, 0.5), 0 40px 80px -30px #000;
+}
+.asked__wall::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(340px circle at var(--x) var(--y), rgba(255, 168, 72, 0.3), rgba(255, 130, 40, 0.08) 55%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.asked__wall:hover::before {
+  opacity: 1;
+}
+.asked__row {
+  position: relative;
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 216, 150, 0.14);
+}
+.asked__row button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(13px, 2.2svh, 24px) clamp(18px, 2.4vw, 38px);
+  text-align: left;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(1.12rem, min(1.55vw, 3svh), 1.6rem);
+  line-height: 1.2;
+  color: #e8c98f;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 220, 160, 0.16);
+  transition: color 0.4s ease, text-shadow 0.4s ease, padding 0.6s var(--ease-expo);
+}
+.asked__row button:hover,
+.asked__row button:focus-visible,
+.asked__row[data-open] button {
+  color: #ffe4a6;
+  text-shadow: 0 0 22px rgba(255, 170, 60, 0.75), 0 0 48px rgba(255, 120, 26, 0.4);
+}
+.asked__row button:hover {
+  padding-left: clamp(26px, 3.2vw, 54px);
+}
+.asked__mark {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.asked__mark::before,
+.asked__mark::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 9px;
+  height: 2px;
+  background: currentColor;
+  transition: rotate 0.6s var(--ease-expo);
+}
+.asked__mark::after {
+  rotate: 90deg;
+}
+.asked__row[data-open] .asked__mark::after {
+  rotate: 0deg;
+}
+.asked__answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.65s var(--ease-expo), opacity 0.45s ease;
+}
+.asked__row[data-open] .asked__answer {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.asked__answer p {
+  overflow: hidden;
+  max-width: 62ch;
+  padding: 0 clamp(18px, 2.6vw, 42px);
+  font-size: clamp(1.08rem, 1.25vw, 1.22rem);
+  line-height: 1.6;
+  color: #f0dfbf;
+}
+.asked__answer p::after {
+  content: '';
+  display: block;
+  height: clamp(14px, 2.4svh, 26px);
+}
+@media (max-width: 860px) {
+  .asked {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Ending: the coins become the queen ---------- */
+.ending {
+  position: relative;
+  background: var(--color-night);
+}
+.crown {
+  position: relative;
+  height: 280svh;
+}
+.crown__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.crown__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.crown__shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--color-night), transparent 16%, transparent 86%, var(--color-night) 100%);
+}
+.crown__ui {
+  position: absolute;
+  inset: 0 50% 0 0;
+  padding: 90px 0 30px var(--pad);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(20px, 4.5svh, 42px);
+  visibility: hidden;
+}
+@media (max-aspect-ratio: 1/1) {
+  .crown__shade {
+    background: linear-gradient(180deg, var(--color-night), transparent 16%), linear-gradient(0deg, var(--color-night) 22%, transparent 52%);
+  }
+  .crown__ui {
+    inset: 0;
+    padding: 0 var(--pad) 7svh;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: center;
+  }
+}
+.crown__anchor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100svh;
+  pointer-events: none;
+}
+.ending__base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.4rem 2.6rem;
+  padding: 2.2rem var(--pad) 2.6rem;
+  color: #dcc39a;
+}
+.ending__base ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.7rem;
+}
+.ending__base a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 600;
+  transition: color 0.3s ease;
+}
+.ending__base a:hover,
+.ending__base a:focus-visible {
+  color: #ffd883;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crown {
+    height: 100svh;
+  }
+}
+
 /* A button cut from the temple's own stone; its letters heat up under the pointer. */
 .stone-btn {
   position: relative;
@@ -389,6 +716,57 @@ button.nav-stone:hover {
   text-shadow: 0 0 16px rgba(255, 176, 66, 0.95), 0 0 34px rgba(255, 130, 30, 0.7);
   box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.7), inset 0 0 0 1px rgba(255, 206, 110, 0.9), inset 0 -10px 24px rgba(120, 50, 6, 0.5), 0 14px 44px -6px rgba(255, 140, 40, 0.4);
   translate: 0 -2px;
+}
+
+/* ---------- Photos that have not arrived yet ---------- */
+.portrait {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.portrait__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transition: opacity 0.9s ease;
+}
+.portrait[data-state='wait'] .portrait__photo {
+  opacity: 0;
+}
+.portrait__stand {
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  transition: opacity 0.9s ease, visibility 0s 0.9s;
+}
+.portrait[data-state='here'] .portrait__stand {
+  opacity: 0;
+  visibility: hidden;
+}
+/* a person: her golden bust stands in, breathing with the firelight */
+.portrait--figure .portrait__stand {
+  background: center bottom / auto 88% no-repeat;
+}
+.portrait--figure[data-state='wait'] .portrait__stand {
+  animation: stand-breathe 2.6s ease-in-out infinite;
+}
+@keyframes stand-breathe {
+  0%, 100% { filter: brightness(0.5); }
+  50% { filter: brightness(1.05); }
+}
+/* a picture: bare warm stone with a light passing over it */
+.portrait--picture .portrait__stand {
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 196, 110, 0.4) 50%, transparent 62%) 150% 0 / 260% 100% no-repeat, linear-gradient(rgba(30, 14, 6, 0.55), rgba(18, 8, 4, 0.75)), url('/assets/tomb/old_sandstone_02_diff.webp') center / 420px;
+  background-color: #2a160b;
+}
+.portrait--picture[data-state='wait'] .portrait__stand {
+  animation: stand-light 2.4s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+@keyframes stand-light {
+  to { background-position: -60% 0, center, center; }
 }
 
 /* ---------- OC page: five teams, five stones ---------- */
@@ -433,18 +811,35 @@ button.nav-stone:hover {
   scale: calc(1 - var(--r) * 0.07);
   filter: brightness(calc(1 - var(--r) * 0.17));
 }
-.crowd__row img {
+.crowd__one {
   width: var(--w);
   height: var(--w);
-  max-width: none;
   flex: none;
   margin: 0 calc(var(--w) * -0.2);
   mask-image: linear-gradient(180deg, #000 70%, transparent 98%);
   transition: translate 0.6s var(--ease-expo), filter 0.4s ease;
 }
-.crowd__row img:hover {
+.crowd__one:hover {
   translate: 0 -5%;
   filter: brightness(1.28) drop-shadow(0 0 22px rgba(255, 180, 80, 0.75));
+}
+/* the two halves of a row step aside for the president */
+.crowd__one--after {
+  margin-left: calc(var(--w) * 0.44);
+}
+.crowd__row:nth-child(2) .crowd__one--after {
+  margin-left: calc(var(--w) * 0.2);
+}
+.crowd__row:nth-child(1) .crowd__one--after {
+  margin-left: calc(var(--w) * -0.2);
+}
+.crowd__row--president {
+  --r: 0;
+  --big: 1.52;
+}
+.crowd__row--president .crowd__one {
+  width: calc(var(--w) * var(--big));
+  height: calc(var(--w) * var(--big));
 }
 .crowd__name {
   position: absolute;
@@ -535,16 +930,23 @@ button.nav-stone:hover {
   gap: clamp(20px, 7vw, 130px);
   margin-top: clamp(20px, 5vh, 60px);
 }
-.hall__leads .figure:nth-child(2) {
-  margin-top: clamp(40px, 13vh, 150px);
-}
 
 .figure {
   position: relative;
   width: clamp(250px, 32vw, 500px);
 }
+.figure::before {
+  content: '';
+  position: absolute;
+  left: -22%;
+  right: -22%;
+  top: -14%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(255, 160, 50, 0.42) 40%, rgba(255, 130, 40, 0.12) 56%, transparent 70%);
+  pointer-events: none;
+}
 .figure--big {
-  width: clamp(280px, 35vw, 540px);
+  width: clamp(300px, 40vw, 620px);
 }
 .hall--president {
   display: flex;
@@ -555,14 +957,16 @@ button.nav-stone:hover {
 .figure__art {
   position: relative;
   aspect-ratio: 1;
+  /* disc and body sink together into the dark behind the name: no cut edge anywhere */
+  mask-image: linear-gradient(180deg, #000 64%, rgba(0, 0, 0, 0.55) 80%, transparent 95%);
 }
 .figure__disc {
   position: absolute;
-  inset: 12% 7% 2%;
+  inset: 9% 6% 3%;
   border-radius: 50%;
   translate: calc((0.5 - var(--mx)) * 34px) calc((0.5 - var(--my)) * 22px);
   background: radial-gradient(circle at calc(20% + var(--mx) * 60%) calc(10% + var(--my) * 55%), rgba(255, 250, 220, 0.75), rgba(255, 214, 120, 0.1) 38%, rgba(90, 40, 0, 0.6) 100%), var(--leaf) center / 340px;
-  box-shadow: inset 0 0 0 3px rgba(255, 233, 170, 0.8), inset 0 0 0 11px rgba(110, 58, 4, 0.55), inset 0 0 0 13px rgba(255, 220, 140, 0.6), 0 0 90px rgba(255, 160, 50, 0.4);
+  box-shadow: inset 0 0 0 3px rgba(255, 233, 170, 0.8), inset 0 0 0 11px rgba(110, 58, 4, 0.55), inset 0 0 0 13px rgba(255, 220, 140, 0.6);
   overflow: hidden;
 }
 .figure__disc i {
@@ -577,28 +981,27 @@ button.nav-stone:hover {
 }
 .figure__clip {
   position: absolute;
-  inset: -4% -2% 2%;
+  inset: -4% -6% 0;
   overflow: hidden;
-  /* below the disc's middle the body stays inside it; above, head and shoulders are free */
-  border-radius: 0 0 50% 50% / 0 0 50% 50%;
 }
-.figure__clip img {
+.figure__person {
   position: absolute;
   bottom: 0;
-  width: 100%;
-  height: auto;
+  left: 5%;
+  width: 90%;
+  aspect-ratio: 1;
   translate: calc((var(--mx) - 0.5) * 22px) calc((var(--my) - 0.5) * 10px);
   scale: 1.04;
   transform-origin: 50% 100%;
   filter: drop-shadow(0 6px 22px rgba(20, 6, 0, 0.55));
   transition: scale 0.9s var(--ease-expo);
 }
-.figure:hover .figure__clip img {
+.figure:hover .figure__person {
   scale: 1.1;
 }
 .figure figcaption {
   position: relative;
-  margin-top: -9%;
+  margin-top: -17%;
   text-align: center;
 }
 .figure__name {
@@ -651,7 +1054,7 @@ button.nav-stone:hover {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% - 4.1rem);
+  top: calc(100% - 5.6rem);
   height: 9px;
   background: linear-gradient(180deg, rgba(255, 244, 200, 0.7), rgba(0, 0, 0, 0) 45%, rgba(80, 40, 2, 0.7)), var(--leaf) center / 300px;
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6), 0 -2px 30px rgba(255, 170, 60, 0.35);
@@ -666,23 +1069,31 @@ button.nav-stone:hover {
   margin: 0 -8%;
   padding-top: 8%;
 }
-.lineup__clip img {
+.lineup__person {
   display: block;
   width: 100%;
   height: auto;
   transform-origin: 50% 100%;
   transition: scale 0.8s var(--ease-expo), filter 0.4s ease;
 }
-.lineup:hover img {
+.lineup:hover .lineup__person {
   filter: brightness(0.6);
 }
-.lineup li:hover img {
+.lineup li:hover .lineup__person {
   scale: 1.07;
   filter: brightness(1.12) drop-shadow(0 0 24px rgba(255, 176, 76, 0.55));
 }
+.lineup__label {
+  height: 5.6rem;
+  padding-top: 1.2rem;
+}
+.lineup__label p {
+  margin-top: 0.2rem;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #f0c566;
+}
 .lineup h4 {
-  height: 4.1rem;
-  padding-top: 1.25rem;
   font-family: var(--font-monument);
   font-weight: 700;
   font-size: clamp(1.02rem, 1.7vw, 1.5rem);
@@ -726,14 +1137,14 @@ button.nav-stone:hover {
   border-radius: 50% 50% 0 0 / 40% 40% 0 0;
   box-shadow: 0 0 0 3px #1c0f07, 0 0 0 6px #c08a34, 0 0 60px -6px rgba(255, 150, 50, 0.28);
 }
-.faci__panel img {
+.faci__panel .portrait {
   width: 100%;
   height: 100%;
   object-fit: cover;
   filter: brightness(0.62) saturate(0.85);
   transition: scale 1.1s var(--ease-expo), filter 0.6s ease;
 }
-.faci:hover img {
+.faci:hover .portrait {
   scale: 1.07;
   filter: brightness(1.05);
 }
@@ -751,13 +1162,19 @@ button.nav-stone:hover {
   .crowd__row {
     bottom: calc(25svh + var(--r) * var(--w) * 0.5);
   }
+  .crowd__row:nth-child(n) .crowd__one--after {
+    margin-left: calc(var(--w) * -0.2);
+  }
+  .crowd__row:nth-child(5) .crowd__one--after {
+    margin-left: calc(var(--w) * 0.62);
+  }
+  .crowd__row--president {
+    --big: 1.5;
+  }
   .hall__leads {
     flex-direction: column;
     align-items: center;
     gap: 60px;
-  }
-  .hall__leads .figure:nth-child(2) {
-    margin-top: 0;
   }
   .figure,
   .figure--big {
@@ -778,7 +1195,7 @@ button.nav-stone:hover {
     border-bottom: 7px solid #c9953c;
     margin: 0;
   }
-  .lineup h4 {
+  .lineup__label {
     height: auto;
     padding-top: 0.7rem;
   }
@@ -787,6 +1204,10 @@ button.nav-stone:hover {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .portrait .portrait__stand {
+    animation: none;
+    filter: brightness(0.8);
+  }
   .figure__disc i {
     display: none;
   }

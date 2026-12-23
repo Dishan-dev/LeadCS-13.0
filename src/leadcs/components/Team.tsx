@@ -1,20 +1,18 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { FACIS, OCP, OC_TEAMS, type Person } from '../data';
+import Portrait from './Portrait';
 import { isFinePointer, prefersReducedMotion } from '../lib/motion';
 
 const EVERYONE: Person[] = OC_TEAMS.flatMap((t) => [...t.vps, ...t.members]);
 
-/** The whole committee as one group portrait, tallest row at the back, the president in the middle of the front row. */
+/** The whole committee as one group portrait: rows of an even number, so the president stands exactly in the middle. */
 function rows(perRow: number[]) {
   const people = [...EVERYONE];
-  const out = perRow.map((n) => people.splice(0, n));
-  const front = out[out.length - 1];
-  front.splice(Math.floor(front.length / 2), 0, OCP);
-  return out;
+  return perRow.map((n) => people.splice(0, n));
 }
-const WIDE = rows([9, 8, 7]);
-const NARROW = rows([5, 5, 5, 5, 4]);
+const WIDE = rows([10, 8, 6]);
+const NARROW = rows([6, 6, 6, 4, 2]);
 
 function Crowd() {
   const [wide, setWide] = useState(() => window.innerWidth >= 760);
@@ -29,11 +27,18 @@ function Crowd() {
     <div className="crowd" onPointerLeave={() => setName('')}>
       {layout.map((row, r) => (
         <div key={r} className="crowd__row" style={{ '--r': layout.length - 1 - r } as CSSProperties}>
-          {row.map((p) => (
-            <img key={p.name} data-crowd src={p.photo} alt="" width={720} height={720} onPointerEnter={() => setName(p.name)} />
+          {row.map((p, i) => (
+            <span key={p.name} data-crowd className={`crowd__one ${i === row.length / 2 ? 'crowd__one--after' : ''}`} onPointerEnter={() => setName(p.name)}>
+              <Portrait src={p.photo} alt="" width={720} height={720} />
+            </span>
           ))}
         </div>
       ))}
+      <div className="crowd__row crowd__row--president">
+        <span data-crowd className="crowd__one" onPointerEnter={() => setName(OCP.name)}>
+          <Portrait src={OCP.photo} alt="" width={720} height={720} />
+        </span>
+      </div>
       <p className="crowd__name" aria-hidden="true" data-on={name ? '' : undefined}>
         {name}
       </p>
@@ -50,7 +55,9 @@ function Figure({ person, role, big }: { person: Person; role: string; big?: boo
           <i />
         </span>
         <span className="figure__clip">
-          <img data-person src={person.photo} alt={person.name} width={720} height={720} />
+          <span data-person className="figure__person">
+            <Portrait src={person.photo} alt={person.name} width={720} height={720} />
+          </span>
         </span>
       </div>
       <figcaption>
@@ -114,8 +121,8 @@ export default function Team() {
 
       all('[data-line-up]').forEach((row) => {
         const st = { trigger: row, start: 'top 80%', toggleActions: 'play none none reverse' };
-        gsap.from(row.querySelectorAll('img'), { yPercent: 103, duration: 1.3, ease: 'expo.out', stagger: 0.09, scrollTrigger: st });
-        gsap.from(row.querySelectorAll('h4'), { yPercent: 60, opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.09, delay: 0.25, scrollTrigger: st });
+        gsap.from(row.querySelectorAll('[data-stand]'), { yPercent: 103, duration: 1.3, ease: 'expo.out', stagger: 0.09, scrollTrigger: st });
+        gsap.from(row.querySelectorAll('[data-label]'), { yPercent: 60, opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.09, delay: 0.25, scrollTrigger: st });
       });
 
       gsap.from('[data-faci]', { yPercent: 22, rotateY: -38, opacity: 0, duration: 1.4, ease: 'expo.out', stagger: 0.09, scrollTrigger: { trigger: '[data-facis]', start: 'top 70%', toggleActions: 'play none none reverse' } });
@@ -191,9 +198,14 @@ export default function Team() {
               {team.members.map((p) => (
                 <li key={p.name}>
                   <div className="lineup__clip">
-                    <img src={p.photo} alt="" width={720} height={720} />
+                    <span data-stand className="lineup__person">
+                      <Portrait src={p.photo} alt="" width={720} height={720} />
+                    </span>
                   </div>
-                  <h4>{p.name}</h4>
+                  <div data-label className="lineup__label">
+                    <h4>{p.name}</h4>
+                    <p>Member</p>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -210,7 +222,7 @@ export default function Team() {
           {FACIS.map((f, i) => (
             <li key={i} data-faci className="faci">
               <div className="faci__panel">
-                <img src={f.photo} alt="" width={480} height={600} loading="lazy" decoding="async" />
+                <Portrait stand="picture" src={f.photo} alt="" width={480} height={600} loading="lazy" decoding="async" />
               </div>
               <h3>{f.name}</h3>
             </li>

@@ -4,60 +4,65 @@ import { Play } from 'lucide-react';
 import { SITE } from '../data';
 import { prefersReducedMotion } from '../lib/motion';
 import AftermovieModal from './AftermovieModal';
+import { BurnReveal } from './stage/BurnReveal';
 
-/** Last year's film, behind the temple doors: they swing open as you scroll and the light comes through. */
+/** Last year's film burns in out of the dark as you scroll; the torch in your hand gives its colours back. */
 export default function Aftermovie() {
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
-  const yt = SITE.aftermovieYoutubeId;
+  const [plain, setPlain] = useState(false);
 
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    const el = ref.current!;
+    const picture = el.querySelector<HTMLElement>('[data-film-picture]')!;
+    const reduce = prefersReducedMotion();
+    let fire: BurnReveal | null = null;
+    try {
+      fire = new BurnReveal(el.querySelector('canvas')!, SITE.aftermovieCover);
+    } catch {
+      setPlain(true); // no WebGL: the cover stands there as a picture
+    }
+    const tick = () => {
+      if (!fire) return;
+      const r = picture.getBoundingClientRect();
+      const vh = window.innerHeight;
+      fire.burn = reduce ? 1 : Math.min(1, Math.max(0, (vh * 0.8 - r.top) / (vh * 0.62)));
+    };
+    gsap.ticker.add(tick);
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: ref.current, start: 'top 55%', end: 'bottom bottom', scrub: 0.6 } });
-      tl.fromTo('[data-door-frame]', { scale: 0.86, y: 60 }, { scale: 1, y: 0, duration: 0.35, ease: 'power2.out' }, 0)
-        .fromTo('[data-seam]', { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.3 }, 0.08)
-        .fromTo('[data-door="l"]', { rotateY: 0 }, { rotateY: -104, duration: 0.55, ease: 'power2.inOut' }, 0.3)
-        .fromTo('[data-door="r"]', { rotateY: 0 }, { rotateY: 104, duration: 0.55, ease: 'power2.inOut' }, 0.3)
-        .to('[data-seam]', { scaleX: 9, opacity: 0, duration: 0.4 }, 0.36)
-        .fromTo('[data-film]', { scale: 1.28, filter: 'brightness(2.6) saturate(0.5)' }, { scale: 1, filter: 'brightness(0.82) saturate(1)', duration: 0.6 }, 0.32)
-        .fromTo('[data-film-ui]', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 0.74);
-    }, ref);
-    return () => ctx.revert();
+      if (reduce) return;
+      const st = { trigger: el, start: 'top 45%', toggleActions: 'play none none reverse' };
+      gsap.from('[data-film-line]', { yPercent: 115, rotate: 3, duration: 1.3, ease: 'expo.out', stagger: 0.12, scrollTrigger: st });
+      gsap.from('[data-film-text]', { opacity: 0, y: 26, duration: 1.1, ease: 'power3.out', delay: 0.4, scrollTrigger: st });
+    }, el);
+    return () => {
+      gsap.ticker.remove(tick);
+      ctx.revert();
+      fire?.dispose();
+    };
   }, []);
 
   return (
     <section ref={ref} className="film" aria-label="LeadCS 12.0 aftermovie">
-      <div className="film__stage">
-        <div data-door-frame className="film__frame">
-          <button type="button" className="film__screen" onClick={() => setOpen(true)} data-cursor="play" aria-label="Play the LeadCS 12.0 aftermovie">
-            <img
-              data-film
-              src={yt ? `https://i.ytimg.com/vi/${yt}/maxresdefault.jpg` : SITE.aftermoviePoster}
-              alt=""
-              loading="lazy"
-              onError={(e) => {
-                const low = `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`;
-                if (e.currentTarget.src !== low) e.currentTarget.src = low;
-              }}
-            />
-            <span data-film-ui className="film__ui">
-              <span className="film__play" aria-hidden="true">
-                <Play size={26} fill="currentColor" />
-              </span>
-              <span className="film__name">Watch LeadCS 12.0</span>
+      <div className="film__copy">
+        <h2 className="section-title">
+          <span className="about__mask">
+            <span data-film-line>Last year,</span>
+          </span>
+          <span className="about__mask">
+            <span data-film-line className="metal-gold">
+              this was us
             </span>
-          </button>
-          <span data-seam aria-hidden="true" className="film__seam" />
-          {(['l', 'r'] as const).map((side) => (
-            <span key={side} data-door={side} aria-hidden="true" className={`film__door film__door--${side}`}>
-              <i />
-              <i />
-              <i />
-            </span>
-          ))}
-        </div>
+          </span>
+        </h2>
+        <button data-film-text type="button" className="stone-btn" onClick={() => setOpen(true)}>
+          <Play size={18} fill="currentColor" aria-hidden="true" />
+          Watch the film
+        </button>
       </div>
+      <button data-film-picture type="button" className="film__picture" onClick={() => setOpen(true)} aria-label="Play the LeadCS 12.0 aftermovie">
+        {plain ? <img src={SITE.aftermovieCover} alt="" /> : <canvas aria-hidden="true" />}
+      </button>
       <AftermovieModal open={open} onClose={() => setOpen(false)} />
     </section>
   );

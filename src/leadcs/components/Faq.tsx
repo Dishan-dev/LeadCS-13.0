@@ -1,54 +1,60 @@
-import { useState } from 'react';
-import { Plus, Minus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import { FAQS } from '../data';
+import { isFinePointer, prefersReducedMotion } from '../lib/motion';
 
+/** Questions cut into one wall of stone. The torch heats the letters it passes; the one you choose opens. */
 export default function Faq() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const ref = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState<number | null>(0);
+
+  useEffect(() => {
+    const el = ref.current!;
+    if (prefersReducedMotion()) return;
+    const wall = el.querySelector<HTMLElement>('[data-faq-wall]')!;
+    const onMove = (e: PointerEvent) => {
+      const r = wall.getBoundingClientRect();
+      wall.style.setProperty('--x', `${e.clientX - r.left}px`);
+      wall.style.setProperty('--y', `${e.clientY - r.top}px`);
+    };
+    if (isFinePointer()) wall.addEventListener('pointermove', onMove, { passive: true });
+    const ctx = gsap.context(() => {
+      const st = { trigger: el, start: 'top 62%', toggleActions: 'play none none reverse' };
+      gsap.from('[data-faq-line]', { yPercent: 115, rotate: 3, duration: 1.3, ease: 'expo.out', stagger: 0.12, scrollTrigger: st });
+      gsap.from('[data-faq-row]', { clipPath: 'inset(0% 100% 0% 0%)', x: -30, duration: 1.1, ease: 'expo.out', stagger: 0.08, delay: 0.15, scrollTrigger: st });
+    }, el);
+    return () => {
+      wall.removeEventListener('pointermove', onMove);
+      ctx.revert();
+    };
+  }, []);
 
   return (
-    <section id="faq" className="relative -mt-px border-t border-ink/10 bg-papyrus py-24 text-ink md:py-32">
-      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-4">
-            <p className="font-nav text-[12px] font-semibold uppercase tracking-[0.26em] text-terracotta">
-              Questions
-            </p>
-            <h2 className="mt-4 font-monument text-[clamp(2rem,3.6vw,3rem)] font-bold leading-[1.08] text-ink">
-              Frequently Asked
-            </h2>
-            <p className="mt-4 text-[16px] leading-relaxed text-ink-muted">
-              Everything you need to know before arriving for Day 01 check-in.
-            </p>
+    <section id="faq" ref={ref} className="asked" aria-labelledby="faq-title">
+      <h2 id="faq-title" className="section-title asked__title">
+        <span className="about__mask">
+          <span data-faq-line>Before</span>
+        </span>
+        <span className="about__mask">
+          <span data-faq-line className="metal-gold">
+            you enter
+          </span>
+        </span>
+      </h2>
+      <div data-faq-wall className="asked__wall">
+        {FAQS.map((f, i) => (
+          <div key={f.q} data-faq-row className="asked__row" data-open={open === i ? '' : undefined}>
+            <h3>
+              <button type="button" aria-expanded={open === i} aria-controls={`faq-${i}`} onClick={() => setOpen(open === i ? null : i)}>
+                {f.q}
+                <span aria-hidden="true" className="asked__mark" />
+              </button>
+            </h3>
+            <div id={`faq-${i}`} className="asked__answer" inert={open !== i}>
+              <p>{f.a}</p>
+            </div>
           </div>
-
-          <div className="divide-y divide-ink/12 border-y border-ink/12 lg:col-span-8">
-            {FAQS.map((item, i) => {
-              const isOpen = openIndex === i;
-              return (
-                <div key={item.q}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenIndex(isOpen ? null : i)}
-                    className="flex w-full items-center justify-between gap-6 py-6 text-left transition-colors hover:text-terracotta"
-                  >
-                    <span className="font-monument text-lg font-semibold leading-snug md:text-xl">
-                      {item.q}
-                    </span>
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/15 text-ink">
-                      {isOpen ? <Minus size={16} /> : <Plus size={16} />}
-                    </span>
-                  </button>
-                  {isOpen && (
-                    <p className="pb-6 pr-12 text-[15px] leading-relaxed text-ink-muted md:text-[16px]">
-                      {item.a}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        ))}
       </div>
     </section>
   );

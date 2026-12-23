@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { MOMENTS, PHOTOS, type Photo } from '../data';
 import { getLenis, isFinePointer, prefersReducedMotion } from '../lib/motion';
+import Portrait from './Portrait';
 import InfiniteLayersShowcase from './InfiniteLayersShowcase';
 
 type Stop = { kind: 'title'; label: string; z: number } | { kind: 'photo'; photo: Photo; side: -1 | 1; lift: number; z: number };
@@ -54,6 +55,8 @@ export default function PhotoSlideshow() {
     const el = ref.current!;
     const items = Array.from(el.querySelectorAll<HTMLElement>('[data-stop]'));
     const hall = el.querySelector<HTMLElement>('[data-hall-space]')!;
+    const room = el.querySelector<HTMLElement>('[data-hall-room]')!;
+    const fog = el.querySelector<HTMLElement>('[data-hall-fog]')!;
     const end = el.querySelector<HTMLElement>('[data-hall-end]')!;
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     let cam = -1;
@@ -69,6 +72,11 @@ export default function PhotoSlideshow() {
       mouse.y += (mouse.ty - mouse.y) * 0.06;
       hall.style.transform = `rotateY(${(mouse.x * 4).toFixed(2)}deg) rotateX(${(-mouse.y * 2.5).toFixed(2)}deg)`;
       const next = p * END;
+      // the stone repeats every 480px, so the walls only ever need to slide by one block
+      // the hall comes out of the dark and goes back into it, so it has no first or last edge
+      const inRoom = Math.min(1, Math.max(0, p / 0.05), Math.max(0, (0.985 - p) / 0.07));
+      room.style.opacity = fog.style.opacity = inRoom.toFixed(3);
+      room.style.transform = `${hall.style.transform} translateZ(${(next % 480).toFixed(1)}px)`;
       if (Math.abs(next - cam) < 0.2) return;
       cam = next;
       items.forEach((it, i) => {
@@ -121,6 +129,12 @@ export default function PhotoSlideshow() {
     <>
       <section ref={ref} id="showcase" aria-label="Photos from LeadCS 12.0" className={`walk ${still ? 'walk--still' : ''}`}>
         <div className="walk__stage">
+          <div data-hall-room aria-hidden="true" className="walk__space">
+            {['floor', 'roof', 'left', 'right'].map((side) => (
+              <span key={side} className={`walk__wall walk__wall--${side}`} />
+            ))}
+          </div>
+          <div data-hall-fog aria-hidden="true" className="walk__fog" />
           <div data-hall-space className="walk__space">
             {STOPS.map((s, i) =>
               s.kind === 'title' ? (
@@ -132,19 +146,18 @@ export default function PhotoSlideshow() {
                   key={i}
                   type="button"
                   data-stop
-                  data-cursor="view"
                   className={`walk__photo walk__photo--${s.photo.shape}`}
                   onClick={() => setPhoto(s.photo)}
                   onFocus={(e) => e.currentTarget.matches(':focus-visible') && walkTo(s.z)}
                   aria-label={`View photo: ${s.photo.caption}`}
                 >
-                  <img src={s.photo.src} alt="" loading="lazy" decoding="async" />
+                  <Portrait stand="picture" src={s.photo.src} alt="" decoding="async" />
                 </button>
               ),
             )}
           </div>
           <div data-hall-end className="walk__end">
-            <p>Next year, you are in these.</p>
+            <p>This year, you are in the picture.</p>
             <button type="button" className="stone-btn" onClick={() => setAll(true)}>
               See every photo
             </button>

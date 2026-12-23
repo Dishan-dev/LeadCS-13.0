@@ -29,6 +29,8 @@ export const SITE = {
 
   /** YouTube ID for last year's LeadCS 12.0 Aftermovie (https://youtu.be/57OhlDfq90Q). */
   aftermovieYoutubeId: '57OhlDfq90Q',
+  /** Its cover, saved from YouTube. Replace together with the ID. */
+  aftermovieCover: '/assets/aftermovie-12.webp',
 
   /** Optional muted MP4 loop for the Aftermovie preview card (leave empty to use the YouTube cover without flashing). */
   aftermoviePreviewSrc: '',
@@ -175,23 +177,19 @@ export const OC_TEAMS: { name: string; /** The jewel its hall is cut from (publi
  */
 export const FACIS: Person[] = Array.from({ length: 8 }, (_, i) => ({ name: 'To be announced', photo: `/assets/faci/portrait-${i + 1}.webp` }));
 
-export type MerchKind = 'tee' | 'hoodie' | 'tote' | 'cap';
 export type MerchItem = {
   name: string;
-  kind: MerchKind;
-  price: string;
-  color: string;
-  altColor: string;
   note: string;
-  /** Optional real product shots: [front, back]. */
-  images?: [string, string];
+  /** [front, back], cut out on a transparent background, 880 x 1040. */
+  images: [string, string];
 };
 
+/** PLACEHOLDER designs, printed on stock garments. Swap the pictures in public/assets/merch for the real ones. */
 export const MERCH: MerchItem[] = [
-  { name: 'Prophecy Tee', kind: 'tee', price: 'LKR -', color: '#1e140d', altColor: '#1e140d', note: 'Hover to see the back print' },
-  { name: 'Dune Hoodie', kind: 'hoodie', price: 'LKR -', color: '#1c4e63', altColor: '#1c4e63', note: 'Heavyweight, Nile lapis' },
-  { name: 'Cartouche Tote', kind: 'tote', price: 'LKR -', color: '#d4b483', altColor: '#b63b24', note: 'Two colourways' },
-  { name: 'Sun Disk Cap', kind: 'cap', price: 'LKR -', color: '#b63b24', altColor: '#1e140d', note: 'Embroidered emblem' },
+  { name: 'Prophecy Tee', note: 'T-shirt', images: ['/assets/merch/tee-front.webp', '/assets/merch/tee-back.webp'] },
+  { name: 'Dune Hoodie', note: 'Heavyweight hoodie', images: ['/assets/merch/hoodie-front.webp', '/assets/merch/hoodie-back.webp'] },
+  { name: 'Cartouche Tote', note: 'Tote bag', images: ['/assets/merch/tote-front.webp', '/assets/merch/tote-back.webp'] },
+  { name: 'Sun Disk Cap', note: 'Embroidered cap', images: ['/assets/merch/cap-front.webp', '/assets/merch/cap-back.webp'] },
 ];
 
 /* ---------- Intro (Enter gate, night desert prologue, then a "<presenter> presents" page before the hero) ---------- */
@@ -206,20 +204,9 @@ export const INTRO = {
 };
 
 export const VENUE = {
-  eyebrow: 'Conference Venue',
-  name: 'Venue Announcement Soon',
-  location: 'Colombo, Sri Lanka',
-  dates: 'February 13 & 14 · 8:00 AM Check-in',
-  summary:
-    'Two days of indoor keynotes, breakout spaces, and open-air outbound grounds, set up for team challenges by day and cultural night under the open sky.',
-  imageSrc: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1400&q=80',
-  mapsUrl: '#contact',
-  highlights: [
-    { label: 'Main Plenary', value: 'Keynotes & Opening' },
-    { label: 'Outbound Grounds', value: 'Day 01 Team Trials' },
-    { label: 'Breakout Halls', value: 'Workshops & Case Rooms' },
-    { label: 'Open Courtyard', value: 'Cultural Night & Dinner' },
-  ],
+  /** Until the venue is announced. */
+  teaser: 'It is somewhere on this island. Keep the two days free, and we will tell you where to go.',
+  dates: 'February 13 & 14, check-in at 8:00 AM',
 };
 
 export type FaqItem = { q: string; a: string };
