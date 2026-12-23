@@ -86,6 +86,7 @@ export default function Prologue() {
       } catch {
         // no WebGL: let the gate carry on without the temple
         markSceneReady();
+        offs.push(on('open', () => emit('opened')));
       }
     } else {
       markSceneReady();

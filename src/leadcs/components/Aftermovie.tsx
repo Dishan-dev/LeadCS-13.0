@@ -17,6 +17,7 @@ export default function Aftermovie() {
     const picture = el.querySelector<HTMLElement>('[data-film-picture]')!;
     const reduce = prefersReducedMotion();
     let fire: BurnReveal | null = null;
+    el.querySelector('canvas')!.addEventListener('webglcontextlost', () => setPlain(true));
     try {
       fire = new BurnReveal(el.querySelector('canvas')!, SITE.aftermovieCover);
     } catch {

@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import { isFinePointer, prefersReducedMotion } from '../../lib/motion';
 
+/** Phones can take graphics memory back at any time. Hide the canvas then (dark stone stays), show it again if it returns. */
+export function guard(canvas: HTMLCanvasElement) {
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    canvas.style.opacity = '0';
+  });
+  canvas.addEventListener('webglcontextrestored', () => (canvas.style.opacity = '1'));
+}
+
 /** What every small 3D scene here shares: sizing, pausing off screen, a soft-following pointer, and lowering its resolution on slow machines. */
 export abstract class Stage {
   protected renderer: THREE.WebGLRenderer;
@@ -27,6 +36,7 @@ export abstract class Stage {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = exposure;
     this.scene.background = new THREE.Color(0x0a0605);
+    guard(canvas);
     window.addEventListener('resize', this.onResize);
     if (this.fine && !this.still) window.addEventListener('pointermove', this.onMove, { passive: true });
     this.io = new IntersectionObserver(([en]) => {

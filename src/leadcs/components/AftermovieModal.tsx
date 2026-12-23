@@ -71,17 +71,13 @@ export default function AftermovieModal({ open, onClose }: Props) {
             onClick={(e) => e.stopPropagation()}
             className="relative z-10 aspect-video w-full max-w-[1280px] overflow-hidden rounded-[16px] bg-black shadow-[0_32px_100px_-20px_rgba(0,0,0,0.85)]"
           >
-            {ytId ? (
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-                title="LeadCS 12.0 Aftermovie"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                className="block h-full w-full border-0"
-              />
-            ) : (
-              <video src={SITE.aftermovieSrc} controls autoPlay playsInline className="h-full w-full object-cover" />
-            )}
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+              title="LeadCS 12.0 Aftermovie"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              className="block h-full w-full border-0"
+            />
           </div>
         </div>
       )}

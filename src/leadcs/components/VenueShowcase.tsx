@@ -26,6 +26,7 @@ export default function VenueShowcase() {
   return (
     <section id="venue" ref={ref} className="hold hold--long" aria-labelledby="venue-title">
       <div className="hold__in island">
+      <div aria-hidden="true" className="poster" style={{ backgroundImage: 'url(/assets/posters/island.webp)' }} />
       <canvas aria-hidden="true" className="island__canvas" />
       <div aria-hidden="true" className="island__edge" />
       <div data-venue-copy className="island__copy">

@@ -2,8 +2,10 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import About from '../About';
 import { StatueStage } from '../stage/StatueStage';
+import { guard } from '../stage/Stage';
 import { INTRO, SITE } from '../../data';
 import { prefersReducedMotion, scrollToTarget } from '../../lib/motion';
+import { sceneReady } from '../../lib/sceneBus';
 import GoldButton from '../GoldButton';
 
 /**
@@ -21,11 +23,16 @@ export default function Hero() {
 
     const canvas = el.querySelector('canvas')!;
     let stage: StatueStage | null = null;
-    try {
-      stage = new StatueStage(canvas, () => (canvas.style.opacity = '1'));
-    } catch {
-      // no WebGL: the title stands on dark stone
-    }
+    let gone = false;
+    // after the temple, not beside it: two big scenes at once would freeze a small laptop
+    void sceneReady
+      .then(() => new Promise((r) => setTimeout(r, reduce ? 0 : 2200)))
+      .then(() => {
+        if (gone) return;
+        guard(canvas);
+        stage = new StatueStage(canvas, () => (canvas.style.opacity = '1'));
+      })
+      .catch(() => undefined); // no WebGL: a still picture of the hall stands there (.poster)
 
     const home = el.querySelector<HTMLElement>('#home')!;
 
@@ -49,6 +56,7 @@ export default function Hero() {
     };
     gsap.ticker.add(onTick);
     return () => {
+      gone = true;
       gsap.ticker.remove(onTick);
       stage?.dispose();
     };
@@ -57,6 +65,7 @@ export default function Hero() {
   return (
     <div ref={root} className="hero-under-prologue relative isolate z-0 bg-night">
       <div aria-hidden="true" className="sticky top-0 h-[100svh] min-h-[560px] overflow-hidden">
+        <div className="poster" style={{ backgroundImage: "url(/assets/posters/queen.webp)" }} />
         <canvas className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-1000" />
         <div className="hero-shade pointer-events-none absolute inset-0" />
         <div data-hero-dusk className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,var(--color-night)_4%,transparent_52%)] opacity-0" />

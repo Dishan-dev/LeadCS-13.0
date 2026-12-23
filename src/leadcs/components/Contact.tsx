@@ -22,13 +22,20 @@ export default function Contact() {
   useEffect(() => {
     const scene = crown.current!;
     const ui = scene.querySelector<HTMLElement>('[data-crown-ui]')!;
+    const base = scene.querySelector<HTMLElement>('[data-crown-base]')!;
     const tick = () => {
       const r = scene.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
-      const o = Math.min(1, Math.max(0, (gathered(r, window.innerHeight) - 0.66) / 0.22));
-      ui.style.opacity = o.toFixed(3);
-      ui.style.transform = `translateY(${((1 - o) * 46).toFixed(1)}px)`;
-      ui.style.visibility = o > 0.01 ? 'visible' : 'hidden';
+      const p = gathered(r, window.innerHeight);
+      const show = (node: HTMLElement, from: number, over: number) => {
+        const o = Math.min(1, Math.max(0, (p - from) / over));
+        node.style.opacity = o.toFixed(3);
+        node.style.transform = `translateY(${((1 - o) * 46).toFixed(1)}px)`;
+        node.style.visibility = o > 0.01 ? 'visible' : 'hidden';
+      };
+      show(ui, 0.62, 0.22);
+      // last of all, the links rise into the foot of the same screen: the page ends here
+      show(base, 0.9, 0.1);
     };
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
@@ -52,50 +59,49 @@ export default function Contact() {
               <GoldButton>Registration opens soon</GoldButton>
             )}
           </div>
+          <div data-crown-base className="ending__base">
+            <Logo className="text-papyrus" />
+            <nav aria-label="Footer">
+              <ul>
+                {NAV.map((n) => (
+                  <li key={n.id}>
+                    <a
+                      href={n.id === 'team' ? '/team.html' : onTeamPage ? (n.id === 'home' ? '/' : `/#${n.id}`) : `#${n.id}`}
+                      onClick={(e) => {
+                        if (n.id === 'team' || (onTeamPage && n.id !== 'contact')) return;
+                        e.preventDefault();
+                        scrollToTarget(`#${n.id}`);
+                      }}
+                    >
+                      {n.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            {(hasMail || socials.length > 0) && (
+              <ul>
+                {hasMail && (
+                  <li>
+                    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+                  </li>
+                )}
+                {socials.map((s) => (
+                  <li key={s.label}>
+                    <a href={s.href} target="_blank" rel="noreferrer">
+                      {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p>
+              © {new Date().getFullYear()} {SITE.org}
+            </p>
+          </div>
         </div>
         {/* every Register link lands here, where the queen is complete */}
         <div id="contact" className="crown__anchor" />
-      </div>
-
-      <div className="ending__base">
-        <Logo className="text-papyrus" />
-        <nav aria-label="Footer">
-          <ul>
-            {NAV.map((n) => (
-              <li key={n.id}>
-                <a
-                  href={n.id === 'team' ? '/team.html' : onTeamPage ? (n.id === 'home' ? '/' : `/#${n.id}`) : `#${n.id}`}
-                  onClick={(e) => {
-                    if (n.id === 'team' || (onTeamPage && n.id !== 'contact')) return;
-                    e.preventDefault();
-                    scrollToTarget(`#${n.id}`);
-                  }}
-                >
-                  {n.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        {(hasMail || socials.length > 0) && (
-          <ul>
-            {hasMail && (
-              <li>
-                <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
-              </li>
-            )}
-            {socials.map((s) => (
-              <li key={s.label}>
-                <a href={s.href} target="_blank" rel="noreferrer">
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p>
-          © {new Date().getFullYear()} {SITE.org}
-        </p>
       </div>
     </footer>
   );

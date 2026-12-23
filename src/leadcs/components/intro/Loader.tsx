@@ -6,15 +6,19 @@ import { getLenis, prefersReducedMotion } from '../../lib/motion';
 import { emit, on, sceneReady } from '../../lib/sceneBus';
 
 
+/** What the scenes further down need first; fetched during the loading screen so they are already there on arrival. */
+const AHEAD = ['/assets/statues/nefertiti.bin', '/assets/statues/bastet.bin', '/assets/sri-lanka-relief.webp', '/assets/sri-lanka-normal.webp', SITE.aftermovieCover];
+/** If nothing new has arrived for this long, open the gate with what there is. */
+const STALLED_MS = 12000;
+
 /**
  * The ENTER gate: the words and the button, laid over the 3D temple that the prologue renders behind it
- * (see TombScene). The cursor's torch lights the stone there; here it only sheds embers. While the site loads,
- * light grows in the seam of the doors; Enter swings them open and walks the camera to the threshold.
+ * (see TombScene). The cursor's torch lights the stone there; here it only sheds embers. The
+ * loading screen (#boot in index.html) covers it until everything has arrived. Enter swings them open and walks the camera to the threshold.
  */
 export default function Loader() {
   const root = useRef<HTMLDivElement>(null);
   const embersRef = useRef<HTMLCanvasElement>(null);
-  const [pct, setPct] = useState(0);
   const [ready, setReady] = useState(false);
   const [gone, setGone] = useState(false);
 
@@ -40,14 +44,14 @@ export default function Loader() {
     };
   }, []);
 
-  // arrival: the words rise out of the dark
+  // arrival: the words rise out of the dark once the loading screen opens
   useLayoutEffect(() => {
-    if (prefersReducedMotion() || !root.current) return;
+    if (!ready || prefersReducedMotion() || !root.current) return;
     const ctx = gsap.context(() => {
-      gsap.from('[data-gate-rise]', { opacity: 0, y: 22, duration: 1.3, stagger: 0.14, ease: 'power3.out', delay: 0.4 });
+      gsap.from('[data-gate-rise]', { opacity: 0, y: 22, duration: 1.3, stagger: 0.14, ease: 'power3.out', delay: 0.55 });
     }, root.current);
     return () => ctx.revert();
-  }, []);
+  }, [ready]);
 
   // embers shed by the torch as it moves
   useEffect(() => {
@@ -121,38 +125,67 @@ export default function Loader() {
     };
   }, []);
 
-  // progress: the page, the fonts and the temple's textures, smoothed so it never jumps
+  // the loading screen: how much has really arrived, smoothed so it never jumps
   useEffect(() => {
+    const boot = document.getElementById('boot');
+    (window as { __leadcs?: boolean }).__leadcs = true;
+    let temple = 0;
+    let ahead = 0;
     let loaded = false;
-    const pageLoaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => window.addEventListener('load', r, { once: true }));
-    // never hang on the scene: if it can't load (no WebGL), carry on after a while
-    const scene = Promise.race([sceneReady, new Promise((r) => setTimeout(r, 12000))]);
-    Promise.all([pageLoaded, document.fonts?.ready ?? Promise.resolve(), scene]).then(() => (loaded = true));
-    const t0 = performance.now();
-    const minMs = prefersReducedMotion() ? 200 : 2400;
+    let beat = performance.now();
+    const off = on<number>('loaded', (f) => {
+      temple = Math.max(temple, f);
+      beat = performance.now();
+    });
+    const files = AHEAD.map((url) =>
+      fetch(url)
+        .then((r) => r.blob())
+        .catch(() => undefined)
+        .then(() => {
+          ahead += 1 / AHEAD.length;
+          beat = performance.now();
+        }),
+    );
+    void Promise.all([sceneReady, document.fonts?.ready, ...files]).then(() => (loaded = true));
+
     let v = 0;
     let raf = 0;
-    let last = t0;
+    let last = beat;
+    const open = () => {
+      setReady(true);
+      if (!boot) return;
+      if (prefersReducedMotion()) return boot.remove();
+      // through the pupil of the eye, into the night in front of the temple
+      gsap
+        .timeline({ onComplete: () => boot.remove() })
+        .to(boot.querySelector('p'), { opacity: 0, duration: 0.25 })
+        .to(boot.querySelector('b'), { scale: 9, transformOrigin: '50% 26%', duration: 1.15, ease: 'power3.in' }, 0)
+        .to(boot, { opacity: 0, duration: 0.55, ease: 'power1.in' }, 0.62);
+    };
     const tick = () => {
       // timed by the clock, not by frames, so a slow device never stalls it
       const now = performance.now();
       const dt = Math.min(0.5, (now - last) / 1000);
       last = now;
-      const time = Math.min(1, (now - t0) / minMs);
-      const target = loaded ? 100 * time : Math.min(90, 100 * time);
-      v += (target - v) * (1 - Math.exp(-dt * 6));
-      if (loaded && time >= 1 && v > 99.4) v = 100;
-      const p = Math.round(v);
-      setPct(p);
-      emit('progress', p);
-      if (v >= 100) {
-        setReady(true);
-        return;
+      if (now - beat > STALLED_MS) loaded = true;
+      const target = loaded ? 1 : Math.min(0.96, temple * 0.75 + ahead * 0.21);
+      v += (target - v) * (1 - Math.exp(-dt * 5));
+      if (loaded && v > 0.992) v = 1;
+      const pct = Math.round(v * 100);
+      emit('progress', pct);
+      if (boot) {
+        boot.style.setProperty('--p', v.toFixed(3));
+        boot.setAttribute('aria-valuenow', String(pct));
+        boot.querySelector('p')!.textContent = `${pct}%`;
       }
+      if (v >= 1) return open();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      off();
+    };
   }, []);
 
   const enter = (withSound: boolean) => {
@@ -211,24 +244,16 @@ export default function Loader() {
         </p>
 
         <div data-gate-rise className="pointer-events-auto mt-8 flex h-[56px] items-center">
-          {ready ? (
-            <button
-              type="button"
-              onClick={() => enter(true)}
-              onPointerEnter={() => emit('hot', true)}
-              onPointerLeave={() => emit('hot', false)}
-              className="gate-btn"
-            >
-              Enter the temple
-            </button>
-          ) : (
-            <div className="flex flex-col items-center gap-3" aria-live="polite">
-              <span className="font-monument text-xs uppercase tracking-[0.4em] text-papyrus/60">The torches are being lit</span>
-              <span className="relative h-px w-48 overflow-hidden bg-papyrus/15">
-                <span className="absolute inset-y-0 left-0 bg-gold transition-[width] duration-200" style={{ width: `${pct}%` }} />
-              </span>
-            </div>
-          )}
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => enter(true)}
+            onPointerEnter={() => emit('hot', true)}
+            onPointerLeave={() => emit('hot', false)}
+            className="gate-btn"
+          >
+            Enter the temple
+          </button>
         </div>
       </div>
     </div>

@@ -103,7 +103,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             ScrollTrigger.create({
               trigger: contactEl,
               start: 'top 70%',
-              end: 'bottom bottom',
+              end: 'bottom top',
               refreshPriority: -1,
               onToggle: (self) => setActive(self.isActive ? 'contact' : 'team'),
             }),
@@ -119,7 +119,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
         return ScrollTrigger.create({
           trigger: target ?? `#${id}`,
           start: id === 'contact' ? 'top 70%' : 'top 45%',
-          end: id === 'contact' ? 'bottom bottom' : 'bottom 45%',
+          end: id === 'contact' ? 'bottom top' : 'bottom 45%',
           refreshPriority: -1,
           onToggle: (self) => self.isActive && setActive(id),
         });

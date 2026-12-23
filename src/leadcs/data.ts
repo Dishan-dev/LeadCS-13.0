@@ -18,26 +18,13 @@ export const SITE = {
   /** [INSERT_REGISTRATION_FORM_URL]: final "Register now" button in the footer. */
   registerFormUrl: '#',
 
-  /** Hero vector pyramid artwork (leave empty to use procedural SVG layers). */
-  heroBgSrc: '/assets/hero-egypt-watercolor.webp',
-
   /** Ambient music track for the Lusion-style navbar audio toggle. */
   ambientAudioSrc: '/assets/meridian-gate.mp3',
-
-  /** Subtle duotone backdrop behind Chapter I: The Prophecy (leave empty to disable). */
-  prophecyBgSrc: '/assets/prophecy-crowd.jpg',
 
   /** YouTube ID for last year's LeadCS 12.0 Aftermovie (https://youtu.be/57OhlDfq90Q). */
   aftermovieYoutubeId: '57OhlDfq90Q',
   /** Its cover, saved from YouTube. Replace together with the ID. */
   aftermovieCover: '/assets/aftermovie-12.webp',
-
-  /** Optional muted MP4 loop for the Aftermovie preview card (leave empty to use the YouTube cover without flashing). */
-  aftermoviePreviewSrc: '',
-
-  /** Fallback MP4 if no YouTube ID is configured. */
-  aftermovieSrc: '/assets/prophecy-intro-10s.mp4',
-  aftermoviePoster: '',
 
   email: 'hello@leadcs.example',
   socials: [

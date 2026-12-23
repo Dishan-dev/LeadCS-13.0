@@ -1,7 +1,7 @@
 /**
  * A tiny channel between the Enter gate (a DOM overlay) and the 3D temple behind it (rendered by the prologue).
  *   gate -> scene: 'progress' (0..100), 'hot' (button hovered), 'open' (visitor pressed Enter)
- *   scene -> gate: 'opened' (doors open, camera at the threshold)
+ *   scene -> gate: 'loaded' (0..1 of its files), 'opened' (doors open, camera at the threshold)
  * plus sceneReady, which resolves once the temple's textures are loaded (the gate waits for it).
  */
 const bus = new EventTarget();

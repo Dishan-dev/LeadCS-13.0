@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { X } from 'lucide-react';
-import type { Photo } from '../data';
+import { SITE, type Photo } from '../data';
 
 const ORIGINAL_SIZE = { w: 1522, h: 1238 };
 const LAYOUT_DATA = [
@@ -203,7 +203,7 @@ class InfiniteGrid {
           img.alt = base.photo.caption;
           img.draggable = false;
           img.onerror = () => {
-            if (!img.src.endsWith('/assets/prophecy-crowd.jpg')) img.src = '/assets/prophecy-crowd.jpg';
+            if (!img.src.endsWith(SITE.aftermovieCover)) img.src = SITE.aftermovieCover;
           };
           itemImage.appendChild(img);
 
@@ -364,7 +364,7 @@ export default function InfiniteLayersShowcase({ photos, onClose, onSelectPhoto 
 
     const sources: SourceItem[] = photos.map((photo) => ({
       photo,
-      src: photo.src || '/assets/prophecy-crowd.jpg',
+      src: photo.src || SITE.aftermovieCover,
       caption: [photo.caption, photo.detail, 'LeadCS 12.0 · Archive'],
     }));
 

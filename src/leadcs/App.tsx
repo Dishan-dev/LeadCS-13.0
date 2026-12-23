@@ -14,6 +14,7 @@ import Embers from './components/Embers';
 import PhotoSlideshow from './components/PhotoSlideshow';
 import VenueShowcase from './components/VenueShowcase';
 import Merch from './components/Merch';
+import Safe from './components/Safe';
 import Faq from './components/Faq';
 import Contact from './components/Contact';
 
@@ -50,20 +51,20 @@ export default function App() {
         Skip to content
       </a>
       <Loader />
-      <Cursor />
+      <Safe><Cursor /></Safe>
       <ScrollProgress />
-      <Embers />
+      <Safe><Embers /></Safe>
       <Navbar />
       <main id="main">
         <Prologue />
-        <Hero />
-        <Aftermovie />
-        <PhotoSlideshow />
-        <VenueShowcase />
-        <Merch />
-        <Faq />
+        <Safe><Hero /></Safe>
+        <Safe><Aftermovie /></Safe>
+        <Safe><PhotoSlideshow /></Safe>
+        <Safe><VenueShowcase /></Safe>
+        <Safe><Merch /></Safe>
+        <Safe><Faq /></Safe>
       </main>
-      <Contact />
+      <Safe><Contact /></Safe>
     </>
   );
 }

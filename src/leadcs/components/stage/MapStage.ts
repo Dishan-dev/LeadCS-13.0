@@ -12,7 +12,7 @@ export class MapStage extends Stage {
   /** 0 = coming into view, 1 = fills the screen. */
   progress = 0;
   private island = new THREE.Group();
-  private torch = new THREE.PointLight(0xffb066, 0, 9, 1.5);
+  private torch = new THREE.PointLight(0xffc98a, 0, 9, 1.5);
   private seeker = new THREE.SpotLight(0xffe2a6, 0, 14, 0.17, 0.9, 1.2);
   private wide = 1;
   private held = false;
@@ -43,11 +43,11 @@ export class MapStage extends Stage {
       const px = x.getImageData(0, 0, c.width, c.height).data;
       const geo = new THREE.PlaneGeometry(w, DEEP, nx, ny);
       const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) pos.setZ(i, (px[i * 4 + 1] / 255) * 0.1 + Math.pow(px[i * 4] / 255, 1.5) * 0.62);
+      for (let i = 0; i < pos.count; i++) pos.setZ(i, (px[i * 4 + 1] / 255) * 0.1 + Math.pow(px[i * 4] / 255, 1.5) * 0.4);
       geo.computeVertexNormals();
       geo.rotateX(-Math.PI / 2);
 
-      const gold = new THREE.MeshStandardMaterial({ fog: false, color: 0xf0a92e, metalness: 0.6, roughness: 0.4, normalMap: normal, normalScale: new THREE.Vector2(0.5, 0.5), envMap: env, envMapIntensity: 1.1 });
+      const gold = new THREE.MeshStandardMaterial({ fog: false, color: 0xd9ab4e, metalness: 0.72, roughness: 0.36, normalMap: normal, normalScale: new THREE.Vector2(0.5, 0.5), envMap: env, envMapIntensity: 1.1 });
       // cut along the coast with the picture's own green channel
       gold.onBeforeCompile = (s) => {
         s.uniforms.relief = { value: relief };
@@ -62,10 +62,10 @@ export class MapStage extends Stage {
     });
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0b0706, metalness: 0.2, roughness: 0.95 }));
     scene.fog = new THREE.FogExp2(0x0a0605, 0.06);
-    const low = new THREE.DirectionalLight(0xffb765, 2.1);
+    const low = new THREE.DirectionalLight(0xffe2b0, 2.3);
     low.position.set(-6, 3.4, -3);
     this.seeker.target = new THREE.Object3D();
-    scene.add(sea, this.island, low, this.torch, this.seeker, this.seeker.target, new THREE.HemisphereLight(0xffcf96, 0x3a1c0a, 0.5));
+    scene.add(sea, this.island, low, this.torch, this.seeker, this.seeker.target, new THREE.HemisphereLight(0xffe3bd, 0x3a200e, 0.4));
   }
 
   protected shape(aspect: number) {
@@ -108,10 +108,10 @@ export class MapStage extends Stage {
     const enter = 1 - this.progress;
     this.island.rotation.y = this.yaw + Math.sin(t * 0.25) * 0.05 + mouse.x * 0.06 - enter * 0.9;
     const up = this.lift - enter * 0.45;
-    const far = tall ? 14.2 : 13.2;
+    const far = tall ? 16 : 13.2;
     this.camera.position.set(0, Math.sin(up) * far, Math.cos(up) * far);
     const side = tall ? 0 : Math.min(this.wide, 2.4) * 1.35;
-    this.camera.lookAt(0, 0, tall ? 2.1 : 0.1);
+    this.camera.lookAt(0, 0, tall ? 2.7 : 0.1);
     this.camera.position.x += side;
     this.torch.position.set(side + mouse.x * 6.5, 1.15, -mouse.y * 3.6);
     this.torch.intensity = 20 * (1 + 0.08 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1));
@@ -119,7 +119,7 @@ export class MapStage extends Stage {
     const sz = Math.sin(t * 0.31 + 1.2) * 2.3;
     this.seeker.target.position.set(sx, 0, sz);
     this.seeker.position.set(sx + 1.2, 6, sz + 1.4);
-    this.seeker.intensity = 95;
+    this.seeker.intensity = 70;
   }
 }
 

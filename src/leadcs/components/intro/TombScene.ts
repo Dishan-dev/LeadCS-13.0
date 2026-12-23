@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { emit } from '../../lib/sceneBus';
 import gsap from 'gsap';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -127,6 +128,7 @@ export class TombScene {
   private camera: THREE.PerspectiveCamera;
   private raf = 0;
   private disposed = false;
+  private begun = false;
   private clock = new THREE.Clock();
 
   private torch: THREE.PointLight;
@@ -170,7 +172,10 @@ export class TombScene {
     this.scene.background = new THREE.Color(0x07060b);
     this.scene.fog = new THREE.FogExp2(0x07060b, 0.03);
 
-    const manager = new THREE.LoadingManager(() => onReady());
+    const manager = new THREE.LoadingManager(
+      () => void this.begin(onReady),
+      (_url, done, total) => emit('loaded', done / total),
+    );
     const loader = new THREE.TextureLoader(manager);
     const aniso = this.renderer.capabilities.getMaxAnisotropy();
     const tex = (file: string, color = true) => {
@@ -591,7 +596,28 @@ export class TombScene {
     this.onResize();
     window.addEventListener('resize', this.onResize);
     window.addEventListener('pointermove', this.onPointer, { passive: true });
+  }
+
+  /** Everything has arrived: build the shaders without freezing the page, draw once behind the loading screen, then start. */
+  private async begin(onReady: () => void) {
+    if (this.begun || this.disposed) return;
+    this.begun = true;
+    await this.renderer.compileAsync(this.scene, this.camera).catch(() => undefined);
+    if (this.disposed) return;
+    this.clock.start();
     this.loop();
+    onReady();
+    // hand the corridor's pictures to the graphics card one by one while the visitor is at the gate, so walking in never stutters
+    const pictures = new Set<THREE.Texture>();
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m && !Array.isArray(m)) for (const v of Object.values(m)) if (v instanceof THREE.Texture && v.image) pictures.add(v);
+    });
+    for (const t of pictures) {
+      await new Promise((r) => setTimeout(r, 60));
+      if (this.disposed) return;
+      this.renderer.initTexture(t);
+    }
   }
 
   /* ---------- inputs ---------- */
