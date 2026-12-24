@@ -45,7 +45,7 @@ export default function SectionHeading({ eyebrow, title, intro, tone = 'dark', a
       <p data-fade className={`mb-5 font-nav text-[13px] font-medium uppercase tracking-[0.28em] ${eyebrowColor}`}>
         {eyebrow}
       </p>
-      <h2 className={`font-display text-[clamp(2.4rem,6vw,5rem)] font-normal uppercase leading-[1.02] tracking-[0.04em] ${fg}`} style={{ textWrap: 'balance' }}>
+      <h2 className={`font-display text-[clamp(2.4rem,6vw,5rem)] max-[359px]:text-[2rem] short:text-[2rem] font-normal uppercase leading-[1.02] tracking-[0.04em] ${fg}`} style={{ textWrap: 'balance' }}>
         {words.map((w, i) => (
           <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
             <span data-line className="inline-block">

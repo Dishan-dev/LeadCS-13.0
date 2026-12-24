@@ -135,9 +135,16 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
       const heroEl = document.getElementById('home');
       const heroBox = heroEl?.getBoundingClientRect();
       const lightFrom = (document.getElementById('intro') ?? heroEl)?.getBoundingClientRect().top ?? Infinity;
-      const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && lightFrom <= y && heroBox.bottom > y;
+      const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && !heroEl!.classList.contains('river-3d') && lightFrom <= y && heroBox.bottom > y;
       setOverHero(onHero);
-      setOnLight(onHero || lightTop <= y);
+      // light rooms: the painted hero (without 3D), the way out of the temple, the signed footer; everything 3D is dark
+      const inRoom =
+        !document.querySelector('[data-lit]') &&
+        [...document.querySelectorAll('[data-dark-room]')].some((el) => {
+          const room = el.getBoundingClientRect();
+          return room.top <= y && room.bottom > y;
+        });
+      setOnLight(onHero || (lightTop <= y && !inRoom));
     };
     checkSurface();
     window.addEventListener('scroll', checkSurface, { passive: true });
@@ -381,13 +388,14 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
               <motion.div
                 id="nav-menu-drawer"
                 role="dialog"
+                data-lenis-prevent
                 aria-label="Site navigation"
                 initial={{ opacity: 0, y: -12, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -10, scale: 0.96 }}
                 transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                 onPointerLeave={() => setHovered(null)}
-                className="absolute right-0 top-[calc(100%+12px)] w-[min(88vw,320px)] origin-top-right overflow-hidden rounded-[26px] border border-ink/10 bg-[#FAF4E8] p-2.5 text-ink shadow-[0_28px_70px_-12px_rgba(18,12,8,0.5)] lg:hidden"
+                className="absolute right-0 top-[calc(100%+12px)] w-[min(88vw,320px)] origin-top-right max-h-[calc(100dvh-88px)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[26px] border border-ink/10 bg-[#FAF4E8] p-2.5 text-ink shadow-[0_28px_70px_-12px_rgba(18,12,8,0.5)] lg:hidden"
               >
                 <ul className="flex flex-col gap-0.5">
                   {NAV.map((item, idx) => {
@@ -448,6 +456,18 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
                       </motion.li>
                     );
                   })}
+                  {/* the round sound button does not fit next to the pills on a phone */}
+                  <li className="sm:hidden">
+                    <button
+                      type="button"
+                      onClick={toggleMusic}
+                      aria-pressed={musicOn}
+                      className="flex h-12 w-full items-center justify-between rounded-full border border-ink/15 px-5 font-nav text-[15px] font-semibold uppercase tracking-[0.08em] text-ink"
+                    >
+                      Sound {musicOn ? 'on' : 'off'}
+                      <SineWave active={musicOn} />
+                    </button>
+                  </li>
                 </ul>
                 <div className="mt-2 flex items-center justify-between border-t border-ink/10 px-4 pt-2.5 pb-1">
                   <span className="font-nav text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">

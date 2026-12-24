@@ -1,19 +1,19 @@
+import { Suspense, lazy } from 'react';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import Cursor from './components/Cursor';
-import TorchGlow from './components/fx/TorchGlow';
-import PauseOffscreen from './components/fx/PauseOffscreen';
 import ScrollProgress from './components/ScrollProgress';
 import Navbar from './components/Navbar';
-import Hero from './components/hero/Hero';
 import Loader from './components/intro/Loader';
 import Prologue from './components/intro/Prologue';
-import About from './components/About';
-import Sunrise from './components/Sunrise';
-import PhotoSlideshow from './components/PhotoSlideshow';
-import VenueShowcase from './components/VenueShowcase';
-import Merch from './components/Merch';
-import Faq from './components/Faq';
+import River from './components/river/River';
+import Journey from './components/journey/Journey';
+import Evening from './components/night/Evening';
 import Contact from './components/Contact';
+
+/* The same content as ordinary sections, for visitors without WebGL or with reduced motion. Only loaded for them. */
+const FlatStart = lazy(() => import('./components/Flat').then((m) => ({ default: m.FlatStart })));
+const FlatRest = lazy(() => import('./components/Flat').then((m) => ({ default: m.FlatRest })));
+const waiting = <div className="min-h-svh" />;
 
 export default function App() {
   useSmoothScroll();
@@ -25,20 +25,14 @@ export default function App() {
       </a>
       <Loader />
       <Cursor />
-      <TorchGlow />
-      <PauseOffscreen />
       <ScrollProgress />
       <Navbar currentPage="home" />
       <main id="main">
         <Prologue />
-        <Hero />
-        <About />
-        <Sunrise />
-        <PhotoSlideshow />
-        <VenueShowcase />
-        <Merch />
-        <Faq />
+        <River fallback={<Suspense fallback={waiting}><FlatStart /></Suspense>} />
+        <Journey fallback={<Suspense fallback={waiting}><FlatRest /></Suspense>} />
       </main>
+      <Evening />
       <Contact page="home" />
     </>
   );

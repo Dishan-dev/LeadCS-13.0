@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { INTRO } from '../../data';
 import { getLenis, prefersReducedMotion, scrollToTarget } from '../../lib/motion';
+import { report, veilLifted } from '../../lib/graphics';
 import { deepLinkTarget } from '../../lib/nav';
-import { emit, markSceneReady, on } from '../../lib/sceneBus';
+import { emit, on } from '../../lib/sceneBus';
+import SkipIntro, { SKIP_INTRO } from './SkipIntro';
 import { TombScene } from './TombScene';
 
 /* ------------------------------------------------------------------
@@ -42,6 +44,7 @@ const win = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / 
 
 export default function Prologue() {
   const root = useRef<HTMLElement>(null);
+  const [walking, setWalking] = useState(false);
 
   useEffect(() => {
     const el = root.current!;
@@ -55,7 +58,6 @@ export default function Prologue() {
     const line2 = $('[data-night-line="2"]');
     const cue = $('[data-night-cue]');
     const presents = $('[data-presents]');
-    const skipBtn = $('[data-skip-intro]');
     const nav = document.querySelector<HTMLElement>('[data-site-nav]');
     const hero = document.getElementById('home');
 
@@ -76,9 +78,10 @@ export default function Prologue() {
       el.style.display = 'none';
       if (hero) hero.style.marginTop = '0px';
       setNav(true);
-      markSceneReady();
+      report('gate', 1);
       let raf = requestAnimationFrame(() => {
         raf = requestAnimationFrame(() => {
+          window.dispatchEvent(new Event('leadcs:landed'));
           ScrollTrigger.refresh();
           const target = deepLinkTarget();
           if (target) scrollToTarget(target);
@@ -96,7 +99,9 @@ export default function Prologue() {
     const offs: (() => void)[] = [];
     if (!reduce) {
       try {
-        scene = new TombScene(canvas, markSceneReady);
+        const tomb = (scene = new TombScene(canvas, (n) => report('gate', n * 0.98)));
+        void tomb.prepared.then(() => report('gate', 1));
+        void Promise.all([tomb.prepared, veilLifted]).then(() => tomb.start());
         offs.push(
           on<number>('progress', (p) => scene?.setLoad(p)),
           on<boolean>('hot', (h) => scene?.setHot(!!h)),
@@ -106,13 +111,12 @@ export default function Prologue() {
         );
       } catch {
         // no WebGL: let the gate carry on without the temple
-        markSceneReady();
+        report('gate', 1);
       }
-    } else {
-      markSceneReady();
     }
 
     let entered = reduce;
+    let skipped = false;
     let lastP = 0;
     let auto: gsap.core.Timeline | null = null;
     let st: ScrollTrigger | null = null;
@@ -132,39 +136,35 @@ export default function Prologue() {
       else window.scrollTo(0, 0);
       st?.kill();
       lockScroll(false);
-      scene?.dispose();
+      scene?.retire();
       scene = null;
       ScrollTrigger.refresh();
     };
 
-    /** "Skip intro" (here, or on the gate): leave the temple at once and land on the hero. */
-    let skipped = false;
-    const skip = () => {
-      if (skipped) return;
+    /** Tells the river to lift its mist. */
+    const landed = () => {
+      window.dispatchEvent(new Event('leadcs:landed'));
+      window.dispatchEvent(new Event('leadcs:intro-out')); // the painted hero waits for this one
+    };
+
+    /** "Skip intro", at any moment: straight to the hero. */
+    const onSkip = () => {
       skipped = true;
       auto?.kill();
       auto = null;
-      retire();
+      window.removeEventListener('leadcs:enter', onEnter);
       setNav(true);
-      window.dispatchEvent(new Event('leadcs:intro-out'));
+      retire();
+      landed();
+      hero?.setAttribute('tabindex', '-1');
+      hero?.focus({ preventScroll: true });
     };
-    const showSkip = () => {
-      skipBtn.style.opacity = '1';
-      skipBtn.style.pointerEvents = 'auto';
-    };
-    skipBtn.addEventListener('click', skip);
-    window.addEventListener('leadcs:skip-intro', skip);
-    window.addEventListener('leadcs:enter', showSkip, { once: true });
-    const offSkip = () => {
-      skipBtn.removeEventListener('click', skip);
-      window.removeEventListener('leadcs:skip-intro', skip);
-      window.removeEventListener('leadcs:enter', showSkip);
-    };
+    window.addEventListener(SKIP_INTRO, onSkip, { once: true });
 
     /** The corridor is done: pause scrolling, glide into the chamber, let the light swell, then "presents", then the hero. */
     const startAuto = () => {
       if (auto) return;
-      const end = el.offsetTop + el.offsetHeight - window.innerHeight;
+      const end = el.offsetTop + el.offsetHeight - stage.offsetHeight;
       auto = gsap.timeline({ onComplete: retire });
       lockScroll(true);
       const lenis = getLenis();
@@ -177,11 +177,11 @@ export default function Prologue() {
       auto
         .to(f, { t: 1, duration: FINALE_SECONDS, ease: 'power2.inOut', onUpdate: () => scene?.finale(f.t) })
         .to(cream, { opacity: 1, duration: 1.3, ease: 'power2.in' }, FINALE_SECONDS * 0.55)
+        .add(() => scene?.rest())
         .fromTo(presents, { autoAlpha: 0, y: 26, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.4, ease: 'power3.out' }, '+=0.2')
+        .add(() => emit('calm'))
         .to(presents, { autoAlpha: 0, y: -30, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' }, `+=${PRESENTS_HOLD}`)
-        .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut' }, '-=0.35')
-        // the hero steps out of the light as it clears (see Hero)
-        .add(() => window.dispatchEvent(new Event('leadcs:intro-out')), '<')
+        .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut', onStart: landed }, '-=0.35')
         .add(() => setNav(true), '-=0.7');
     };
 
@@ -195,13 +195,22 @@ export default function Prologue() {
       setNav(false);
     };
 
+    const onEnter = () => {
+      entered = true;
+      if (reduce) return; // a single still screen: nothing to skip
+      setWalking(true);
+      gsap.fromTo([line1, cue], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 2, ease: 'power3.out', stagger: 0.6, onComplete: () => render(lastP) });
+    };
+
     if (reduce) {
       cream.style.opacity = '1';
       fade(presents, 1);
       setNav(true);
+      window.addEventListener('leadcs:enter', onEnter, { once: true });
       return () => {
         offs.forEach((o) => o());
-        offSkip();
+        window.removeEventListener(SKIP_INTRO, onSkip);
+        window.removeEventListener('leadcs:enter', onEnter);
       };
     }
 
@@ -219,15 +228,10 @@ export default function Prologue() {
       },
     });
 
-    const onEnter = () => {
-      entered = true;
-      gsap.fromTo([line1, cue], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 2, ease: 'power3.out', stagger: 0.6, onComplete: () => render(lastP) });
-    };
     window.addEventListener('leadcs:enter', onEnter, { once: true });
 
     return () => {
       offs.forEach((o) => o());
-      offSkip();
       st?.kill();
       auto?.kill();
       scene?.dispose();
@@ -235,6 +239,7 @@ export default function Prologue() {
       if (hero) hero.style.marginTop = '';
       document.documentElement.classList.remove('is-autoplay');
       window.removeEventListener('leadcs:enter', onEnter);
+      window.removeEventListener(SKIP_INTRO, onSkip);
       if (nav) {
         nav.style.opacity = '';
         nav.style.pointerEvents = '';
@@ -244,12 +249,12 @@ export default function Prologue() {
 
   return (
     <section id="intro" ref={root} aria-label={`${INTRO.presenter} presents`} className="prologue relative z-10">
-      <div data-stage className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b]">
+      <div data-stage className="sticky top-0 h-[100lvh] w-full overflow-hidden bg-[#07060b]">
         <canvas data-tomb className="absolute inset-0 h-full w-full" aria-hidden="true" />
         {/* the light at the end, same #F4E8D2 as the top of the hero's sky */}
         <div data-cream aria-hidden="true" className="absolute inset-0 bg-[#F4E8D2] opacity-0" />
 
-        <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
+        <div className="pointer-events-none absolute inset-x-0 top-0 grid h-[100svh] place-items-center px-6 text-center">
           {INTRO.narration.map((line, i) => (
             <p key={i} data-night-line={i + 1} className="night-line col-start-1 row-start-1 max-w-[22ch] opacity-0 md:max-w-[34ch]">
               {line}
@@ -263,19 +268,10 @@ export default function Prologue() {
           </div>
         </div>
 
-        <button
-          type="button"
-          data-skip-intro
-          className="pointer-events-none absolute bottom-[max(5vh,26px)] right-5 z-10 flex h-11 items-center gap-2 rounded-full border border-papyrus/25 bg-black/45 px-5 font-nav text-[11px] font-semibold uppercase tracking-[0.22em] text-papyrus/85 opacity-0 transition-[opacity,background-color,color,border-color] duration-500 hover:border-gold hover:bg-black/70 hover:text-gold focus-visible:opacity-100 md:right-10 md:text-[12px]"
-        >
-          <span className="pl-[0.22em]">Skip intro</span>
-          <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor">
-            <path d="M2 2.5v11l7-5.5zM8.5 2.5v11l7-5.5z" />
-          </svg>
-        </button>
+        <SkipIntro inert={!walking} />
 
-        <div data-night-cue className="pointer-events-none absolute inset-x-0 bottom-[max(5vh,26px)] flex flex-col items-center gap-2.5 opacity-0">
-          <span className="font-monument text-[11px] uppercase tracking-[0.4em] text-papyrus/80">Scroll to walk in</span>
+        <div data-night-cue className="pointer-events-none absolute inset-x-0 bottom-[calc(100lvh-100svh+max(5vh,26px))] flex flex-col items-center gap-2.5 opacity-0">
+          <span className="font-monument text-[12px] uppercase tracking-[0.4em] text-papyrus/80">Scroll to walk in</span>
           <span className="h-10 w-px overflow-hidden bg-papyrus/20">
             <span className="block h-1/2 w-full animate-[cue-drop_1.8s_ease-in-out_infinite] bg-gold" />
           </span>

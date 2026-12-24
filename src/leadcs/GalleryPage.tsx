@@ -3,10 +3,10 @@ import { AnimatePresence } from 'framer-motion';
 import PageShell from './components/PageShell';
 import InfiniteGalleryGrid from './components/gallery/InfiniteGalleryGrid';
 import Lightbox from './components/gallery/Lightbox';
-import { GALLERY_CATEGORIES, GALLERY_PHOTOS, type GalleryCategory, type GalleryPhoto } from './content/gallery';
+import { GALLERY_CATEGORIES, ALL_GALLERY_PHOTOS, type GalleryCategory, type GalleryPhoto } from './content/gallery';
 
 const LABELS = Object.fromEntries(GALLERY_CATEGORIES.map((c) => [c.id, c.label])) as Record<GalleryCategory, string>;
-const labelFor = (p: GalleryPhoto) => LABELS[p.category] ?? p.category;
+const labelFor = (p: GalleryPhoto) => p.label ?? LABELS[p.category] ?? p.category;
 
 function GalleryArchive() {
   const [open, setOpen] = useState<number | null>(null);
@@ -31,10 +31,10 @@ function GalleryArchive() {
     >
       <h1 className="sr-only">LeadCS Gallery</h1>
 
-      <InfiniteGalleryGrid photos={GALLERY_PHOTOS} labelFor={labelFor} onSelect={openAt} captureVerticalWheel />
+      <InfiniteGalleryGrid photos={ALL_GALLERY_PHOTOS} labelFor={labelFor} onSelect={openAt} captureVerticalWheel />
 
       <AnimatePresence>
-        {open !== null && <Lightbox photos={GALLERY_PHOTOS} index={open} labelFor={labelFor} onIndex={setOpen} onClose={close} />}
+        {open !== null && <Lightbox photos={ALL_GALLERY_PHOTOS} index={open} labelFor={labelFor} onIndex={setOpen} onClose={close} />}
       </AnimatePresence>
     </section>
   );

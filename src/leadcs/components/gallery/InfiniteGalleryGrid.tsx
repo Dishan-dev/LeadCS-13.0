@@ -37,7 +37,20 @@ type GridItem = {
   extraX: number;
   extraY: number;
   ease: number;
+  index: number;
+  tall: boolean;
+  box: HTMLDivElement;
+  lines: HTMLSpanElement[];
 };
+
+/** Photos wait in two queues, so upright ones land in upright frames; each frame takes the next one whenever it comes around. */
+class Queue {
+  private at = 0;
+  constructor(private list: SourceItem[]) {}
+  next() {
+    return this.list[this.at++ % this.list.length];
+  }
+}
 
 class InfiniteGrid {
   $container: HTMLElement;
@@ -68,6 +81,8 @@ class InfiniteGrid {
   };
 
   items: GridItem[] = [];
+  wide: Queue;
+  upright: Queue;
   winW = 0;
   winH = 0;
   tileSize = { w: 0, h: 0 };
@@ -91,6 +106,11 @@ class InfiniteGrid {
   }) {
     this.$container = el;
     this.sources = sources;
+    const isTall = (s: SourceItem) => s.photo.height > s.photo.width;
+    const wide = sources.filter((s) => !isTall(s));
+    const tall = sources.filter(isTall);
+    this.wide = new Queue(wide.length ? wide : sources);
+    this.upright = new Queue(tall.length ? tall : sources);
     this.onSelect = onSelect;
     this.onInteract = onInteract;
     this.reducedMotion = prefersReducedMotion();
@@ -174,10 +194,8 @@ class InfiniteGrid {
     const scaleX = this.tileSize.w / ORIGINAL_SIZE.w;
     const scaleY = this.tileSize.h / ORIGINAL_SIZE.h;
 
-    const baseItems = LAYOUT_DATA.map((d, i) => {
-      const source = this.sources[i % this.sources.length];
+    const baseItems = LAYOUT_DATA.map((d) => {
       return {
-        ...source,
         x: d.x * scaleX,
         y: d.y * scaleY,
         w: d.w * scaleX,
@@ -205,39 +223,36 @@ class InfiniteGrid {
           itemImage.setAttribute('data-cursor', 'view');
           itemImage.style.width = `${base.w}px`;
           itemImage.style.height = `${base.h}px`;
-          itemImage.style.backgroundColor = base.photo.tone ?? '#d4b483';
           wrapper.appendChild(itemImage);
 
           const img = new Image();
-          img.src = base.photo.src;
-          img.alt = base.photo.alt;
           img.loading = 'eager';
           img.decoding = 'async';
           img.draggable = false;
           itemImage.appendChild(img);
 
           itemImage.addEventListener('click', () => {
-            if (this.movedDist < 6) this.onSelect(base.index, itemImage);
+            if (this.movedDist < 6) this.onSelect(item.index, itemImage);
           });
 
           const caption = document.createElement('small');
           caption.className = 'font-nav uppercase tracking-[0.14em] text-ink/80';
-          base.caption.forEach((lineText, idx) => {
+          const lines = [0, 1].map((idx) => {
             const mask = document.createElement('span');
             mask.className = 'line-mask';
             mask.style.transitionDelay = `${idx * 0.12}s`;
             const line = document.createElement('span');
             line.className = idx === 0 ? 'line font-semibold text-ink' : 'line text-ink-muted';
-            line.textContent = lineText;
             line.style.transitionDelay = `${idx * 0.12}s`;
             mask.appendChild(line);
             caption.appendChild(mask);
+            return line;
           });
           wrapper.appendChild(caption);
           this.$container.appendChild(el);
           this.observer.observe(caption);
 
-          this.items.push({
+          const item: GridItem = {
             el,
             wrapper,
             img,
@@ -248,7 +263,13 @@ class InfiniteGrid {
             extraX: 0,
             extraY: 0,
             ease: Math.random() * 0.5 + 0.5,
-          });
+            index: 0,
+            tall: base.h > base.w,
+            box: itemImage,
+            lines,
+          };
+          this.hang(item);
+          this.items.push(item);
         });
       });
     });
@@ -258,6 +279,16 @@ class InfiniteGrid {
 
     this.scroll.current.x = this.scroll.target.x = this.scroll.last.x = -w * 0.06;
     this.scroll.current.y = this.scroll.target.y = this.scroll.last.y = -h * 0.05;
+  }
+
+  /** Puts the next photo in a frame. Called while the frame is off screen, so nobody sees it change. */
+  hang(item: GridItem) {
+    const { photo, index, caption } = (item.tall ? this.upright : this.wide).next();
+    item.index = index;
+    item.box.style.backgroundColor = photo.tone ?? '#d4b483';
+    item.img.src = photo.wall ?? photo.src;
+    item.img.alt = photo.alt;
+    item.lines.forEach((line, i) => (line.textContent = caption[i] ?? ''));
   }
 
   onWheel(e: WheelEvent) {
@@ -344,11 +375,13 @@ class InfiniteGrid {
       const posX = item.x + scrollX + item.extraX + newX;
       const posY = item.y + scrollY + item.extraY + newY;
 
+      const before = item.extraX + item.extraY * 7;
       if (dirX === 'right' && posX > this.winW) item.extraX -= this.tileSize.w;
       if (dirX === 'left' && posX + item.w < 0) item.extraX += this.tileSize.w;
 
       if (dirY === 'down' && posY > this.winH) item.extraY -= this.tileSize.h;
       if (dirY === 'up' && posY + item.h < 0) item.extraY += this.tileSize.h;
+      if (item.extraX + item.extraY * 7 !== before) this.hang(item);
 
       const fx = item.x + scrollX + item.extraX + newX;
       const fy = item.y + scrollY + item.extraY + newY;
@@ -394,7 +427,7 @@ export default function InfiniteGalleryGrid({ photos, labelFor, onSelect, onInte
     const sources: SourceItem[] = photos.map((photo, index) => ({
       photo,
       index,
-      caption: [photo.caption ?? labelFor(photo), `${labelFor(photo)} · ${photo.edition ?? 'LeadCS 12.0'}`],
+      caption: [photo.caption ?? labelFor(photo), `${photo.caption ? `${labelFor(photo)} · ` : ''}${photo.edition ?? 'LeadCS 12.0'}`],
     }));
 
     const grid = new InfiniteGrid({ el, sources, onSelect, onInteract, captureVerticalWheel });

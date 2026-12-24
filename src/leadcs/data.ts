@@ -3,6 +3,8 @@
    Replace the [INSERT_...] placeholders with your real assets/links.
    ========================================================================== */
 
+import { GALLERY_PHOTOS, TEMPLE_CHAMBERS, photoIndex } from './content/gallery';
+
 export const SITE = {
   name: 'LeadCS',
   edition: '13.0',
@@ -45,7 +47,7 @@ export const SITE = {
 
   /** Fallback MP4 if no YouTube ID is configured. */
   aftermovieSrc: '/assets/prophecy-intro-10s.mp4',
-  aftermoviePoster: '',
+  aftermoviePoster: '/assets/aftermovie-12.webp',
 
   /** The LeadCS Instagram profile. Our only social account, used as a behind-the-scenes channel. */
   instagramUrl: 'https://www.instagram.com/oc.spartans/',
@@ -80,6 +82,8 @@ export type NavId = NavItem['id'];
 export type PageId = 'home' | 'about' | 'gallery' | 'team';
 
 export type Photo = {
+  /** Which part of the event it is from (an id in MOMENTS). */
+  moment: string;
   /** [INSERT_PHOTO_URLS]: leave empty to show a vector placeholder. */
   src: string;
   caption: string;
@@ -88,7 +92,41 @@ export type Photo = {
   palette: [string, string, string];
 };
 
-/* Photos live in content/gallery.ts: the /gallery archive, and the homepage slideshow and mosaic. */
+/* Photos live in content/gallery.ts: the /gallery archive, and the homepage slideshow and mosaic.
+   The temple walk hangs the first photo of each chamber listed there (TEMPLE_CHAMBERS). */
+export const MOMENTS = TEMPLE_CHAMBERS.map((c) => ({ id: c.title, label: c.title }));
+export const PHOTOS: Photo[] = TEMPLE_CHAMBERS.flatMap((c) =>
+  c.photos.map((name): Photo => {
+    const p = GALLERY_PHOTOS[photoIndex(name)];
+    return { src: p.src, moment: c.title, caption: p.caption ?? c.title, detail: c.line, shape: p.width >= p.height ? 'landscape' : 'portrait', palette: ['#2a140c', '#b63b24', '#f3b75e'] };
+  }),
+);
+
+/**
+ * [INSERT_PARTNERS]: partners carved into the columns of the partners hall, in walking order.
+ *   { name: 'Company', logo: '/assets/partners/company.svg', url: 'https://...' }
+ * Logos need a transparent background (SVG or PNG): they are carved as a silhouette.
+ * While the list is empty, clearly marked placeholders are shown.
+ */
+export type Partner = { name: string; logo?: string; url?: string };
+export const PARTNERS: Partner[] = [];
+/** How many placeholder columns to show while PARTNERS is empty. */
+export const PARTNER_SLOTS = 6;
+
+/**
+ * [INSERT_AGENDA]: what each day holds. Empty lists show "Revealing soon".
+ *   sessions: [{ time: '9:00 AM', title: 'Opening' }], speakers: [{ name: '...', role: '...' }]
+ */
+export type AgendaDay = {
+  day: string;
+  date: string;
+  sessions: { time: string; title: string }[];
+  speakers: { name: string; role?: string }[];
+};
+export const AGENDA: [AgendaDay, AgendaDay] = [
+  { day: 'Day 1', date: 'Feb 13', sessions: [], speakers: [] },
+  { day: 'Day 2', date: 'Feb 14', sessions: [], speakers: [] },
+];
 
 /* Conference team data lives in content/team.ts (ocMembers, faciMembers). */
 
@@ -108,7 +146,7 @@ export type MerchItem = {
 
 /** The pieces, each also sold on its own. Prices are placeholders. */
 export const MERCH: MerchItem[] = [
-  { id: 'tee', name: 'Prophecy Tee', kind: 'tee', price: 'LKR -', color: '#1e140d', altColor: '#1e140d', note: 'Printed front and back' },
+  { id: 'tee', name: 'Prophecy Tee', kind: 'tee', price: 'LKR -', color: '#1e140d', altColor: '#1e140d', note: 'Printed front and back', images: ['/assets/merch/tee-front.webp', '/assets/merch/tee-back.webp'] },
   { id: 'bucket', name: 'Sun Bucket Hat', kind: 'bucket', price: 'LKR -', color: '#1c4e63', altColor: '#1c4e63', note: 'Embroidered emblem' },
   { id: 'stickers', name: 'Sticker Pack', kind: 'stickers', price: 'LKR -', color: '#f2e6cc', altColor: '#f2e6cc', note: 'A sheet of LeadCS 13.0 stickers' },
 ];

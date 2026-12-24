@@ -186,7 +186,7 @@ export default function Contact({ page = 'home' }: { page?: PageId }) {
                 ))}
               </ul>
             </nav>
-            <p className="mt-2 text-ink-muted">© {new Date().getFullYear()} {SITE.org}</p>
+            <p className="mt-2 text-ink-muted">© {new Date().getFullYear()} {SITE.org} · <a href="/credits.html" className={inkLink}>Credits</a></p>
           </div>
         </div>
       </div>

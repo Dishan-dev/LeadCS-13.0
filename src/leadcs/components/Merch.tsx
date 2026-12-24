@@ -158,7 +158,7 @@ const byKind = (k: MerchKind) => MERCH.find((m) => m.kind === k)!;
 
 /** One face of an item: its photo if there is one, otherwise the illustration. */
 function ItemFace({ item, side }: { item: MerchItem; side: 'front' | 'back' }) {
-  if (item.images) return <img src={item.images[side === 'front' ? 0 : 1]} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />;
+  if (item.images) return <img src={item.images[side === 'front' ? 0 : 1]} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />;
   return <MerchArt kind={item.kind} side={side} color={side === 'front' ? item.color : item.altColor} />;
 }
 
@@ -168,7 +168,7 @@ function KitFace({ side }: { side: 'front' | 'back' }) {
   const tee = byKind('tee');
   const hat = byKind('bucket');
   const stickers = byKind('stickers');
-  const art = (item: MerchItem) => <MerchArt kind={item.kind} side={side} color={side === 'front' ? item.color : item.altColor} />;
+  const art = (item: MerchItem) => <ItemFace item={item} side={side} />;
   return (
     <div className="relative h-full w-full">
       <div className="absolute left-[2%] top-[6%] h-[88%] w-[48%]">{art(tee)}</div>

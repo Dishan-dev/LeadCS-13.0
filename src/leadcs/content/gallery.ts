@@ -37,6 +37,10 @@ export type GalleryPhoto = {
   caption?: string;
   /** e.g. 'LeadCS 12.0' */
   edition?: string;
+  /** Shown instead of the category's name. */
+  label?: string;
+  /** Smaller copy for the wall; the full photo opens in the viewer. */
+  wall?: string;
   /** Optional tiny preview image (blurred while the full photo loads). */
   thumb?: string;
   /** Optional colour shown behind the photo while it loads. */
@@ -113,3 +117,42 @@ export const SHOWCASE_MOSAIC = [
 
 /** Index in GALLERY_PHOTOS of a photo, by file name. */
 export const photoIndex = (name: string) => GALLERY_PHOTOS.findIndex((p) => p.src.endsWith(`/${name}.webp`));
+
+/* The rest of LeadCS 12.0: 150 photos in the order they were taken. public/gallery holds each one twice,
+   full/001.avif (opened) and thumb/001.webp (on the wall). */
+const ARCHIVE_COUNT = 150;
+/** Each part of the event, with the number of its first photo. */
+const ARCHIVE_PARTS: { label: string; category: GalleryCategory; from: number }[] = [
+  { label: 'Arrival', category: 'moments', from: 1 },
+  { label: 'Opening', category: 'moments', from: 23 },
+  { label: 'Sessions', category: 'sessions', from: 44 },
+  { label: 'The beach', category: 'obt', from: 66 },
+  { label: 'Theme party', category: 'theme-party', from: 88 },
+  { label: 'Day two', category: 'moments', from: 110 },
+  { label: 'Closing', category: 'moments', from: 131 },
+];
+const ARCHIVE_PORTRAIT = new Set([74, 88, 94, 106, 107, 108, 137, 138]);
+/** Already in GALLERY_PHOTOS, with a caption. */
+const ARCHIVE_TWICE = new Set([72, 81]);
+
+export const ARCHIVE_PHOTOS: GalleryPhoto[] = Array.from({ length: ARCHIVE_COUNT }, (_, i) => i + 1)
+  .filter((n) => !ARCHIVE_TWICE.has(n))
+  .map((n) => {
+    const part = ARCHIVE_PARTS.filter((p) => p.from <= n).pop()!;
+    const file = String(n).padStart(3, '0');
+    const tall = ARCHIVE_PORTRAIT.has(n);
+    return {
+      src: `/gallery/full/${file}.avif`,
+      wall: `/gallery/thumb/${file}.webp`,
+      width: tall ? 853 : 1280,
+      height: tall ? 1280 : 854,
+      category: part.category,
+      label: part.label,
+      alt: `LeadCS 12.0, ${part.label.toLowerCase()}: photo ${n - part.from + 1}`,
+      edition: 'LeadCS 12.0',
+      tone: '#8a7350',
+    };
+  });
+
+/** Everything on /gallery. */
+export const ALL_GALLERY_PHOTOS: GalleryPhoto[] = [...GALLERY_PHOTOS, ...ARCHIVE_PHOTOS];
