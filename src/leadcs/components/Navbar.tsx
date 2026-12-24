@@ -1,30 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { NAV, SITE, type NavId, type NavItem, type PageId } from '../data';
 import { isMusicOn, pauseMusic, resumeMusicIfWanted, toggleMusic } from '../lib/audio';
-import { getLenis, prefersReducedMotion, scrollToTarget } from '../lib/motion';
+import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
 import { navHref, scrollsInPlace } from '../lib/nav';
 import { toneAt } from '../lib/surface';
 import Logo from './Logo';
 
-/** Real-time canvas sine wave: a flat line when muted, a flowing wave while music plays. */
-function SineWave({ active, color }: { active: boolean; color: string }) {
+/** Real-time HTML5 Canvas sine wave (flat line when muted, flowing travelling wave when playing). */
+function SineWave({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
 
   useEffect(() => {
-    const cv = canvasRef.current;
-    if (!cv) return;
-    const ctx = cv.getContext('2d');
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const size = 24;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = size * dpr;
-    cv.height = size * dpr;
+    const size = 24;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
 
     let raf = 0;
     let phase = 0;
@@ -37,35 +37,43 @@ function SineWave({ active, color }: { active: boolean; color: string }) {
       const target = activeRef.current ? 1 : 0;
       const reduce = prefersReducedMotion();
       amp += (target - amp) * (reduce ? 1 : Math.min(1, dt * 10));
-      if (!reduce && (activeRef.current || amp > 0.01)) phase += dt * 7.5;
+      if (!reduce && (activeRef.current || amp > 0.01)) {
+        phase += dt * 7.5;
+      }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = '#1e140d';
+      ctx.lineWidth = 2.1;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
+
+      const xStart = 3;
+      const xEnd = 21;
       const steps = 28;
       for (let i = 0; i <= steps; i++) {
         const u = i / steps;
-        const x = 4 + u * 16;
+        const x = xStart + u * (xEnd - xStart);
         const env = Math.sin(u * Math.PI);
-        const y = size / 2 + Math.sin(u * Math.PI * 2.4 - phase) * env * 4.6 * amp;
+        const y = size / 2 + Math.sin(u * Math.PI * 2.4 - phase) * env * 5.2 * amp;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
 
-      if (activeRef.current || Math.abs(target - amp) > 0.005) raf = requestAnimationFrame(draw);
-      else raf = 0;
+      if (activeRef.current || Math.abs(target - amp) > 0.005) {
+        raf = requestAnimationFrame(draw);
+      } else {
+        raf = 0;
+      }
     };
 
     raf = requestAnimationFrame(draw);
     return () => {
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [active, color]);
+  }, [active]);
 
   return <canvas ref={canvasRef} className="h-6 w-6" aria-hidden="true" />;
 }
@@ -74,22 +82,22 @@ function SineWave({ active, color }: { active: boolean; color: string }) {
 const HOME_SECTIONS: NavId[] = ['venue', 'merch', 'faq', 'contact'];
 
 /**
- * Fixed site header.
- * - lg and up: logo · inline links · [audio] [Register], on a frosted bar once the page scrolls.
- * - below lg: logo · [audio] [Register] [menu], with a slide-over panel for the links.
+ * Fixed-position horizontal pill header (main branch style):
+ * - Left: AIESEC in CS logo
+ * - Center (lg+): Horizontal floating pill bar with spring active pill
+ * - Right: Circular sine-wave audio toggle + glowing Register pill + mobile Menu pill
  */
 export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId }) {
   const [active, setActive] = useState<NavId>(currentPage);
   const [onLight, setOnLight] = useState(currentPage === 'team');
   const [overHero, setOverHero] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState<NavId | null>(null);
   const [musicOn, setMusicOn] = useState(false);
 
+  const clusterRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
 
-  /* ---------- Surface (light / dark), scrolled state, active section ---------- */
   useEffect(() => {
     let triggers: ScrollTrigger[] = [];
     const raf = requestAnimationFrame(() => {
@@ -115,8 +123,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
     });
 
     const checkSurface = () => {
-      const y = 40;
-      setScrolled(window.scrollY > 24);
+      const y = 48;
       if (currentPage !== 'home') {
         const tone = toneAt(y);
         setOnLight(tone ? tone === 'light' : currentPage === 'team');
@@ -124,9 +131,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
         return;
       }
       const contactTop = document.getElementById('contact')?.getBoundingClientRect().top ?? Infinity;
-      const lightTop = document.getElementById('showcase')?.getBoundingClientRect().top ?? Infinity; // cream from the showcase through Merch
-      // The "presents" page and the hero's pale papyrus sky are both cream, so the bar needs dark ink
-      // from the top of the page until the hero has scrolled away.
+      const lightTop = document.getElementById('showcase')?.getBoundingClientRect().top ?? Infinity;
       const heroEl = document.getElementById('home');
       const heroBox = heroEl?.getBoundingClientRect();
       const lightFrom = (document.getElementById('intro') ?? heroEl)?.getBoundingClientRect().top ?? Infinity;
@@ -137,301 +142,330 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
     checkSurface();
     window.addEventListener('scroll', checkSurface, { passive: true });
     window.addEventListener('resize', checkSurface, { passive: true });
+    window.addEventListener('leadcs:surface', checkSurface);
 
     return () => {
       cancelAnimationFrame(raf);
       triggers.forEach((t) => t.kill());
       window.removeEventListener('scroll', checkSurface);
       window.removeEventListener('resize', checkSurface);
+      window.removeEventListener('leadcs:surface', checkSurface);
     };
   }, [currentPage]);
 
-  /* ---------- Music ---------- */
   useEffect(() => {
     setMusicOn(isMusicOn());
     const onAudio = (e: Event) => setMusicOn(Boolean((e as CustomEvent<boolean>).detail));
     window.addEventListener('leadcs:audio', onAudio);
-    // The homepage has its own sound gate; every other page picks the music back up if it was on.
     const detach = currentPage === 'home' ? () => {} : resumeMusicIfWanted();
     return () => {
       window.removeEventListener('leadcs:audio', onAudio);
       detach();
-      pauseMusic({ remember: false });
     };
   }, [currentPage]);
 
-  /* ---------- Mobile panel: Esc, focus trap, scroll lock, close at lg ---------- */
   useEffect(() => {
     if (!open) return;
-    const panel = panelRef.current;
-    const focusables = () => Array.from(panel?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? []);
-    const focusRaf = requestAnimationFrame(() => focusables()[0]?.focus());
-
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
         menuBtnRef.current?.focus();
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      const list = focusables();
-      if (!list.length) return;
-      const first = list[0];
-      const last = list[list.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
       }
     };
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onMq = () => mq.matches && setOpen(false);
-
-    document.documentElement.classList.add('is-locked');
-    getLenis()?.stop();
+    const onPointerDown = (e: PointerEvent) => {
+      if (clusterRef.current && !clusterRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
     window.addEventListener('keydown', onKey);
-    mq.addEventListener('change', onMq);
+    window.addEventListener('pointerdown', onPointerDown);
     return () => {
-      cancelAnimationFrame(focusRaf);
-      document.documentElement.classList.remove('is-locked');
-      getLenis()?.start();
       window.removeEventListener('keydown', onKey);
-      mq.removeEventListener('change', onMq);
+      window.removeEventListener('pointerdown', onPointerDown);
     };
   }, [open]);
 
-  const go = (item: NavItem) => (e: React.MouseEvent) => {
+  const go = (item: NavItem) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     setOpen(false);
-    if (!scrollsInPlace(item, currentPage)) return; // normal page navigation
+    if (!scrollsInPlace(item, currentPage)) {
+      pauseMusic();
+      return;
+    }
     e.preventDefault();
-    const target = item.id === 'home' ? 0 : `#${'section' in item ? item.section : item.id}`;
-    // Wait a frame so the closing panel releases the scroll lock first.
-    requestAnimationFrame(() => scrollToTarget(target));
+    scrollToTarget(item.id === 'home' ? 0 : `#${item.id}`, item.id === 'home' ? 0 : -20);
   };
 
-  const goRegister = (e: React.MouseEvent) => {
-    setOpen(false);
+  const goRegister = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!SITE.registerUrl.startsWith('#')) return;
+    setOpen(false);
+    if (currentPage !== 'home') {
+      pauseMusic();
+      return;
+    }
     e.preventDefault();
-    requestAnimationFrame(() => scrollToTarget(SITE.registerUrl));
+    scrollToTarget(SITE.registerUrl, -20);
   };
 
-  const solid = scrolled && !overHero;
-  const ink = onLight ? 'text-ink' : 'text-papyrus';
-  const hoverInk = onLight ? 'hover:text-gold-deep' : 'hover:text-gold';
+  const homeItem = NAV[0];
 
   return (
-    <>
-      <header data-site-nav className="pointer-events-none fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
-        {/* Frosted bar: appears once the page scrolls, tinted to the surface beneath */}
-        <div
-          aria-hidden="true"
-          className={`absolute inset-0 border-b backdrop-blur-xl backdrop-saturate-150 transition-[opacity,background-color,border-color] duration-500 ${
-            onLight ? 'border-ink/10 bg-[#f6ecd8]/75' : 'border-gold/15 bg-[#120c08]/60'
-          } ${solid ? 'opacity-100' : 'opacity-0'}`}
-        />
-
-        <nav
-          aria-label="Primary"
-          className={`relative mx-auto flex w-full items-center gap-4 px-4 transition-[height] duration-500 ease-[var(--ease-expo)] sm:px-6 lg:gap-6 lg:px-8 xl:px-12 ${
-            solid ? 'h-16 lg:h-[72px]' : 'h-[72px] lg:h-[88px]'
+    <header data-site-nav className="pointer-events-none fixed inset-x-0 top-0 z-[120] select-none transition-opacity duration-700">
+      <nav aria-label="Primary" className="pointer-events-none mx-auto flex h-20 w-full max-w-[1520px] items-center justify-between gap-3 px-4 sm:px-6 md:h-[84px] md:px-8 lg:px-10">
+        {/* Brand Logo (Left) */}
+        <a
+          href={navHref(homeItem, currentPage)}
+          onClick={go(homeItem)}
+          draggable={false}
+          className={`pointer-events-auto shrink-0 select-none rounded-full px-3 py-2 transition-[color,background-color,box-shadow] duration-300 ${
+            onLight ? 'text-ink' : 'text-white'
+          } ${
+            overHero
+              ? 'bg-[#FAF4E8]/88 shadow-[0_10px_28px_-10px_rgba(18,12,8,0.25)] backdrop-blur-md'
+              : currentPage === 'team' && onLight
+                ? 'bg-[#FAF4E8]/80 shadow-[0_8px_24px_-12px_rgba(18,12,8,0.16)] backdrop-blur-md'
+                : 'bg-transparent'
           }`}
         >
-          {/* Brand */}
-          <a
-            href={navHref(NAV[0], currentPage)}
-            onClick={go(NAV[0])}
-            aria-label={`${SITE.name} ${SITE.edition} home`}
-            className={`pointer-events-auto -ml-2 shrink-0 rounded-full px-2 py-2 transition-[color,background-color,box-shadow] duration-300 sm:-ml-3 sm:px-3 ${ink} ${
-              overHero ? 'bg-[#FAF4E8]/85 shadow-[0_10px_28px_-10px_rgba(18,12,8,0.3)] backdrop-blur-[3px]' : 'bg-transparent'
-            }`}
-          >
-            <Logo onLight={onLight} />
-          </a>
+          <Logo onLight={onLight} />
+        </a>
 
-          {/* Desktop links */}
-          <ul className="pointer-events-auto hidden min-w-0 flex-1 items-center justify-center gap-[clamp(0.8rem,1.45vw,2rem)] lg:flex">
-            {NAV.map((item) => {
-              const current = active === item.id;
-              return (
-                <li key={item.id}>
-                  <a
-                    href={navHref(item, currentPage)}
-                    onClick={go(item)}
-                    aria-current={current ? ('page' in item ? 'page' : 'location') : undefined}
-                    className={`group relative inline-flex h-10 items-center whitespace-nowrap font-nav text-[10.5px] font-semibold uppercase tracking-[0.14em] transition-[color,opacity] duration-300 xl:text-[11.5px] xl:tracking-[0.2em] ${
-                      current ? (onLight ? 'text-gold-deep' : 'text-gold') : `${ink} opacity-80 hover:opacity-100`
-                    } ${hoverInk}`}
-                  >
-                    {/* letter-spacing leaves a gap after the last letter: pad the start by the same amount so the
-                        word (and the marker under it) sits truly centred */}
-                    <span className="pl-[0.14em] xl:pl-[0.2em]">{item.label}</span>
-                    {/* hover: a hairline drawn out from the centre */}
-                    {!current && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-1.5 h-px origin-center scale-x-0 bg-current transition-transform duration-500 ease-[var(--ease-expo)] group-hover:scale-x-100"
-                      />
-                    )}
-                    {/* current: two hairlines with a crisp diamond set between them */}
-                    {current && (
-                      <span aria-hidden="true" className="nav-mark absolute inset-x-0 bottom-[3px] flex h-[7px] items-center gap-[3px]">
-                        <span className="h-px flex-1 bg-current" />
-                        <svg viewBox="0 0 8 8" width="7" height="7" className="shrink-0" shapeRendering="geometricPrecision">
-                          <path d="M4 0 8 4 4 8 0 4Z" fill="currentColor" />
-                        </svg>
-                        <span className="h-px flex-1 bg-current" />
-                      </span>
-                    )}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* Right cluster: audio + Register (+ menu below lg) */}
-          <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5 lg:ml-0">
-            <button
-              type="button"
-              onClick={toggleMusic}
-              aria-pressed={musicOn}
-              aria-label={musicOn ? 'Mute ambient music' : 'Play ambient music'}
-              title={musicOn ? 'Mute ambient music' : 'Play ambient music'}
-              className={`hidden h-10 w-10 place-items-center rounded-full border backdrop-blur-md transition-[background-color,border-color,transform] duration-300 active:scale-95 sm:grid ${
-                onLight ? 'border-ink/15 bg-[#FAF4E8]/80 hover:border-gold-deep/60' : 'border-gold/30 bg-[#140d08]/55 hover:border-gold/70'
-              }`}
-            >
-              <SineWave active={musicOn} color={onLight ? '#1e140d' : '#f2e6cc'} />
-            </button>
-
-            <a href={SITE.registerUrl} onClick={goRegister} className="register-cta group">
-              <span className="pl-[0.26em]">Register</span>
-              <span aria-hidden="true" className="register-cta__gem" />
-            </a>
-
-            <button
-              ref={menuBtnRef}
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-expanded={open}
-              aria-controls="mobile-nav"
-              aria-label="Open menu"
-              className={`grid h-10 w-10 place-items-center rounded-full border backdrop-blur-md transition-colors duration-300 lg:hidden ${
-                onLight ? 'border-ink/15 bg-[#FAF4E8]/80 text-ink' : 'border-gold/30 bg-[#140d08]/55 text-papyrus'
-              }`}
-            >
-              <span aria-hidden="true" className="flex w-[18px] flex-col items-end gap-[5px]">
-                <span className="h-px w-full bg-current" />
-                <span className="h-px w-3/4 bg-current" />
-                <span className="h-px w-full bg-current" />
-              </span>
-            </button>
-          </div>
-        </nav>
-      </header>
-
-      {/* Mobile / tablet slide-over */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            key="mobile-nav"
-            className="fixed inset-0 z-[120] lg:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.35 }}
-          >
-            <div aria-hidden="true" onClick={() => setOpen(false)} className="absolute inset-0 bg-[#0b0705]/60 backdrop-blur-[2px]" />
-            <motion.div
-              ref={panelRef}
-              id="mobile-nav"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Site navigation"
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              className="grain absolute inset-y-0 right-0 flex w-[min(88vw,400px)] flex-col overflow-y-auto border-l border-gold/25 bg-[#140d08] px-7 pb-8 pt-6 text-papyrus shadow-[-30px_0_80px_-20px_rgba(0,0,0,0.6)]"
-              data-lenis-prevent
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-nav text-[11px] font-semibold uppercase tracking-[0.3em] text-gold/80">
-                  {SITE.name} {SITE.edition}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    menuBtnRef.current?.focus();
-                  }}
-                  className="inline-flex h-10 items-center gap-2.5 rounded-full border border-gold/30 px-4 font-nav text-[11px] font-semibold uppercase tracking-[0.2em] text-papyrus transition-colors hover:border-gold"
-                >
-                  Close
-                  <span aria-hidden="true" className="relative h-3 w-3">
-                    <span className="absolute left-0 top-1/2 h-px w-full rotate-45 bg-current" />
-                    <span className="absolute left-0 top-1/2 h-px w-full -rotate-45 bg-current" />
-                  </span>
-                </button>
-              </div>
-
-              <div aria-hidden="true" className="mt-6 h-px w-full bg-gradient-to-r from-gold/50 via-gold/15 to-transparent" />
-
-              <ul className="mt-3 flex flex-col">
-                {NAV.map((item, idx) => {
-                  const current = active === item.id;
-                  return (
-                    <motion.li
-                      key={item.id}
-                      initial={{ opacity: 0, x: 24 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.12 + idx * 0.04, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                      className="border-b border-papyrus/[0.08]"
-                    >
-                      <a
-                        href={navHref(item, currentPage)}
-                        onClick={go(item)}
-                        aria-current={current ? ('page' in item ? 'page' : 'location') : undefined}
-                        className={`group flex items-baseline gap-4 py-3.5 font-monument text-[1.3rem] font-semibold uppercase tracking-[0.06em] transition-colors ${
-                          current ? 'text-gold' : 'text-papyrus hover:text-gold'
-                        }`}
-                      >
-                        <span aria-hidden="true" className="tabular w-6 font-nav text-[11px] font-semibold tracking-[0.1em] text-gold/60">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span className="transition-transform duration-500 ease-[var(--ease-expo)] group-hover:translate-x-1">{item.label}</span>
-                        {current && <span aria-hidden="true" className="ml-auto h-[6px] w-[6px] -translate-y-[0.3em] rotate-45 bg-gold" />}
-                      </a>
-                    </motion.li>
-                  );
-                })}
-              </ul>
-
-              <div className="mt-auto flex items-center gap-3 pt-10">
-                <button
-                  type="button"
-                  onClick={toggleMusic}
-                  aria-pressed={musicOn}
-                  aria-label={musicOn ? 'Mute ambient music' : 'Play ambient music'}
-                  className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-gold/30 transition-colors hover:border-gold"
-                >
-                  <SineWave active={musicOn} color="#f2e6cc" />
-                </button>
+        {/* Horizontal Desktop Navigation Links (Center) */}
+        <ul
+          className={`pointer-events-auto hidden items-center gap-0.5 rounded-full border p-1 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300 lg:flex xl:gap-1 ${
+            onLight
+              ? 'border-ink/12 bg-[#FAF4E8]/92 text-ink shadow-[0_10px_28px_-10px_rgba(18,12,8,0.18)]'
+              : 'border-gold/20 bg-night/78 text-papyrus shadow-[0_14px_34px_-10px_rgba(0,0,0,0.55)]'
+          }`}
+        >
+          {NAV.map((item) => {
+            const isActive = active === item.id;
+            return (
+              <li key={item.id} className="relative">
                 <a
-                  href={SITE.registerUrl}
-                  onClick={goRegister}
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-gold/70 bg-gold/10 font-nav text-[12px] font-semibold uppercase tracking-[0.26em] text-papyrus transition-colors hover:bg-gold hover:text-night"
+                  href={navHref(item, currentPage)}
+                  onClick={go(item)}
+                  draggable={false}
+                  aria-current={isActive ? ('page' in item ? 'page' : 'location') : undefined}
+                  className={`relative z-10 inline-flex h-10 cursor-pointer select-none items-center whitespace-nowrap rounded-full px-3 font-nav text-[11px] font-bold uppercase tracking-[0.11em] transition-colors duration-200 xl:px-4 xl:text-[11.5px] xl:tracking-[0.13em] ${
+                    isActive
+                      ? onLight
+                        ? 'text-terracotta'
+                        : 'text-gold'
+                      : onLight
+                        ? 'text-ink/80 hover:bg-ink/[0.06] hover:text-ink'
+                        : 'text-papyrus/80 hover:bg-white/10 hover:text-white'
+                  }`}
                 >
-                  Register <ArrowUpRight size={15} aria-hidden="true" />
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className={`pointer-events-none absolute inset-0 -z-10 rounded-full ${
+                        onLight ? 'bg-terracotta/12' : 'bg-gold/16'
+                      }`}
+                    />
+                  )}
+                  {item.label}
                 </a>
-              </div>
-              <p className="mt-6 font-body text-[12px] uppercase tracking-[0.24em] text-papyrus/40">{SITE.org}</p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Right Side Cluster: Audio Toggle + Register CTA + Mobile Menu */}
+        <div ref={clusterRef} className="pointer-events-auto relative flex shrink-0 items-center gap-2 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={toggleMusic}
+            aria-pressed={musicOn}
+            aria-label={musicOn ? 'Mute ambient music' : 'Play ambient music'}
+            title={musicOn ? 'Mute ambient music' : 'Play ambient music'}
+            className="hidden h-10 w-10 place-items-center rounded-full border border-ink/10 bg-[#FAF4E8]/95 text-ink shadow-[0_8px_22px_-6px_rgba(18,12,8,0.26)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 sm:grid"
+          >
+            <SineWave active={musicOn} />
+          </button>
+
+          {/* Compact Register CTA Pill */}
+          <div className="relative inline-flex rounded-full p-[1.5px]">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-[2px] overflow-hidden rounded-full opacity-65 blur-[5px]"
+            >
+              <span
+                className="register-glow-ring absolute left-1/2 top-1/2 h-[260%] w-[260%]"
+                style={{
+                  background:
+                    'conic-gradient(from 0deg, #e8b243, #fff3cf, #c85a24, #f3b75e, #e8b243)',
+                }}
+              />
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+            >
+              <span
+                className="register-glow-ring absolute left-1/2 top-1/2 h-[260%] w-[260%]"
+                style={{
+                  background:
+                    'conic-gradient(from 0deg, #e8b243, #fff3cf, #c85a24, #f3b75e, #e8b243)',
+                }}
+              />
+            </span>
+
+            <a
+              href={SITE.registerUrl}
+              onClick={goRegister}
+              draggable={false}
+              className="group relative z-10 inline-flex h-10 select-none items-center overflow-hidden rounded-full bg-night px-4 font-nav text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 sm:px-5 xl:text-[11.5px]"
+            >
+              <ArrowRight
+                size={14}
+                strokeWidth={2.4}
+                aria-hidden="true"
+                className="absolute left-4 -translate-x-4 opacity-0 transition-[transform,opacity] duration-500 ease-[var(--ease-expo)] group-hover:translate-x-0 group-hover:opacity-100"
+              />
+              <span className="transition-transform duration-500 ease-[var(--ease-expo)] group-hover:translate-x-2.5">
+                Register
+              </span>
+              <span
+                aria-hidden="true"
+                className="ml-2 h-1.5 w-1.5 rounded-full bg-gold transition-[transform,opacity] duration-400 ease-[var(--ease-expo)] group-hover:scale-0 group-hover:opacity-0"
+              />
+            </a>
+          </div>
+
+          {/* Mobile / Tablet Menu Pill */}
+          <button
+            ref={menuBtnRef}
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="nav-menu-drawer"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            className="group relative inline-flex h-10 items-center gap-2 rounded-full border border-ink/10 bg-[#FAF4E8] px-3.5 font-nav text-[11px] font-bold uppercase tracking-[0.14em] text-ink shadow-[0_8px_22px_-6px_rgba(18,12,8,0.26)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 lg:hidden"
+          >
+            <span className="relative block h-[1.15em] w-[3.9em] overflow-hidden text-left leading-[1.15]">
+              <span
+                className={`block transition-transform duration-500 ease-[var(--ease-expo)] ${
+                  open ? '-translate-y-full' : 'translate-y-0'
+                }`}
+              >
+                Menu
+              </span>
+              <span
+                className={`absolute inset-x-0 top-full block transition-transform duration-500 ease-[var(--ease-expo)] ${
+                  open ? '-translate-y-full' : 'translate-y-0'
+                }`}
+              >
+                Close
+              </span>
+            </span>
+
+            <span
+              aria-hidden="true"
+              className={`relative flex h-3.5 w-3.5 items-center justify-between transition-transform duration-500 ease-[var(--ease-expo)] ${
+                open ? 'rotate-90' : 'rotate-0 group-hover:rotate-[55deg]'
+              }`}
+            >
+              <span className="h-[4px] w-[4px] rounded-full bg-ink" />
+              <span className="h-[4px] w-[4px] rounded-full bg-ink" />
+            </span>
+          </button>
+
+          {/* Mobile / Tablet Dropdown Navigation Drawer */}
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                id="nav-menu-drawer"
+                role="dialog"
+                aria-label="Site navigation"
+                initial={{ opacity: 0, y: -12, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, scale: 0.96 }}
+                transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                onPointerLeave={() => setHovered(null)}
+                className="absolute right-0 top-[calc(100%+12px)] w-[min(88vw,320px)] origin-top-right overflow-hidden rounded-[26px] border border-ink/10 bg-[#FAF4E8] p-2.5 text-ink shadow-[0_28px_70px_-12px_rgba(18,12,8,0.5)] lg:hidden"
+              >
+                <ul className="flex flex-col gap-0.5">
+                  {NAV.map((item, idx) => {
+                    const isActive = active === item.id;
+                    const isHovered = hovered === item.id;
+                    return (
+                      <motion.li
+                        key={item.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.03 + idx * 0.03, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                      >
+                        <a
+                          href={navHref(item, currentPage)}
+                          onClick={go(item)}
+                          aria-current={isActive ? ('page' in item ? 'page' : 'location') : undefined}
+                          onPointerEnter={() => setHovered(item.id)}
+                          onFocus={() => setHovered(item.id)}
+                          className={`group/item relative flex h-11 items-center justify-between rounded-full px-4 font-nav text-[13px] font-semibold uppercase tracking-[0.1em] ${
+                            isActive ? 'text-terracotta' : 'text-ink'
+                          }`}
+                        >
+                          {(isHovered || isActive) && (
+                            <motion.span
+                              layoutId="nav-menu-pill"
+                              className={`absolute inset-0 rounded-full ${
+                                isActive && !isHovered ? 'bg-terracotta/10' : 'bg-[#EAD9B5]'
+                              }`}
+                              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                            />
+                          )}
+
+                          <span
+                            className={`relative z-10 transition-transform duration-300 ease-[var(--ease-expo)] ${
+                              isHovered ? 'translate-x-1' : 'translate-x-0'
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+
+                          <span className="relative z-10 flex h-5 w-5 items-center justify-center">
+                            <span
+                              aria-hidden="true"
+                              className={`h-2 w-2 rounded-full bg-terracotta transition-[transform,opacity] duration-300 ease-[var(--ease-expo)] ${
+                                isActive && !isHovered ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+                              }`}
+                            />
+                            <ArrowRight
+                              size={16}
+                              strokeWidth={2}
+                              aria-hidden="true"
+                              className={`absolute text-ink transition-[transform,opacity] duration-300 ease-[var(--ease-expo)] ${
+                                isHovered ? 'translate-x-0 opacity-100' : '-translate-x-2.5 opacity-0'
+                              }`}
+                            />
+                          </span>
+                        </a>
+                      </motion.li>
+                    );
+                  })}
+                </ul>
+                <div className="mt-2 flex items-center justify-between border-t border-ink/10 px-4 pt-2.5 pb-1">
+                  <span className="font-nav text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+                    {SITE.name} {SITE.edition} · {SITE.org}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleMusic}
+                    aria-pressed={musicOn}
+                    aria-label={musicOn ? 'Mute ambient music' : 'Play ambient music'}
+                    className="grid h-8 w-8 place-items-center rounded-full border border-ink/15 bg-white sm:hidden"
+                  >
+                    <SineWave active={musicOn} />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </nav>
+    </header>
   );
 }
