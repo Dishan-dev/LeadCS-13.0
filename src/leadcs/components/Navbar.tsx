@@ -315,6 +315,8 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
 
             <a
               href={SITE.registerUrl}
+              target={!SITE.registerUrl.startsWith('#') ? '_blank' : undefined}
+              rel={!SITE.registerUrl.startsWith('#') ? 'noreferrer' : undefined}
               onClick={goRegister}
               draggable={false}
               className="group relative z-10 inline-flex h-10 select-none items-center overflow-hidden rounded-full bg-night px-4 font-nav text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 sm:px-5 xl:text-[11.5px]"

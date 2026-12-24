@@ -235,6 +235,8 @@ function ReserveLink({ children, strong = false }: { children: ReactNode; strong
   return (
     <a
       href={SITE.registerUrl}
+      target={!SITE.registerUrl.startsWith('#') ? '_blank' : undefined}
+      rel={!SITE.registerUrl.startsWith('#') ? 'noreferrer' : undefined}
       onClick={(e) => {
         if (SITE.registerUrl.startsWith('#')) {
           e.preventDefault();

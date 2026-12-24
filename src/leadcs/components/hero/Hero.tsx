@@ -188,6 +188,8 @@ export default function Hero() {
           <a
             ref={cta}
             href={SITE.registerUrl}
+            target={!SITE.registerUrl.startsWith('#') ? '_blank' : undefined}
+            rel={!SITE.registerUrl.startsWith('#') ? 'noreferrer' : undefined}
             onClick={onRegister}
             className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-night px-7 font-nav text-[13px] font-bold uppercase tracking-[0.14em] text-papyrus shadow-[0_14px_32px_-10px_rgba(18,12,8,0.55)] transition-[background-color,color,transform] duration-500 ease-[var(--ease-expo)] hover:bg-gold hover:text-night active:scale-95 md:h-[54px] md:px-8 md:text-[14px]"
           >

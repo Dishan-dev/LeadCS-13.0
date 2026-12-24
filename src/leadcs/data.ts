@@ -13,8 +13,8 @@ export const SITE = {
   /** [INSERT_LOGO_PATH], e.g. '/assets/aiesec-uom-logo.svg'. Empty = built-in wordmark. */
   logoSrc: '',
 
-  /** Where every Register CTA points. String '#contact' scrolls to the footer; use a URL to open it directly. */
-  registerUrl: '#contact',
+  /** Where every Register CTA points. Currently the LeadCS 13.0 sensing form (temporary). */
+  registerUrl: 'http://click.aiesec.lk/cs/leadcs13-sensing-form',
   /** Final "Register now" button in the footer. Currently the LeadCS 13.0 sensing form (temporary). */
   registerFormUrl: 'http://click.aiesec.lk/cs/leadcs13-sensing-form',
 
