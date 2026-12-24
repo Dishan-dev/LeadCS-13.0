@@ -5,6 +5,7 @@ const ON_EVERY_PAGE = new Set<string>(['contact']);
 
 /** Where a nav item points from the given page. */
 export function navHref(item: NavItem, current: PageId): string {
+  if (item.id === 'home') return current === 'home' ? '#home' : '/#home';
   if ('page' in item) return item.page;
   if (current === 'home' || ON_EVERY_PAGE.has(item.section)) return `#${item.section}`;
   return `/#${item.section}`;
@@ -17,7 +18,7 @@ export function scrollsInPlace(item: NavItem, current: PageId): boolean {
 }
 
 /** Homepage sections a visitor can deep-link to from another page (/#venue etc.). */
-export const DEEP_LINK_SECTIONS: string[] = [...NAV.flatMap((n) => ('section' in n ? [n.section as string] : [])), 'about', 'showcase'];
+export const DEEP_LINK_SECTIONS: string[] = ['home', ...NAV.flatMap((n) => ('section' in n ? [n.section as string] : [])), 'about', 'showcase'];
 
 /** The homepage section named in the URL hash, if it is one we can jump straight to. */
 export function deepLinkTarget(): HTMLElement | null {

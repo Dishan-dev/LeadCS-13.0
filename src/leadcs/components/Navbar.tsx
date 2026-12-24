@@ -193,7 +193,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
       return;
     }
     e.preventDefault();
-    scrollToTarget(item.id === 'home' ? 0 : `#${item.id}`, item.id === 'home' ? 0 : -20);
+    scrollToTarget(`#${item.id}`, item.id === 'home' ? 0 : -20);
   };
 
   const goRegister = (e: React.MouseEvent<HTMLAnchorElement>) => {
