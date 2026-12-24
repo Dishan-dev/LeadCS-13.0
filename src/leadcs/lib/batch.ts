@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+// the scenes share many pictures: fetch and decode each one once
+THREE.Cache.enabled = true;
+
 /**
  * Joins still meshes that share a material into a few big ones, so a frame takes far fewer draw calls.
  * They are grouped by stretches of `span` along z, so what is behind the camera can still be skipped.
@@ -46,32 +49,120 @@ export function batchStatic(scene: THREE.Scene, moving: THREE.Object3D[], span =
   for (const g of used) g.dispose();
 }
 
+/** A loading manager for pictures from other websites: `main` waits for them, but not past the first few seconds of the visit. */
+export function lateGuests(main: THREE.LoadingManager, until = 4500) {
+  let waiting = true;
+  const enough = () => {
+    if (waiting) main.itemEnd('guests');
+    waiting = false;
+  };
+  main.itemStart('guests');
+  setTimeout(enough, Math.max(400, until - performance.now()));
+  return new THREE.LoadingManager(enough);
+}
+
+type Prepare = {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.Camera;
+  /** Which kinds of drawing the scene does: straight to the screen, into textures (reflections, the finishing pass), or both. */
+  into: 'screen' | 'texture' | 'both';
+  draw: () => void;
+  /** Things this screen shape never shows. */
+  never?: THREE.Object3D[];
+  stopped: () => boolean;
+  onProgress?: (amount: number) => void;
+};
+
+const pause = (ms = 0) => new Promise<void>((r) => setTimeout(r, ms));
+
 /**
- * Sends textures and shaders to the graphics chip ahead of time, a little per frame, so nothing
- * freezes the first time it scrolls into view.
+ * Gets a scene fully onto the graphics chip before anyone sees it: textures and shaders a little at a time,
+ * then everything drawn once out of sight, also what is still hidden or behind the camera.
+ * Without this each of those would freeze the page the first time it scrolls into view.
  */
-export async function warmUp(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, toScreen: boolean, stopped: () => boolean) {
+export async function prepareScene({ renderer, scene, camera, into, draw, never = [], stopped, onProgress }: Prepare) {
+  // asking whether each shader is fine makes the browser stop and wait for it
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
+
   const textures = new Set<THREE.Texture>();
+  const kinds = new Map<string, THREE.Object3D>();
   scene.traverse((o) => {
-    const mats = (o as THREE.Mesh).material;
-    for (const mat of Array.isArray(mats) ? mats : mats ? [mats] : []) {
-      for (const v of Object.values(mat)) if (v instanceof THREE.Texture && v.image && !(v as THREE.DataTexture).isRenderTargetTexture) textures.add(v);
+    const m = o as THREE.Mesh;
+    for (const mat of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) {
+      const uniforms = Object.values((mat as THREE.ShaderMaterial).uniforms ?? {}).map((u) => u?.value);
+      for (const v of [...Object.values(mat), ...uniforms]) if (v instanceof THREE.Texture && v.image && !(v as THREE.DataTexture).isRenderTargetTexture) textures.add(v);
+      if (!m.children.length) kinds.set(`${mat.uuid}${(m as THREE.InstancedMesh).isInstancedMesh}${m.receiveShadow}`, m);
     }
   });
+  const steps = textures.size + kinds.size;
+  let n = 0;
+  let rested = performance.now();
+  const step = () => {
+    onProgress?.((0.8 * ++n) / steps);
+    if (performance.now() - rested < 12) return;
+    return pause().then(() => (rested = performance.now()));
+  };
   for (const t of textures) {
     if (stopped()) return;
     renderer.initTexture(t);
-    await new Promise((r) => setTimeout(r, 24));
+    await step();
+  }
+
+  // Shaders differ between drawing into a texture and to the screen, so ask for the kinds this scene really uses.
+  // They compile in the background; one kind at a time keeps the page alive while they are handed over.
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  const jobs: Promise<unknown>[] = [];
+  const compile = (o: THREE.Object3D) => {
+    if (into !== 'screen') {
+      renderer.setRenderTarget(target);
+      jobs.push(renderer.compileAsync(o, camera, scene));
+      renderer.setRenderTarget(null);
+    }
+    if (into !== 'texture') jobs.push(renderer.compileAsync(o, camera, scene));
+  };
+  for (const o of kinds.values()) {
+    if (stopped()) return;
+    compile(o);
+    await step();
   }
   if (stopped()) return;
-  // Shaders differ between drawing into a texture (reflections, the finishing pass) and straight to the
-  // screen (phones), so ask for the kinds this scene really uses. They compile in the background.
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
-  const before = renderer.getRenderTarget();
-  renderer.setRenderTarget(target);
-  const jobs = [renderer.compileAsync(scene, camera)];
-  renderer.setRenderTarget(before);
-  if (toScreen) jobs.push(renderer.compileAsync(scene, camera));
-  await Promise.all(jobs);
+  compile(scene);
+  onProgress?.(0.85);
+  await Promise.race([Promise.all(jobs), pause(12000)]);
   target.dispose();
+  if (stopped()) return;
+
+  const culled: THREE.Object3D[] = [];
+  const hidden: THREE.Object3D[] = [];
+  scene.traverse((o) => {
+    if (o.frustumCulled) culled.push(o);
+    if (!o.visible && !never.includes(o)) hidden.push(o);
+  });
+  for (const o of culled) o.frustumCulled = false;
+  for (const o of hidden) o.visible = true;
+  renderer.shadowMap.needsUpdate = true;
+  draw();
+  for (const o of culled) o.frustumCulled = true;
+  for (const o of hidden) o.visible = false;
+  renderer.shadowMap.needsUpdate = true;
+  onProgress?.(0.95);
+  await pause();
+}
+
+/**
+ * How much of the full resolution this device can draw smoothly, 0..1, from timing a few frames.
+ * Deciding it before the scene is shown avoids changing the size, and a stutter, in the middle of a scroll.
+ */
+export function affordable(renderer: THREE.WebGLRenderer, draw: () => void) {
+  const gl = renderer.getContext();
+  const px = new Uint8Array(4);
+  let best = Infinity;
+  for (let i = 0; i < 9; i++) {
+    const t = performance.now();
+    draw();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // waits until the frame is really done
+    if (i) best = Math.min(best, performance.now() - t);
+  }
+  return Math.min(1, Math.sqrt(20 / best));
 }

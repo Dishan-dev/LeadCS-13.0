@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { motion } from 'framer-motion';
 import { FAQS, type FaqItem } from '../../data';
+import { rehearse } from '../../lib/graphics';
 import SectionHeading from '../SectionHeading';
 import { watchScreen } from '../walk';
 import { Sand } from './sand';
@@ -82,6 +83,8 @@ export default function FaqTablets() {
       clearTimeout(timer);
     };
   }, []);
+
+  useEffect(() => void rehearse([...list.current!.children].slice(0, 3), 'evening-questions river-text'), []);
 
   const toggle = (i: number) =>
     setOpen((o) => {

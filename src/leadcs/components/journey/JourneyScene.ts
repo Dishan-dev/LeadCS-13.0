@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MERCH } from '../../data';
 import { glowTexture, worldUV } from '../intro/TombScene';
 import { Finish } from '../finish';
-import { batchStatic, warmUp } from '../../lib/batch';
+import { affordable, batchStatic, lateGuests, prepareScene } from '../../lib/batch';
 import { drawScale, lowerDrawScale } from '../../lib/quality';
 import { HALL_BAY, HALL_TOP, buildHall, torchWeights } from '../river/hall';
 import { buildBoat, buildWater } from '../river/props';
@@ -44,6 +44,8 @@ export class JourneyScene {
   private camera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
   private raf = 0;
   private loading = new THREE.LoadingManager();
+  /** Resolves when everything is loaded and has been drawn once. */
+  readonly prepared: Promise<void>;
   private running = false;
   private disposed = false;
   private clock = new THREE.Clock(false);
@@ -62,7 +64,6 @@ export class JourneyScene {
   private boat!: THREE.Group;
   private dawnlight = new THREE.DirectionalLight(0xff9a56, 0);
   private warm = false;
-  private primed = false;
   private door!: SealedDoor;
   /** Seconds since the seal was pressed, or -1. */
   private pressed = -1;
@@ -91,6 +92,7 @@ export class JourneyScene {
     private canvas: HTMLCanvasElement,
     private read: () => { stop: number; hidden: boolean },
     private onFrame: (stop: number) => void,
+    onProgress?: (amount: number) => void,
   ) {
     const dpr = window.devicePixelRatio || 1;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
@@ -99,19 +101,38 @@ export class JourneyScene {
     this.scene.background = new THREE.Color(0x07060b);
     this.scene.fog = new THREE.FogExp2(0x07060b, 0.03);
     this.finish = new Finish(this.renderer, this.scene, this.camera, !this.phone, 0.3);
-    this.loading.onLoad = () => {
-      this.loading.onLoad = () => {};
-      void warmUp(this.renderer, this.scene, this.camera, this.phone, () => this.disposed).then(() => (this.warm = true));
-    };
+    this.prepared = new Promise((ok) => (this.loading.onLoad = () => void this.prepare(onProgress).then(ok)));
     this.build();
     this.onResize();
     window.addEventListener('resize', this.onResize);
     window.addEventListener('pointermove', this.onPointer, { passive: true });
   }
 
+  /** Loads everything onto the graphics chip and settles how sharp this device can draw it. */
+  private async prepare(onProgress?: (amount: number) => void) {
+    this.loading.onLoad = () => {};
+    const draw = () => this.finish.render(0);
+    this.camera.position.copy((this.tall && STOPS[0].posTall) || STOPS[0].pos);
+    this.camera.lookAt((this.tall && STOPS[0].lookTall) || STOPS[0].look);
+    await prepareScene({ renderer: this.renderer, scene: this.scene, camera: this.camera, into: this.phone ? 'both' : 'texture', draw, stopped: () => this.disposed, onProgress });
+    if (this.disposed) return new Promise<void>(() => {});
+    const full = Math.min(window.devicePixelRatio || 1, 1.5);
+    // a cautious first guess, counted from full sharpness; a device that still struggles goes lower while running
+    const res = Math.min(this.res, Math.max(this.res * affordable(this.renderer, draw), full * (this.phone ? 0.7 : 0.85)));
+    if (res < this.res * 0.97) {
+      this.res = res;
+      lowerDrawScale(res / full);
+      this.onResize();
+      draw();
+    }
+    this.warm = true;
+  }
+
   private build() {
     const loader = new THREE.TextureLoader(this.loading);
     loader.setCrossOrigin('anonymous');
+    // these come from other websites: wait for them, but not for long
+    const photos = new THREE.TextureLoader(lateGuests(this.loading)).setCrossOrigin('anonymous');
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const tex = (file: string, color = true) => {
       const t = loader.load(A + file);
@@ -275,9 +296,10 @@ export class JourneyScene {
         mat.map = mat.emissiveMap = t;
         mat.emissiveIntensity = 0.42; // readable even away from the torch
         mat.needsUpdate = true;
+        if (this.warm) this.renderer.initTexture(t);
       };
       const fallback = '/assets/prophecy-crowd.jpg';
-      loader.load(photo.src || fallback, show, undefined, () => loader.load(fallback, show));
+      photos.load(photo.src || fallback, show, undefined, () => photos.load(fallback, show));
       const m = mesh(new THREE.PlaneGeometry(w, h), mat, g);
       m.position.set(0, y, 0.19);
       m.userData.index = i;
@@ -499,11 +521,8 @@ export class JourneyScene {
 
     /* where we are: ease along the route itself, so fast scrolling never cuts through a wall */
     const { stop, hidden } = this.read();
-    // under the river: draw just once, when the shaders are ready, so the first real frame is not the slow one
-    if (hidden) {
-      if (!this.warm || this.primed) return;
-      this.primed = true;
-    }
+    if (hidden) return;
+    if (!this.warm) return this.onFrame(stop); // still loading: the words are there already
     this.at = this.at < 0 ? stop : this.at + (stop - this.at) * (1 - Math.pow(0.004, Math.min(0.2, raw)));
     const at = this.at;
     const i = Math.min(STOPS.length - 2, Math.floor(at));

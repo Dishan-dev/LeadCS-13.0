@@ -4,7 +4,9 @@ import Faq from '../Faq';
 import { canRun3D } from '../walk';
 import FaqTablets from './FaqTablets';
 
-const LanternNight = lazy(() => import('./LanternNight'));
+const load = () => import('./LanternNight');
+const LanternNight = lazy(load);
+if (canRun3D()) void load();
 
 /**
  * Evening on the river, the end of the journey: the questions at sunset, then lantern night.

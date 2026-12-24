@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { glowTexture } from '../intro/TombScene';
 import { Finish } from '../finish';
-import { batchStatic, warmUp } from '../../lib/batch';
+import { affordable, batchStatic, prepareScene } from '../../lib/batch';
 import { drawScale, lowerDrawScale } from '../../lib/quality';
 import { buildTitle, type Title } from '../river/letters';
 import { buildBoat, buildEveningSky, buildWater, palmGeometry, frondTexture, pyramidGeometry } from '../river/props';
@@ -37,6 +37,9 @@ export class NightScene {
   private finish: Finish;
   private raf = 0;
   private loading = new THREE.LoadingManager();
+  /** Resolves when everything is loaded and has been drawn once. */
+  readonly prepared: Promise<void>;
+  private warm = false;
   private running = false;
   private disposed = false;
   private tall = false;
@@ -68,17 +71,14 @@ export class NightScene {
   private near = new THREE.PointLight(0xffa552, 0, 16, 1.6);
 
   /** @param read how late it is, and how far the footer has been scrolled; both 0..1 */
-  constructor(private canvas: HTMLCanvasElement, private read: () => { dusk: number; lanterns: number }) {
+  constructor(private canvas: HTMLCanvasElement, private read: () => { dusk: number; lanterns: number }, private covered: () => boolean, onProgress?: (amount: number) => void) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
     this.res = this.cap * drawScale();
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
     this.scene.fog = this.fog;
     this.finish = new Finish(this.renderer, this.scene, this.camera, !this.phone, 0.42);
-    this.loading.onLoad = () => {
-      this.loading.onLoad = () => {};
-      void warmUp(this.renderer, this.scene, this.camera, this.phone, () => this.disposed);
-    };
+    this.prepared = new Promise((ok) => (this.loading.onLoad = () => void this.prepare(onProgress).then(ok)));
     this.build();
     this.onResize();
     window.addEventListener('resize', this.onResize);
@@ -87,6 +87,24 @@ export class NightScene {
 
   private get cap() {
     return Math.min(window.devicePixelRatio || 1, this.phone ? 1.25 : 1.5);
+  }
+
+  /** Loads everything onto the graphics chip and settles how sharp this device can draw it. */
+  private async prepare(onProgress?: (amount: number) => void) {
+    this.loading.onLoad = () => {};
+    const draw = () => this.finish.render(0);
+    await prepareScene({ renderer: this.renderer, scene: this.scene, camera: this.camera, into: this.phone ? 'both' : 'texture', draw, never: [this.tall ? this.wide.group : this.stacked.group], stopped: () => this.disposed, onProgress });
+    if (this.disposed) return new Promise<void>(() => {});
+    const full = this.cap;
+    // a cautious first guess, counted from full sharpness; a device that still struggles goes lower while running
+    const res = Math.min(this.res, Math.max(this.res * affordable(this.renderer, draw), full * (this.phone ? 0.7 : 0.85)));
+    if (res < this.res * 0.97) {
+      this.res = res;
+      lowerDrawScale(res / full);
+      this.onResize();
+      draw();
+    }
+    this.warm = true;
   }
 
   private build() {
@@ -220,7 +238,7 @@ export class NightScene {
   private loop = () => {
     if (!this.running || this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
-    if (document.hidden) return;
+    if (document.hidden || !this.warm || this.covered()) return;
     const raw = this.clock.getDelta();
     const dt = Math.min(0.05, raw);
     const t = (this.time += dt);

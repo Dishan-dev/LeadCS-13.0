@@ -17,10 +17,11 @@ let hull: GainNode;
 let timer = 0;
 let shown: Place = { level: 0, inside: 0 };
 
-function noise(c: AudioContext, seconds: number, brown: boolean) {
-  const n = Math.floor(seconds * c.sampleRate);
-  const fade = Math.floor(0.5 * c.sampleRate);
-  const buf = c.createBuffer(2, n, c.sampleRate);
+function noise(seconds: number, brown: boolean) {
+  const sampleRate = 48000;
+  const n = Math.floor(seconds * sampleRate);
+  const fade = Math.floor(0.5 * sampleRate);
+  const buf = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate });
   for (let ch = 0; ch < 2; ch++) {
     const raw = new Float32Array(n + fade);
     let last = 0;
@@ -37,6 +38,16 @@ function noise(c: AudioContext, seconds: number, brown: boolean) {
     }
   }
   return buf;
+}
+
+let water: { deep: AudioBuffer; light: AudioBuffer } | null = null;
+/** Works out the sound of the water ahead of time, so the page does not stall when it is first heard. */
+export function prepareRiverSound() {
+  try {
+    water ??= { deep: noise(9, true), light: noise(7, false) };
+  } catch {
+    // no Web Audio: the music plays on its own
+  }
 }
 
 function build() {
@@ -56,8 +67,8 @@ function build() {
     o.connect(new GainNode(c, { gain: depth })).connect(g.gain);
     o.start();
   };
-  const deep = noise(c, 9, true);
-  const light = noise(c, 7, false);
+  prepareRiverSound();
+  const { deep, light } = water!;
 
   const current = new GainNode(c, { gain: 0.5 });
   loop(deep).connect(new BiquadFilterNode(c, { type: 'bandpass', frequency: 420, Q: 0.35 })).connect(current).connect(tone);

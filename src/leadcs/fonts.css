@@ -1,0 +1,37 @@
+/* The site's own copies of its fonts, so nothing waits for another website. Licences: public/assets/fonts/LICENSE.txt */
+@font-face {
+  font-family: 'Caesar Dressing';
+  src: url('/assets/fonts/caesar-dressing.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Cairo';
+  src: url('/assets/fonts/cairo.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Cinzel';
+  src: url('/assets/fonts/cinzel.woff2') format('woff2');
+  font-weight: 500 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* every hieroglyph: only fetched if the site uses a sign that the small file below does not have */
+@font-face {
+  font-family: 'Noto Sans Egyptian Hieroglyphs';
+  src: url('/assets/fonts/hieroglyphs-all.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+13000-1342E;
+}
+@font-face {
+  font-family: 'Noto Sans Egyptian Hieroglyphs';
+  src: url('/assets/fonts/hieroglyphs.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+13000, U+13050, U+13080, U+130C0, U+130ED, U+1313F, U+13153, U+13191, U+13193, U+131A3, U+131CB, U+131F3, U+13216, U+13217, U+13250, U+132AA, U+132B9, U+132BD, U+132F4, U+132F9, U+13300, U+13302, U+1337F, U+1339B, U+133CF, U+1340D;
+}

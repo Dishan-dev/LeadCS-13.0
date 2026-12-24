@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Play } from 'lucide-react';
 import { AGENDA, SITE } from '../../data';
 import { scrollToTarget } from '../../lib/motion';
-import { setRiver } from '../../lib/riverSound';
-import { sceneReady } from '../../lib/sceneBus';
+import { fontsReady, report, turn } from '../../lib/graphics';
+import { prepareRiverSound, setRiver } from '../../lib/riverSound';
 import { FACTS, STATEMENT } from '../About';
 import AftermovieModal from '../AftermovieModal';
 import { Day } from '../Agenda';
@@ -74,29 +74,34 @@ export default function River({ fallback }: { fallback: ReactNode }) {
 
     const viewer = watchScreen((visible) => {
       onScreen = visible;
-      scene?.setRunning(visible || stillFading(el, st));
+      // it already lies under the end of the intro, but only draws once that begins to fade
+      scene?.setRunning(arrived && (visible || stillFading(el, st)));
       if (!visible) setRiver('river', 0);
     }, '10% 0px');
     const build = () => {
       if (scene || gone) return;
       try {
-        scene = new RiverScene(canvas.current!, read, onFrame, () => st.style.visibility === 'hidden' && read() >= AT_INSIDE - 0.01);
+        scene = new RiverScene(canvas.current!, read, onFrame, () => st.style.visibility === 'hidden' && read() >= AT_INSIDE - 0.01, (n) => report('river', n * 0.98));
       } catch {
+        report('river', 1);
         return setEnabled(false);
       }
       viewer.observe(el);
-      if (arrived) scene.land();
-      setReady(true);
+      void scene.prepared.then(() => {
+        if (gone) return;
+        prepareRiverSound();
+        if (arrived) scene?.land();
+        setReady(true);
+        report('river', 1);
+      });
     };
-    // built while the visitor is still at the gate, after the gate itself has loaded
-    let timer = 0;
-    void sceneReady.then(() => document.fonts.ready).then(() => (timer = window.setTimeout(build, 900)));
+    void Promise.all([turn('river'), fontsReady]).then(build);
 
     const onLanded = () => {
       arrived = true;
       setLanded(true);
-      build();
       scene?.land();
+      scene?.setRunning(onScreen);
     };
     window.addEventListener('leadcs:landed', onLanded, { once: true });
 
@@ -117,7 +122,6 @@ export default function River({ fallback }: { fallback: ReactNode }) {
       gone = true;
       window.removeEventListener('scroll', cover);
       setRiver('river', 0);
-      clearTimeout(timer);
       viewer.disconnect();
       window.removeEventListener('leadcs:landed', onLanded);
       st.removeEventListener('pointermove', onMove);

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { MERCH, MOMENTS, SITE, VENUE, type Photo } from '../../data';
 import { getLenis, scrollToTarget } from '../../lib/motion';
+import { fontsReady, report, turn } from '../../lib/graphics';
 import { setRiver } from '../../lib/riverSound';
-import { on, sceneReady } from '../../lib/sceneBus';
 import InfiniteLayersShowcase from '../InfiniteLayersShowcase';
 import { PartnerNames } from '../Partners';
 import PhotoLightbox from '../PhotoLightbox';
@@ -90,35 +90,21 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
     let gone = false;
     const build = () => {
       if (scene || gone) return;
-      builder.disconnect();
       try {
-        scene = sceneRef.current = new JourneyScene(canvas.current!, read, onFrame);
+        scene = sceneRef.current = new JourneyScene(canvas.current!, read, onFrame, (n) => report('temple', n * 0.98));
         viewer.observe(el);
+        void scene.prepared.then(() => report('temple', 1));
       } catch {
+        report('temple', 1);
         setEnabled(false);
       }
     };
-    // at the latest while the visitor is still in the section above; only drawn when it is on screen
-    const builder = watchScreen((visible) => visible && build(), '200% 0px');
     const viewer = watchScreen((visible) => {
       onScreen = visible;
       scene?.setRunning(visible || stillFading(el, st));
       if (!visible) setRiver('temple', 0);
     }, '25% 0px');
-    builder.observe(el);
-    // computers build it earlier, while the visitor is still at the gate: building takes a moment, and
-    // doing it in the middle of the voyage would make the boat stutter
-    let timer = 0;
-    let entered = false;
-    const offOpen = on('open', () => (entered = true));
-    const later = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(build, 7500);
-    };
-    if (!window.matchMedia('(pointer: coarse)').matches) {
-      void sceneReady.then(() => (timer = window.setTimeout(() => !entered && build(), 2400)));
-      window.addEventListener('leadcs:landed', later, { once: true });
-    }
+    void Promise.all([turn('temple'), fontsReady]).then(build);
 
     const overButton = (e: Event) => Boolean((e.target as Element).closest('a, button'));
     const onMove = (e: PointerEvent) => {
@@ -135,11 +121,7 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
     return () => {
       gone = true;
       window.removeEventListener('scroll', cover);
-      clearTimeout(timer);
-      offOpen();
-      window.removeEventListener('leadcs:landed', later);
       setRiver('temple', 0);
-      builder.disconnect();
       viewer.disconnect();
       st.removeEventListener('pointermove', onMove);
       st.removeEventListener('click', onClick);

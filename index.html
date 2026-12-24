@@ -6,15 +6,50 @@
     <meta name="theme-color" content="#1D110A" />
     <title>LeadCS 13.0 | AIESEC in CS</title>
     <meta name="description" content="LeadCS 13.0 by AIESEC in CS: a leadership journey through the sands of Ancient Egypt. February 13 & 14." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Caesar+Dressing&family=Cairo:wght@400;500;600;700&family=Cinzel:wght@500;600;700;800&family=Noto+Sans+Egyptian+Hieroglyphs&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="/assets/fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/caesar-dressing.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/cairo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/hieroglyphs.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- the loading screen: shown before any script arrives, lifted by lib/graphics.ts. It only moves and fades,
+         so it stays smooth while the scenes are being prepared. -->
+    <style>
+      html { background: #07060b; }
+      #veil { --p: 0.03; position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; background: radial-gradient(circle at 50% 46%, #1d120b, #07060b 58%); color: #e8b243; transition: opacity 0.8s ease, visibility 0s 0.8s; animation: veil-away 0.8s 40s forwards; }
+      #veil.is-gone { opacity: 0; visibility: hidden; pointer-events: none; }
+      #veil .sign { position: relative; width: 176px; height: 176px; }
+      #veil .sign > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #veil .rays { animation: veil-turn 24s linear infinite; will-change: transform; }
+      #veil .glow { border-radius: 50%; background: radial-gradient(circle, rgba(240, 150, 60, 0.42), transparent 62%); animation: veil-breathe 2.6s ease-in-out infinite; will-change: transform, opacity; }
+      /* gold rises inside the ankh: a window slides up while its picture stays still */
+      #veil .fill { overflow: hidden; transform: translateY(calc((1 - var(--p)) * 100%)); transition: transform 0.7s cubic-bezier(0.3, 0.6, 0.3, 1); will-change: transform; }
+      #veil .fill svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: translateY(calc((var(--p) - 1) * 100%)); transition: inherit; will-change: transform; }
+      #veil p { margin: 22px 0 0; font: 600 12px Cinzel, Georgia, serif; letter-spacing: 0.34em; text-indent: 0.34em; text-transform: uppercase; color: rgba(247, 231, 196, 0.72); }
+      #veil [data-pct] { margin-top: 10px; font: 600 14px Cinzel, Georgia, serif; letter-spacing: 0.12em; }
+      @keyframes veil-turn { to { transform: rotate(360deg); } }
+      @keyframes veil-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.08); } }
+      @keyframes veil-away { to { opacity: 0; visibility: hidden; } }
+      @media (prefers-reduced-motion: reduce) { #veil .rays, #veil .glow { animation: none; } }
+    </style>
+    <noscript><style>#veil { display: none; }</style></noscript>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="veil" role="status">
+      <div class="sign" aria-hidden="true">
+        <span class="glow"></span>
+        <svg class="rays" viewBox="0 0 176 176" fill="none" stroke="#e8b243" stroke-linecap="round">
+          <circle cx="88" cy="88" r="81" stroke-width="3" stroke-dasharray="1 20.206" opacity="0.85" />
+          <circle cx="88" cy="88" r="70" stroke-width="1" opacity="0.28" />
+        </svg>
+        <!-- an ankh, the sign of life, that fills with gold -->
+        <svg viewBox="0 0 176 176"><path d="M88 34c-15 0-23 10-23 22 0 12 8 21 16 28H58v13h23v45h14V97h23V84H95c8-7 16-16 16-28 0-12-8-22-23-22Zm0 11c8 0 11 5 11 11 0 8-6 15-11 20-5-5-11-12-11-20 0-6 3-11 11-11Z" fill="#e8b243" fill-opacity="0.1" fill-rule="evenodd" stroke="#e8b243" stroke-opacity="0.55" stroke-width="1.2" /></svg>
+        <div class="fill">
+          <svg viewBox="0 0 176 176"><path d="M88 34c-15 0-23 10-23 22 0 12 8 21 16 28H58v13h23v45h14V97h23V84H95c8-7 16-16 16-28 0-12-8-22-23-22Zm0 11c8 0 11 5 11 11 0 8-6 15-11 20-5-5-11-12-11-20 0-6 3-11 11-11Z" fill="#f0bd52" fill-rule="evenodd" /></svg>
+        </div>
+      </div>
+      <p>The torches are being lit</p>
+      <span data-pct aria-hidden="true"></span>
+    </div>
+    <div id="root" inert></div>
     <script type="module" src="/src/leadcs/main.tsx"></script>
   </body>
 </html>

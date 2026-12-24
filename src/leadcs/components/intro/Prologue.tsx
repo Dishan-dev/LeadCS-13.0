@@ -3,7 +3,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { INTRO } from '../../data';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
-import { emit, markSceneReady, on } from '../../lib/sceneBus';
+import { report, veilLifted } from '../../lib/graphics';
+import { emit, on } from '../../lib/sceneBus';
 import SkipIntro, { SKIP_INTRO } from './SkipIntro';
 import { TombScene } from './TombScene';
 
@@ -76,7 +77,9 @@ export default function Prologue() {
     const offs: (() => void)[] = [];
     if (!reduce) {
       try {
-        scene = new TombScene(canvas, markSceneReady);
+        const tomb = (scene = new TombScene(canvas, (n) => report('gate', n * 0.98)));
+        void tomb.prepared.then(() => report('gate', 1));
+        void Promise.all([tomb.prepared, veilLifted]).then(() => tomb.start());
         offs.push(
           on<number>('progress', (p) => scene?.setLoad(p)),
           on<boolean>('hot', (h) => scene?.setHot(!!h)),
@@ -86,10 +89,8 @@ export default function Prologue() {
         );
       } catch {
         // no WebGL: let the gate carry on without the temple
-        markSceneReady();
+        report('gate', 1);
       }
-    } else {
-      markSceneReady();
     }
 
     let entered = reduce;
@@ -113,7 +114,7 @@ export default function Prologue() {
       else window.scrollTo(0, 0);
       st?.kill();
       lockScroll(false);
-      scene?.dispose();
+      scene?.retire();
       scene = null;
       ScrollTrigger.refresh();
     };
@@ -151,7 +152,9 @@ export default function Prologue() {
       auto
         .to(f, { t: 1, duration: FINALE_SECONDS, ease: 'power2.inOut', onUpdate: () => scene?.finale(f.t) })
         .to(cream, { opacity: 1, duration: 1.3, ease: 'power2.in' }, FINALE_SECONDS * 0.55)
+        .add(() => scene?.rest())
         .fromTo(presents, { autoAlpha: 0, y: 26, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.4, ease: 'power3.out' }, '+=0.2')
+        .add(() => emit('calm'))
         .to(presents, { autoAlpha: 0, y: -30, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' }, `+=${PRESENTS_HOLD}`)
         .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut', onStart: landed }, '-=0.35')
         .add(() => setNav(true), '-=0.7');

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { affordable, prepareScene } from '../../lib/batch';
 import gsap from 'gsap';
 
 /* ------------------------------------------------------------------
@@ -124,6 +125,7 @@ export class TombScene {
   private camera: THREE.PerspectiveCamera;
   private raf = 0;
   private disposed = false;
+  private resting = false;
   private clock = new THREE.Clock();
 
   private torch: THREE.PointLight;
@@ -154,7 +156,10 @@ export class TombScene {
   private finaleT = 0;
   private openT = 0;
 
-  constructor(private canvas: HTMLCanvasElement, onReady: () => void) {
+  /** Resolves when everything is loaded and has been drawn once. */
+  readonly prepared: Promise<void>;
+
+  constructor(private canvas: HTMLCanvasElement, onProgress: (amount: number) => void) {
     const dpr = window.devicePixelRatio || 1;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
     this.res = Math.min(dpr, 1.5);
@@ -166,7 +171,8 @@ export class TombScene {
     this.scene.background = new THREE.Color(0x07060b);
     this.scene.fog = new THREE.FogExp2(0x07060b, 0.03);
 
-    const manager = new THREE.LoadingManager(() => onReady());
+    const manager = new THREE.LoadingManager();
+    this.prepared = new Promise((ok) => (manager.onLoad = () => void this.prepare(onProgress).then(ok)));
     const loader = new THREE.TextureLoader(manager);
     const aniso = this.renderer.capabilities.getMaxAnisotropy();
     const tex = (file: string, color = true) => {
@@ -421,6 +427,23 @@ export class TombScene {
     this.onResize();
     window.addEventListener('resize', this.onResize);
     window.addEventListener('pointermove', this.onPointer, { passive: true });
+  }
+
+  private async prepare(onProgress: (amount: number) => void) {
+    const draw = () => this.renderer.render(this.scene, this.camera);
+    this.camera.position.copy(CAM_GATE);
+    this.camera.lookAt(LOOK_GATE);
+    await prepareScene({ renderer: this.renderer, scene: this.scene, camera: this.camera, into: 'screen', draw, stopped: () => this.disposed, onProgress });
+    if (this.disposed) return new Promise<void>(() => {});
+    this.res *= Math.max(0.8, affordable(this.renderer, draw));
+    this.onResize();
+    draw();
+  }
+
+  /** Begin drawing, once the loading screen lifts. */
+  start() {
+    if (this.raf || this.disposed) return;
+    this.clock.start();
     this.loop();
   }
 
@@ -486,7 +509,7 @@ export class TombScene {
   /* ---------- the frame ---------- */
 
   private loop = () => {
-    if (this.disposed) return;
+    if (this.disposed || this.resting) return;
     this.raf = requestAnimationFrame(this.loop);
     if (document.hidden) return;
     const dt = Math.min(0.05, this.clock.getDelta());
@@ -576,18 +599,29 @@ export class TombScene {
 
     this.renderer.render(this.scene, this.camera);
 
-    // keep it smooth: drop the render scale on slow devices, raise it again when there is headroom
+    // slow device after all: draw fewer pixels; only ever down, so the size never hunts back and forth
     this.frameAvg += (dt * 1000 - this.frameAvg) * 0.05;
-    if (t > 2 && t - this.lastResCheck > 1.5) {
+    if (t > 3 && t - this.lastResCheck > 2.5) {
       this.lastResCheck = t;
-      const cap = Math.min(window.devicePixelRatio || 1, 1.5);
-      const next = this.frameAvg > 30 ? Math.max(0.5, this.res * 0.8) : this.frameAvg < 18 ? Math.min(cap, this.res * 1.1) : this.res;
-      if (Math.abs(next - this.res) > 0.04) {
+      const next = this.frameAvg > 30 ? Math.max(0.5, this.res * 0.8) : this.res;
+      if (this.res - next > 0.04) {
         this.res = next;
         this.onResize();
       }
     }
   };
+
+  /** Stop drawing: the light covers everything now. Drawing on unseen would pile up work for the graphics chip. */
+  rest() {
+    this.resting = true;
+    cancelAnimationFrame(this.raf);
+  }
+
+  /** Dispose and hand the graphics memory back at once. The canvas cannot be drawn on again after this. */
+  retire() {
+    this.dispose();
+    this.renderer.forceContextLoss();
+  }
 
   dispose() {
     this.disposed = true;

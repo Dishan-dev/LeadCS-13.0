@@ -4,7 +4,7 @@ import { glowTexture, worldUV } from '../intro/TombScene';
 import { buildJackal } from '../journey/sealedDoor';
 import { clamp01 } from '../walk';
 import { Finish } from '../finish';
-import { batchStatic, warmUp } from '../../lib/batch';
+import { affordable, batchStatic, lateGuests, prepareScene } from '../../lib/batch';
 import { drawScale, lowerDrawScale } from '../../lib/quality';
 import { HALL_BAY, buildHall, torchWeights } from './hall';
 import { buildMonument, buildVeil, type Monument } from './monuments';
@@ -34,6 +34,9 @@ export class RiverScene {
   private tall = false;
   private raf = 0;
   private loading = new THREE.LoadingManager();
+  /** Resolves when everything is loaded and has been drawn once. */
+  readonly prepared: Promise<void>;
+  private warm = false;
   private running = false;
   private disposed = false;
   private res: number;
@@ -77,6 +80,7 @@ export class RiverScene {
     private onFrame: (stop: number) => void,
     /** True once the temple has completely replaced the river. */
     private done: () => boolean,
+    onProgress?: (amount: number) => void,
   ) {
     const dpr = window.devicePixelRatio || 1;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
@@ -90,17 +94,12 @@ export class RiverScene {
       this.renderer.shadowMap.autoUpdate = false;
     }
     this.finish = new Finish(this.renderer, this.scene, this.camera, !this.phone, 0.34);
-    this.loading.onLoad = () => {
-      this.loading.onLoad = () => {};
-      void warmUp(this.renderer, this.scene, this.camera, this.phone, () => this.disposed);
-    };
+    this.prepared = new Promise((ok) => (this.loading.onLoad = () => void this.prepare(onProgress).then(ok)));
     this.build();
     this.onResize();
     window.addEventListener('resize', this.onResize);
     window.addEventListener('pointermove', this.onPointer, { passive: true });
-    // draw once now, hidden behind the intro, so nothing stutters when the mist lifts
     this.place(0, 0);
-    this.finish.render(0);
   }
 
   private get cap() {
@@ -108,6 +107,24 @@ export class RiverScene {
   }
 
   /* ---------- building ---------- */
+
+  /** Loads everything onto the graphics chip and settles how sharp this device can draw it. */
+  private async prepare(onProgress?: (amount: number) => void) {
+    this.loading.onLoad = () => {};
+    const draw = () => this.finish.render(0);
+    await prepareScene({ renderer: this.renderer, scene: this.scene, camera: this.camera, into: this.phone ? 'both' : 'texture', draw, never: [this.tall ? this.wide.group : this.stacked.group], stopped: () => this.disposed, onProgress });
+    if (this.disposed) return new Promise<void>(() => {});
+    const full = this.cap;
+    // a cautious first guess, counted from full sharpness; a device that still struggles goes lower while running
+    const res = Math.min(this.res, Math.max(this.res * affordable(this.renderer, draw), full * (this.phone ? 0.7 : 0.85)));
+    if (res < this.res * 0.97) {
+      this.res = res;
+      lowerDrawScale(res / full);
+      this.onResize();
+      draw();
+    }
+    this.warm = true;
+  }
 
   private build() {
     const { phone } = this;
@@ -347,9 +364,10 @@ export class RiverScene {
     add(this.veil.group);
     const id = SITE.aftermovieYoutubeId;
     const covers = [...(id ? [`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${id}/hqdefault.jpg`] : []), SITE.aftermoviePoster, '/assets/prophecy-crowd.jpg'].filter(Boolean);
+    const covering = new THREE.TextureLoader(lateGuests(this.loading)).setCrossOrigin('anonymous');
     const cover = (n: number): void => {
       if (n >= covers.length) return;
-      loader.load(
+      covering.load(
         covers[n],
         (t) => {
           if (this.disposed) return t.dispose();
@@ -519,6 +537,7 @@ export class RiverScene {
     if (document.hidden) return;
     const raw = this.clock.getDelta();
     if (this.done()) return;
+    if (!this.warm) return this.onFrame(this.read()); // still loading: the words are there already
     const dt = Math.min(0.05, raw);
     const t = (this.time += dt);
     this.frames++;
