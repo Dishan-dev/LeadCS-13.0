@@ -1023,11 +1023,25 @@ button.nav-stone:hover {
   display: inline-block;
   margin: 0 0.12em;
 }
-.hall__leads {
+/* everyone in a team is the same size: only the plate under the name says who leads */
+.hall__people {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(20px, 7vw, 130px);
+  gap: 40px 1vw;
   margin-top: clamp(20px, 5vh, 60px);
+}
+.hall__people .figure {
+  width: min(29vw, 300px);
+}
+.hall__people .figure__name {
+  font-size: min(4vw, 2.4rem);
+}
+.hall__people .figure__art {
+  transition: filter 0.4s ease;
+}
+.hall__people:hover .figure:not(:hover) .figure__art {
+  filter: brightness(0.6);
 }
 
 .figure {
@@ -1140,67 +1154,6 @@ button.nav-stone:hover {
   box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.7);
 }
 
-/* members stand along one gold ledge */
-.lineup {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  max-width: 1180px;
-  margin: clamp(50px, 9vh, 110px) auto 0;
-}
-.lineup::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% - 5.6rem);
-  height: 9px;
-  background: linear-gradient(180deg, rgba(255, 244, 200, 0.7), rgba(0, 0, 0, 0) 45%, rgba(80, 40, 2, 0.7)), var(--leaf) center / 300px;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6), 0 -2px 30px rgba(255, 170, 60, 0.35);
-}
-.lineup li {
-  flex: 1 1 0;
-  min-width: 0;
-  text-align: center;
-}
-.lineup__clip {
-  overflow: hidden;
-  margin: 0 -8%;
-  padding-top: 8%;
-}
-.lineup__person {
-  display: block;
-  width: 100%;
-  height: auto;
-  transform-origin: 50% 100%;
-  transition: scale 0.8s var(--ease-expo), filter 0.4s ease;
-}
-.lineup:hover .lineup__person {
-  filter: brightness(0.6);
-}
-.lineup li:hover .lineup__person {
-  scale: 1.07;
-  filter: brightness(1.12) drop-shadow(0 0 24px rgba(255, 176, 76, 0.55));
-}
-.lineup__label {
-  height: 5.6rem;
-  padding-top: 1.2rem;
-}
-.lineup__label p {
-  margin-top: 0.2rem;
-  font-size: 1.02rem;
-  font-weight: 600;
-  color: #f0c566;
-}
-.lineup h4 {
-  font-family: var(--font-monument);
-  font-weight: 700;
-  font-size: clamp(1.02rem, 1.7vw, 1.5rem);
-  line-height: 1.15;
-  color: #fff0d2;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
-}
-
 .facis {
   position: relative;
   padding: clamp(70px, 12vh, 140px) var(--pad) clamp(90px, 14vh, 170px);
@@ -1254,6 +1207,14 @@ button.nav-stone:hover {
   font-size: 1.05rem;
   color: #dcc39a;
 }
+.figure--member::before {
+  content: none;
+}
+.figure--member .figure__role > span {
+  color: #ffdf9a;
+  background: rgba(16, 7, 3, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(214, 160, 70, 0.6), 0 8px 20px -6px rgba(0, 0, 0, 0.7);
+}
 @media (max-width: 760px) {
   .crowd {
     --w: 33vw;
@@ -1273,53 +1234,34 @@ button.nav-stone:hover {
   .council__head {
     min-height: 88svh;
   }
-  /* a whole team fits one phone screen: vice presidents side by side, their members in a row beneath */
+  /* a whole team fits one phone screen: two by two, vice presidents first */
   .hall {
-    padding: 84px 14px 60px;
+    padding: 84px 14px 50px;
   }
   .hall__title {
     font-size: min(11.5vw, 3.4rem);
   }
-  .hall__leads {
-    gap: 2vw;
-    margin-top: 34px;
+  .hall__people {
+    gap: 14px 6vw;
+    margin-top: 20px;
   }
-  .figure {
-    width: min(45vw, 340px);
+  .hall__people .figure {
+    width: min(38vw, 22svh);
   }
-  .figure:only-child {
-    width: min(68vw, 340px);
+  .hall__people .figure--member {
+    order: 1;
+  }
+  .hall__people .figure__name {
+    font-size: min(6.4vw, 2.2rem);
+  }
+  .hall__people .figure__role {
+    margin-top: 0.35rem;
   }
   .figure--big:only-child {
     width: min(82vw, 380px);
   }
-  .figure__name {
-    font-size: min(7.6vw, 2.6rem);
-  }
-  .figure:only-child .figure__name {
+  .figure--big .figure__name {
     font-size: clamp(2.2rem, 11.5vw, 3.4rem);
-  }
-  .lineup {
-    display: grid;
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    margin-top: 44px;
-  }
-  .lineup h4 {
-    font-size: 1rem;
-    text-wrap: balance;
-  }
-  .lineup::after {
-    display: none;
-  }
-  .lineup__clip {
-    border-bottom: 7px solid #c9953c;
-    margin: 0;
-  }
-  .lineup__label {
-    height: auto;
-    padding-top: 0.7rem;
   }
   .facis__row {
     grid-template-columns: 1fr 1fr;
@@ -1335,86 +1277,46 @@ button.nav-stone:hover {
   }
 }
 
-/* OC page on laptops and desktops: a whole team in one screen, standing in one line. Vice presidents in the middle,
-   members on either side of them (three members: one between the two). --u follows the window's height and width. */
+/* OC page on laptops and desktops: a whole team in one screen, standing in one line. */
 @media (min-width: 861px) and (min-height: 600px) {
   .hall {
-    --u: min(1svh, 0.44vw);
     min-height: 100svh;
     display: grid;
     align-content: center;
     justify-items: center;
-    row-gap: 5svh;
-    padding: 11svh var(--pad) 5svh;
+    row-gap: 6svh;
+    padding: 11svh 1vw 5svh;
+  }
+  /* a team of one needs no empty hall around it */
+  .hall:has(.hall__people > :only-child) {
+    min-height: 78svh;
   }
   .hall__title {
-    grid-area: 1 / 1;
-    font-size: min(5.8vw, 11svh);
+    font-size: min(6.4vw, 14svh);
   }
-  .hall__leads {
-    grid-area: 2 / 1;
-    z-index: 1;
+  .hall__people {
+    flex-wrap: nowrap;
+    gap: 0.4vw;
     margin: 0;
-    gap: calc(var(--u) * 5);
-    pointer-events: none;
   }
-  .hall__leads .figure {
-    pointer-events: auto;
-    width: calc(var(--u) * 48);
+  .hall__people .figure {
+    width: min(15.4vw, 44svh);
+  }
+  .hall__people .figure__name {
+    font-size: min(1.9vw, 5.4svh);
+  }
+  /* a two-word name stays on one line, so every role sits level */
+  .hall__people .figure figcaption {
+    margin-inline: -22%;
+  }
+  .hall__people .figure__role {
+    margin-top: 0.5rem;
   }
   .figure--big {
     width: min(44vw, 66svh);
   }
-  .figure figcaption {
-    margin-inline: -30%;
-  }
-  .hall__leads .figure__name {
-    font-size: calc(var(--u) * 6.4);
-  }
   .figure--big .figure__name {
     font-size: min(5vw, 9svh);
-  }
-  .figure__role {
-    margin-top: calc(var(--u) * 0.8);
-  }
-  .lineup {
-    grid-area: 2 / 1;
-    align-self: end;
-    width: calc(var(--u) * 207);
-    max-width: none;
-    margin: 0;
-    justify-content: space-between;
-  }
-  .lineup::after {
-    content: none;
-  }
-  .lineup li {
-    position: relative;
-    flex: 0 0 calc(var(--u) * 26);
-  }
-  .lineup li:first-child:nth-last-child(4) + li {
-    margin-right: auto;
-  }
-  .lineup li:first-child:nth-last-child(4) ~ li:last-child {
-    margin-left: 0;
-  }
-  .lineup li::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 calc(var(--u) * 12);
-    height: 8px;
-    background: linear-gradient(180deg, rgba(255, 244, 200, 0.7), rgba(0, 0, 0, 0) 45%, rgba(80, 40, 2, 0.7)), var(--leaf) center / 300px;
-    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6), 0 -2px 30px rgba(255, 170, 60, 0.3);
-  }
-  .lineup__label {
-    height: calc(var(--u) * 12);
-    padding-top: calc(var(--u) * 2.4);
-  }
-  .lineup h4 {
-    font-size: max(1.02rem, calc(var(--u) * 2.9));
-  }
-  .hall:has(.lineup li:first-child:nth-last-child(3)) .hall__leads {
-    gap: calc(var(--u) * 30);
   }
   .facis {
     min-height: 100svh;

@@ -46,14 +46,28 @@ function Crowd() {
   );
 }
 
-/** Someone standing in front of a disc of beaten gold, their head breaking over its edge. */
+/** One line-up per team, everyone the same size: vice presidents in the middle, members on either side (three members: one stands between the two). */
+function lineUp({ vps, members }: (typeof OC_TEAMS)[number]) {
+  const lead = vps.map((person) => ({ person, role: 'Vice President' }));
+  const rest = members.map((person) => ({ person, role: 'Member' }));
+  if (lead.length === 2 && rest.length % 2) {
+    const side = (rest.length - 1) / 2;
+    return [...rest.slice(0, side), lead[0], rest[side], lead[1], ...rest.slice(side + 1)];
+  }
+  const half = rest.length / 2;
+  return [...rest.slice(0, half), ...lead, ...rest.slice(half)];
+}
+
+/** One person. Whoever leads stands in front of a disc of beaten gold, their head breaking over its edge. */
 function Figure({ person, role, big }: { person: Person; role: string; big?: boolean }) {
   return (
-    <figure data-figure className={`figure ${big ? 'figure--big' : ''}`}>
+    <figure data-figure className={`figure ${big ? 'figure--big' : ''} ${role === 'Member' ? 'figure--member' : ''}`}>
       <div className="figure__art">
-        <span className="figure__disc" data-disc aria-hidden="true">
-          <i />
-        </span>
+        {role !== 'Member' && (
+          <span className="figure__disc" data-disc aria-hidden="true">
+            <i />
+          </span>
+        )}
         <span className="figure__clip">
           <span data-person className="figure__person">
             <Portrait src={person.photo} alt={person.name} width={720} height={720} />
@@ -109,20 +123,17 @@ export default function Team() {
 
       all('[data-figure]').forEach((f) => {
         const st = { trigger: f, start: 'top 72%', toggleActions: 'play none none reverse' };
-        gsap
-          .timeline({ scrollTrigger: st })
-          .from(f.querySelector('[data-disc]'), { scale: 0, rotate: -140, duration: 1.5, ease: 'expo.out' }, 0)
+        const disc = f.querySelector('[data-disc]');
+        const place = Array.from(f.parentElement!.children).indexOf(f);
+        const tl = gsap
+          .timeline({ scrollTrigger: st, delay: place * 0.08 })
           .from(f.querySelector('[data-person]'), { yPercent: 104, duration: 1.4, ease: 'expo.out' }, 0.18)
           .from(f.querySelectorAll('[data-char]'), { yPercent: 118, rotate: 12, duration: 1, ease: 'expo.out', stagger: 0.028 }, 0.42)
           .from(f.querySelector('[data-role]'), { clipPath: 'inset(0% 100% 0% 0%)', duration: 0.8, ease: 'power3.inOut' }, 0.62);
+        if (!disc) return;
+        tl.from(disc, { scale: 0, rotate: -140, duration: 1.5, ease: 'expo.out' }, 0);
         // disc and person travel at different speeds, so the figure stands clear of the wall
-        gsap.fromTo(f.querySelector('.figure__disc'), { y: 46 }, { y: -46, ease: 'none', scrollTrigger: { trigger: f, start: 'top bottom', end: 'bottom top', scrub: true } });
-      });
-
-      all('[data-line-up]').forEach((row) => {
-        const st = { trigger: row, start: 'top 80%', toggleActions: 'play none none reverse' };
-        gsap.from(row.querySelectorAll('[data-stand]'), { yPercent: 103, duration: 1.3, ease: 'expo.out', stagger: 0.09, scrollTrigger: st });
-        gsap.from(row.querySelectorAll('[data-label]'), { yPercent: 60, opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.09, delay: 0.25, scrollTrigger: st });
+        gsap.fromTo(disc, { y: () => f.offsetWidth * 0.08 }, { y: () => f.offsetWidth * -0.08, ease: 'none', scrollTrigger: { trigger: f, start: 'top bottom', end: 'bottom top', scrub: true } });
       });
 
       gsap.from('[data-faci]', { yPercent: 22, rotateY: -38, opacity: 0, duration: 1.4, ease: 'expo.out', stagger: 0.09, scrollTrigger: { trigger: '[data-facis]', start: 'top 70%', toggleActions: 'play none none reverse' } });
@@ -188,28 +199,11 @@ export default function Team() {
               </span>
             ))}
           </h2>
-          <div className="hall__leads">
-            {team.vps.map((p) => (
-              <Figure key={p.name} person={p} role="Vice President" />
+          <div className="hall__people">
+            {lineUp(team).map(({ person, role }) => (
+              <Figure key={person.name} person={person} role={role} />
             ))}
           </div>
-          {team.members.length > 0 && (
-            <ul data-line-up className="lineup">
-              {team.members.map((p) => (
-                <li key={p.name}>
-                  <div className="lineup__clip">
-                    <span data-stand className="lineup__person">
-                      <Portrait src={p.photo} alt="" width={720} height={720} />
-                    </span>
-                  </div>
-                  <div data-label className="lineup__label">
-                    <h4>{p.name}</h4>
-                    <p>Member</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
         </section>
       ))}
 
