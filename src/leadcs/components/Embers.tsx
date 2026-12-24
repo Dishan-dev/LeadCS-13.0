@@ -72,7 +72,7 @@ export default function Embers() {
       last = now;
       // the intro has its own fire and dust
       const intro = document.querySelector<HTMLElement>('.prologue');
-      const hidden = document.hidden || (intro && intro.style.display !== 'none');
+      const hidden = document.hidden || document.documentElement.hasAttribute('data-world') || (intro && intro.style.display !== 'none');
       if (hidden) return ctx.clearRect(0, 0, w, h);
 
       const t = now / 1000;

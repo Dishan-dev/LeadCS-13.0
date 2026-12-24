@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -6,21 +6,27 @@ import { prefersReducedMotion, setLenis } from './lib/motion';
 import Cursor from './components/Cursor';
 import ScrollProgress from './components/ScrollProgress';
 import Navbar from './components/Navbar';
-import Hero from './components/hero/Hero';
 import Loader from './components/intro/Loader';
 import Prologue from './components/intro/Prologue';
-import Aftermovie from './components/Aftermovie';
 import Embers from './components/Embers';
-import PhotoSlideshow from './components/PhotoSlideshow';
-import VenueShowcase from './components/VenueShowcase';
-import Merch from './components/Merch';
+import River from './components/river/River';
+import Journey from './components/journey/Journey';
+import { canRun3D } from './components/world/can';
 import Safe from './components/Safe';
 import Faq from './components/Faq';
 import Contact from './components/Contact';
 
 gsap.registerPlugin(ScrollTrigger);
 
+/** The same content as ordinary sections, for visitors without 3D. Loaded only for them. */
+const Flat = lazy(() => import('./components/Flat'));
+
 export default function App() {
+  const [flat, setFlat] = useState(() => !canRun3D());
+  const [flatReady, setFlatReady] = useState(false);
+  const fail = useCallback(() => setFlat(true), []);
+  const ready = useCallback(() => setFlatReady(true), []);
+
   useEffect(() => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
@@ -43,7 +49,7 @@ export default function App() {
     window.addEventListener('load', refresh);
     document.fonts?.ready.then(refresh);
     return () => window.removeEventListener('load', refresh);
-  }, []);
+  }, [flat]);
 
   return (
     <>
@@ -54,15 +60,22 @@ export default function App() {
       <Safe><Cursor /></Safe>
       <ScrollProgress />
       <Safe><Embers /></Safe>
-      <Navbar />
+      <Navbar key={flatReady ? 'flat' : '3d'} />
       <main id="main">
         <Prologue />
-        <Safe><Hero /></Safe>
-        <Safe><Aftermovie /></Safe>
-        <Safe><PhotoSlideshow /></Safe>
-        <Safe><VenueShowcase /></Safe>
-        <Safe><Merch /></Safe>
-        <Safe><Faq /></Safe>
+        {flat ? (
+          <Suspense fallback={<div className="min-h-[100svh]" />}>
+            <Flat onReady={ready} />
+          </Suspense>
+        ) : (
+          <>
+            <Safe><River onFail={fail} /></Safe>
+            <Safe><Journey onFail={fail} /></Safe>
+          </>
+        )}
+        <div className={flat ? undefined : 'over-world'}>
+          <Safe><Faq /></Safe>
+        </div>
       </main>
       <Safe><Contact /></Safe>
     </>

@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { prefersReducedMotion } from '../lib/motion';
 
-const STATEMENT =
+export const STATEMENT =
   'LeadCS is the leadership seminar of AIESEC in CS: two days where a new generation discovers that leadership is not about occupying a throne. It is about earning trust, taking responsibility, and rising together.';
 
-const FACTS = [
+export const FACTS = [
   { value: 'Two days', label: 'of leading and being led' },
   { value: 'Feb 13 & 14', label: 'keep them free' },
   { value: 'Sealed', label: 'the venue, for now' },

@@ -1,0 +1,477 @@
+import * as THREE from 'three';
+import gsap from 'gsap';
+import { Film } from './film';
+import { Kit, UNMIRRORED, clamp01, compact, type Steps } from './kit';
+
+/* ------------------------------------------------------------------
+   One 3D world for the whole page: a single WebGL context, a single canvas that moves to whichever section is on screen,
+   one set of textures, and only ever one scene drawn at a time.
+   Scenes are built, compiled and uploaded in small steps while the visitor is still busy with the intro.
+------------------------------------------------------------------- */
+
+// soft shadow edges from 4 reads of the shadow map; three's own soft filter takes about 20, for every pixel on screen
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+  'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );',
+  `vec2 st = shadowCoord.xy * shadowMapSize - 0.5;
+   vec2 px = 1.0 / shadowMapSize;
+   vec2 f = smoothstep( 0.0, 1.0, fract( st ) );
+   st = ( floor( st ) + 0.5 ) * px;
+   shadow = mix(
+     mix( texture2DCompare( shadowMap, st, shadowCoord.z ), texture2DCompare( shadowMap, st + vec2( px.x, 0.0 ), shadowCoord.z ), f.x ),
+     mix( texture2DCompare( shadowMap, st + vec2( 0.0, px.y ), shadowCoord.z ), texture2DCompare( shadowMap, st + px, shadowCoord.z ), f.x ), f.y );`,
+);
+
+// Lights that are off, or out of reach of what is being drawn, cost next to nothing this way, so every scene keeps
+// one fixed set of lights and never has to wait for new shaders on the way.
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,', 'if ( directLight.visible ) RE_Direct( directLight,');
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('light.visible = true;', 'light.visible = ( light.color != vec3( 0.0 ) );');
+
+export type Gear = { renderer: THREE.WebGLRenderer; kit: Kit };
+
+export abstract class WorldScene {
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(50, 1, 0.1, 700);
+  exposure = 1.1;
+  bloom = 0.3;
+  /** Taller than wide: a phone held upright. */
+  tall = false;
+  /** Height of the picture in real pixels, for things sized in pixels. */
+  pixels = 1;
+  /** Mirror-like water, drawn separately so it can be skipped now and then. */
+  water?: { visible: boolean; mirror(): void };
+  mouse = new THREE.Vector2();
+  hasPointer = false;
+
+  constructor(protected gear: Gear) {
+    this.camera.layers.enable(UNMIRRORED);
+  }
+  abstract build(): Steps;
+  /** After every texture has arrived, before shaders are compiled. */
+  finish() {}
+  resize(aspect: number) {
+    this.tall = aspect < 0.8;
+    this.camera.aspect = aspect;
+  }
+  abstract frame(at: number, dt: number, t: number): void;
+}
+
+export type Part = {
+  name: string;
+  /** Scenes are built one at a time, lowest first. */
+  order: number;
+  /** Element the canvas is put in while this part is on screen. */
+  host: HTMLElement;
+  make: () => Promise<new (gear: Gear) => WorldScene>;
+  /** Is this part what the visitor sees, and how far along it are they? */
+  locate: (vh: number) => { on: boolean; at: number };
+  /** Share of the way still to go after one second; smaller = quicker to follow. */
+  ease: number;
+  /** Every frame it is on screen, 3D or not. `at` follows the scroll softly. */
+  onFrame: (at: number, scene: WorldScene | null) => void;
+  onReady?: (scene: WorldScene) => void;
+  onFail?: () => void;
+};
+type Member = { part: Part; at: number; scene: WorldScene | null; ready: boolean };
+
+const BUDGET = 12.5; // ms of graphics work per frame we aim to stay under
+const FADE = 0.9;
+
+class World {
+  private members = new Map<string, Member>();
+  private scenes = new Map<string, Promise<WorldScene>>();
+  private canvas = document.createElement('canvas');
+  private renderer!: THREE.WebGLRenderer;
+  private film!: Film;
+  private kit!: Kit;
+  private started = false;
+  private broken = false;
+  private queue: { order: number; go: () => Promise<unknown> }[] = [];
+  private building = false;
+  private hurry = false;
+  private scrolled = 0;
+  /** Nothing is ready yet: the first scene may not keep anyone waiting. */
+  private first = true;
+  /** The visitor has reached a scene that is not built yet. */
+  private waited = false;
+
+  private w = 0;
+  private h = 0;
+  private cap = 1;
+  /** The part of full resolution actually drawn: goes down when the graphics chip is late, up when it has time to spare. */
+  quality = 1;
+  private gpu = 0;
+  private slow = 0;
+  private quick = 0;
+  private timer: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null; waiting: WebGLQuery[]; free: WebGLQuery[] } = { ext: null, waiting: [], free: [] };
+
+  private timing = false;
+  private last = 0;
+  private time = 0;
+  private count = 0;
+  private busy = false;
+  private shown: string | null = null;
+  private fading = 0;
+  private mouse = new THREE.Vector2();
+  private target = new THREE.Vector2();
+  private hasPointer = false;
+
+  /** Take part in the world. Returns how to leave it again. */
+  join(part: Part) {
+    const m: Member = { part, at: -1, scene: null, ready: false };
+    this.members.set(part.name, m);
+    this.start();
+    if (this.broken) queueMicrotask(() => part.onFail?.());
+    else void this.scene(part).then(
+      (scene) => {
+        if (this.members.get(part.name) !== m) return;
+        m.scene = scene;
+        m.ready = true;
+        this.first = false;
+        part.onReady?.(scene);
+      },
+      (e) => {
+        console.warn(e);
+        part.onFail?.();
+      },
+    );
+    return () => {
+      if (this.members.get(part.name) === m) this.members.delete(part.name);
+    };
+  }
+
+  /** The visitor is here already: build as fast as possible. */
+  rush() {
+    this.hurry = true;
+  }
+
+  private start() {
+    if (this.started) return;
+    this.started = true;
+    const { canvas } = this;
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.className = 'world__canvas';
+    try {
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, powerPreference: 'high-performance' });
+    } catch {
+      this.broken = true;
+      gsap.ticker.add(this.tick);
+      return;
+    }
+    const { renderer } = this;
+    renderer.info.autoReset = false;
+    this.kit = new Kit(Math.min(this.phone ? 2 : 4, renderer.capabilities.getMaxAnisotropy()));
+    renderer.toneMapping = THREE.NoToneMapping; // the film does it
+    renderer.shadowMap.enabled = !this.phone;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    this.film = new Film(renderer);
+    this.timer.ext = renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
+    let giveUp = 0;
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.broken = true;
+      canvas.style.visibility = 'hidden';
+      giveUp = window.setTimeout(() => this.members.forEach((m) => m.part.onFail?.()), 5000);
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      clearTimeout(giveUp);
+      this.broken = false;
+      this.timer.waiting = [];
+      this.timer.free = [];
+      canvas.style.visibility = '';
+      this.size(true);
+    });
+    window.addEventListener('pointermove', this.onPointer, { passive: true });
+    window.addEventListener('scroll', () => (this.scrolled = performance.now()), { passive: true });
+    renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking stalls the graphics chip
+    window.addEventListener('resize', () => this.size());
+    this.size();
+    gsap.ticker.add(this.tick);
+  }
+
+  private get phone() {
+    return window.matchMedia('(pointer: coarse)').matches;
+  }
+
+  private onPointer = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') this.hasPointer = true;
+    this.target.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+  };
+
+  private size(force = false) {
+    const w = window.innerWidth;
+    const host = this.shown ? this.members.get(this.shown)?.part.host : null;
+    const h = host?.clientHeight || window.innerHeight;
+    if (!force && w === this.w && h === this.h) return;
+    this.w = w;
+    this.h = h;
+    // a 4K screen does not need 8 million lit pixels
+    this.cap = Math.min(window.devicePixelRatio || 1, this.phone ? 1.5 : 1.5, Math.sqrt((this.phone ? 1.3e6 : 2.4e6) / (w * h)));
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(Math.round(w * this.cap), Math.round(h * this.cap), false);
+    this.film.setSize(Math.round(w * this.cap), Math.round(h * this.cap));
+    this.members.forEach((m) => m.scene && this.fit(m.scene));
+  }
+  private fit(s: WorldScene) {
+    s.resize(this.w / this.h);
+    s.camera.updateProjectionMatrix();
+  }
+
+  /* ---------- building, in the background ---------- */
+
+  private rest() {
+    if (this.hurry) return new Promise<void>((r) => setTimeout(r));
+    return new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 70 }) : setTimeout(r, 24)));
+  }
+  /** Heavy work for the graphics chip shows as a hiccup, so it waits for a moment when nobody is scrolling; but not forever. */
+  private async lull() {
+    const until = performance.now() + (this.first ? 160 : 700);
+    while (!this.waited && performance.now() - this.scrolled < 180 && performance.now() < until) await new Promise((r) => setTimeout(r, 40));
+    await this.rest();
+  }
+  private async work(steps: Steps) {
+    let t = performance.now();
+    for (;;) {
+      const s = steps.next();
+      if (s.done) return;
+      if (s.value) {
+        await s.value;
+        t = performance.now();
+      }
+      if (performance.now() - t > (this.hurry ? 30 : 5)) {
+        await this.rest();
+        t = performance.now();
+      }
+    }
+  }
+
+  /** One scene after the other, each only once, however often its section mounts. */
+  private scene(part: Part) {
+    let s = this.scenes.get(part.name);
+    if (!s) {
+      s = new Promise<WorldScene>((done, fail) => {
+        this.queue.push({ order: part.order, go: () => this.prepare(part).then(done, fail) });
+      });
+      this.scenes.set(part.name, s);
+      // a moment for the others to queue up too
+      setTimeout(() => void this.next(), 30);
+    }
+    return s;
+  }
+
+  private async next() {
+    if (this.building) return;
+    this.building = true;
+    while (this.queue.length) {
+      this.queue.sort((a, b) => a.order - b.order);
+      await this.queue.shift()!.go();
+    }
+    this.building = false;
+  }
+
+  private async prepare(part: Part) {
+    const mark = (what: string) => performance.mark(`world ${part.name} ${what}`);
+    mark('start');
+    const Scene = await part.make();
+    const { renderer, kit } = this;
+    const s = new Scene({ renderer, kit });
+    this.fit(s);
+    await this.work(s.build());
+    mark('built');
+    await this.work(compact(s.scene));
+    mark('merged');
+    const textures = await kit.take();
+    mark('loaded');
+    await this.rest();
+    s.finish();
+    mark('finished');
+    await this.compile(s);
+    mark('compiled');
+    for (const t of textures) {
+      renderer.initTexture(t);
+      await this.lull();
+    }
+    mark('uploaded');
+    await this.warm(s);
+    mark('warm');
+    return s;
+  }
+
+  /** Shaders, material by material, a few under way at once: all together would hold up the page for seconds. */
+  private async compile(s: WorldScene) {
+    const { renderer } = this;
+    const things = new Map<string, THREE.Mesh>();
+    s.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.material) things.set(`${(m.material as THREE.Material).uuid} ${o.type} ${m.receiveShadow} ${Boolean((o as THREE.InstancedMesh).isInstancedMesh)}`, m);
+    });
+    const under = new Set<Promise<unknown>>();
+    for (const m of things.values()) {
+      renderer.setRenderTarget(this.film.target);
+      const done: Promise<unknown> = renderer.compileAsync(m, s.camera, s.scene).then(() => under.delete(done));
+      renderer.setRenderTarget(null);
+      under.add(done);
+      if (under.size > (this.waited ? 1 : this.busy && performance.now() - this.scrolled < 600 ? 0 : 2)) await Promise.race(under);
+      await this.lull();
+    }
+    await Promise.all(under);
+  }
+
+  /** Draw everything once, a few things at a time and too small to see, so nothing stutters when it first comes into view. */
+  private async warm(s: WorldScene) {
+    const { type, format, internalFormat } = this.film.target.texture;
+    const tiny = new THREE.WebGLRenderTarget(8, 8, { type, format, internalFormat });
+    const hidden: THREE.Object3D[] = [];
+    s.scene.traverse((o) => !o.visible && hidden.push(o));
+    const things: THREE.Object3D[] = [];
+    s.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite) things.push(o);
+    });
+    const layer = 5;
+    const eye = s.camera.clone();
+    eye.layers.set(layer);
+    s.scene.traverse((o) => (o as THREE.Light).isLight && o.layers.enable(layer));
+    for (let i = 0; i < things.length; i += 6) {
+      const some = things.slice(i, i + 6);
+      const culled = some.map((o) => o.frustumCulled);
+      some.forEach((o) => {
+        o.layers.enable(layer);
+        o.frustumCulled = false;
+      });
+      hidden.forEach((o) => (o.visible = true));
+      this.renderer.setRenderTarget(tiny);
+      this.renderer.render(s.scene, eye);
+      this.renderer.setRenderTarget(null);
+      hidden.forEach((o) => (o.visible = false));
+      some.forEach((o, k) => {
+        o.layers.disable(layer);
+        o.frustumCulled = culled[k];
+      });
+      await this.lull();
+    }
+    tiny.dispose();
+  }
+
+  /* ---------- every frame ---------- */
+
+  private tick = () => {
+    const now = performance.now();
+    const raw = now - this.last;
+    this.last = now;
+    if (document.hidden) return;
+    const dt = Math.min(0.05, raw / 1000);
+    const vh = window.innerHeight;
+    let active: Member | null = null;
+    for (const m of this.members.values()) {
+      const { on, at } = m.part.locate(vh);
+      if (!on) {
+        m.at = -1;
+        continue;
+      }
+      m.at = m.at < 0 ? at : m.at + (at - m.at) * (1 - Math.pow(m.part.ease, dt));
+      active = m;
+    }
+    this.waited = Boolean(active && !active.ready);
+    // the page's own embers rest while the world has fire of its own
+    if (Boolean(active) !== this.busy) document.documentElement.toggleAttribute('data-world', (this.busy = Boolean(active)));
+    if (active) this.show(active, dt, raw);
+    if (active) active.part.onFrame(active.at, active.scene);
+  };
+
+  private show(m: Member, dt: number, raw: number) {
+    if (!m.scene || this.broken) return;
+    const { renderer, film, canvas } = this;
+    const s = m.scene;
+    renderer.info.reset();
+    if (this.shown !== m.part.name) {
+      if (this.shown && canvas.isConnected) {
+        film.remember();
+        this.fading = 1;
+      }
+      this.shown = m.part.name;
+      m.part.host.append(canvas);
+      this.size();
+      this.fit(s);
+    } else if (canvas.parentElement !== m.part.host) m.part.host.append(canvas);
+
+    this.time += dt;
+    this.count++;
+    const t = this.time;
+    if (!this.hasPointer) this.target.set(Math.sin(t * 0.4) * 0.3, Math.sin(t * 0.27) * 0.2);
+    this.mouse.lerp(this.target, 1 - Math.pow(0.01, dt));
+    s.mouse.copy(this.mouse);
+    s.hasPointer = this.hasPointer;
+    s.pixels = film.target.height * this.quality;
+    s.frame(m.at, dt, t);
+
+    this.begin();
+    if (s.water?.visible && this.count % (this.quality < 0.72 || this.phone ? 3 : 2) === 0) s.water.mirror();
+    const q = this.quality;
+    const W = Math.round(film.target.width * q);
+    const H = Math.round(film.target.height * q);
+    film.target.viewport.set(0, 0, W, H);
+    renderer.setRenderTarget(film.target);
+    renderer.render(s.scene, s.camera);
+    this.fading = Math.max(0, this.fading - dt / FADE);
+    film.develop(q, s.exposure, s.bloom, t, this.fading * this.fading * (3 - 2 * this.fading));
+    this.end();
+    this.steer(raw);
+  }
+
+  private begin() {
+    const { ext, waiting, free } = this.timer;
+    if (!ext || waiting.length > 3) return;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const q = free.pop() ?? gl.createQuery()!;
+    gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+    waiting.push(q);
+    this.timing = true;
+  }
+  private end() {
+    const { ext, waiting, free } = this.timer;
+    if (!ext) return;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    if (this.timing) gl.endQuery(ext.TIME_ELAPSED_EXT);
+    this.timing = false;
+    const q = waiting[0];
+    if (!q || !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return;
+    waiting.shift();
+    free.push(q);
+    if (gl.getParameter(ext.GPU_DISJOINT_EXT)) return;
+    const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+    if (ms > 0 && ms < 200) this.gpu = this.gpu ? this.gpu + (ms - this.gpu) * 0.12 : ms;
+  }
+
+  /** Resolution follows the load. Changing it costs nothing: a smaller part of the same picture is drawn. */
+  private steer(raw: number) {
+    const low = this.phone ? 0.6 : 0.62;
+    if (this.timer.ext && this.gpu) {
+      if (this.count % 10) return;
+      const want = clamp01(this.quality * Math.sqrt(BUDGET / this.gpu));
+      // down at once, up only when it is clearly worth it, and slowly
+      if (this.gpu > BUDGET * 1.12) this.quality = Math.max(low, want);
+      else if (this.gpu < BUDGET * 0.8 && this.quality < 1) this.quality = Math.min(1, want, this.quality + 0.03);
+      return;
+    }
+    if (raw > 200) return;
+    this.slow = raw > 20.5 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
+    this.quick = raw < 18 ? this.quick + 1 : 0;
+    if (this.slow > 14) {
+      this.quality = Math.max(low, this.quality * 0.88);
+      this.slow = 0;
+      this.quick = -600; // it was too much a moment ago: wait before trying again
+    } else if (this.quick > 420 && this.quality < 1) {
+      this.quality = Math.min(1, this.quality * 1.06);
+      this.quick = 0;
+    }
+  }
+
+  /** For the console and the tests: how hard is this machine working? */
+  stats() {
+    return { scene: this.shown, quality: +this.quality.toFixed(2), gpu: +this.gpu.toFixed(1), size: this.film && [this.film.target.width, this.film.target.height], calls: this.renderer?.info.render.calls, triangles: this.renderer?.info.render.triangles, programs: this.renderer?.info.programs?.length, ready: [...this.members.values()].filter((m) => m.ready).map((m) => m.part.name) };
+  }
+}
+
+export const world = new World();
+if (import.meta.env.DEV || location.hash === '#stats') (window as unknown as { world: World }).world = world;

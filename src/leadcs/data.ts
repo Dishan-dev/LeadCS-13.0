@@ -158,6 +158,17 @@ export const INTRO = {
   ],
 };
 
+/** The two days, on the banners of the pavilions by the river. Fill in `sessions` when the agenda is announced. */
+export const AGENDA: { day: string; date: string; sessions: { time: string; title: string }[] }[] = [
+  { day: 'Day 1', date: 'Feb 13', sessions: [] },
+  { day: 'Day 2', date: 'Feb 14', sessions: [] },
+];
+
+export type Partner = { name: string; /** A logo on a transparent background: it is carved into the column as a silhouette. */ logo?: string; url?: string };
+/** One column each in the partners' hall. While this is empty, PARTNER_SLOTS placeholder columns stand there. */
+export const PARTNERS: Partner[] = [];
+export const PARTNER_SLOTS = 6;
+
 export const VENUE = {
   /** Until the venue is announced. */
   teaser: 'It is somewhere on this island. Keep the two days free, and we will tell you where to go.',

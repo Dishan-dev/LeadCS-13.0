@@ -57,7 +57,6 @@ export default function Prologue() {
     const presents = $('[data-presents]');
     const nav = document.querySelector<HTMLElement>('[data-site-nav]');
     // the page behind the prologue: pulled up under it by a negative margin until the prologue leaves
-    const hero = document.querySelector<HTMLElement>('.hero-under-prologue');
 
     const fade = (node: HTMLElement, o: number, y = 0, blur = 0) => {
       node.style.opacity = String(o);
@@ -108,7 +107,8 @@ export default function Prologue() {
     /** The hero has landed: take the prologue out of the page so it can't be scrolled back to. */
     const retire = () => {
       el.style.display = 'none';
-      if (hero) hero.style.marginTop = '0px';
+      // whatever comes first below stops hiding beneath it, also if it is only put there later
+      document.documentElement.dataset.arrived = '';
       const lenis = getLenis();
       if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
       else window.scrollTo(0, 0);
@@ -138,7 +138,7 @@ export default function Prologue() {
         .to(cream, { opacity: 1, duration: 1.3, ease: 'power2.in' }, FINALE_SECONDS * 0.55)
         .fromTo(presents, { autoAlpha: 0, y: 26, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.4, ease: 'power3.out' }, '+=0.2')
         .to(presents, { autoAlpha: 0, y: -30, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' }, `+=${PRESENTS_HOLD}`)
-        .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut' }, '-=0.35')
+        .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut', onStart: () => void window.dispatchEvent(new Event('leadcs:landed')) }, '-=0.35')
         .add(() => setNav(true), '-=0.7');
     };
 
@@ -186,7 +186,7 @@ export default function Prologue() {
       auto?.kill();
       scene?.dispose();
       el.style.display = '';
-      if (hero) hero.style.marginTop = '';
+      delete document.documentElement.dataset.arrived;
       document.documentElement.classList.remove('is-autoplay');
       window.removeEventListener('leadcs:enter', onEnter);
       if (nav) {

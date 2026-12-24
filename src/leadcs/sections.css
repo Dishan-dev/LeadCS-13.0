@@ -1664,3 +1664,289 @@ button.nav-stone:hover {
     translate: none;
   }
 }
+
+[data-arrived] .hero-under-prologue {
+  margin-top: 0 !important;
+}
+
+/* ---------- The 3D world: the river and the temple, one pinned screen each ---------- */
+.voyage {
+  position: relative;
+  background: var(--color-night);
+}
+.voyage__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+/* starts exactly where the river stops, on the same picture; see-through until its own scene is drawn in it */
+.voyage--temple {
+  margin-top: -100svh;
+  background: none;
+  pointer-events: none;
+}
+.voyage--temple > .voyage__stage {
+  pointer-events: auto;
+}
+.voyage__route {
+  position: absolute;
+  inset: 0 0 100svh;
+  pointer-events: none;
+}
+.world,
+.world__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.world__canvas {
+  display: block;
+}
+/* the words stand on a little shadow, wherever they are */
+.voyage__shade {
+  position: absolute;
+  inset: 45% 0 0;
+  pointer-events: none;
+  background: linear-gradient(0deg, rgba(10, 6, 5, 0.82), rgba(10, 6, 5, 0.42) 42%, transparent);
+}
+.voyage__mist {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #f4e8d2;
+  transition: opacity 2.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.voyage__mist[data-lifted] {
+  opacity: 0;
+}
+/* only seen when the river takes longer to arrive than the visitor */
+.voyage__mist p {
+  position: absolute;
+  inset: 44% 0 auto;
+  text-align: center;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(1.3rem, 2.2vw, 2rem);
+  color: #6a3d12;
+  animation: mist-word 1s ease 0.9s both;
+}
+@keyframes mist-word {
+  from {
+    opacity: 0;
+  }
+}
+.voyage__mist ~ .voyage__words {
+  opacity: 0;
+  transition: opacity 1.4s ease 0.9s;
+}
+.voyage__mist[data-lifted] ~ .voyage__words {
+  opacity: 1;
+}
+.voyage__words {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 14px rgba(8, 4, 2, 0.85);
+}
+.voyage__words .metal-gold {
+  text-shadow: none;
+}
+.voyage__words a,
+.voyage__words button {
+  pointer-events: auto;
+}
+.voyage__title {
+  inset: auto var(--pad) clamp(20px, 4svh, 44px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.voyage__title .hero-actions {
+  justify-content: center;
+  margin-top: clamp(0.9rem, 2.4svh, 1.6rem);
+}
+.voyage__cue {
+  margin-top: clamp(0.9rem, 2.4svh, 1.5rem);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #f1dcb4;
+}
+.voyage__text {
+  left: var(--pad);
+  bottom: clamp(30px, 7svh, 76px);
+  max-width: min(36rem, 100vw - 2 * var(--pad));
+}
+.voyage__text .section-title {
+  font-size: clamp(2.1rem, min(4.6vw, 9svh), 4.9rem);
+  text-wrap: balance;
+}
+.voyage__text p:not(.section-title) {
+  margin-top: clamp(0.6rem, 1.8svh, 1.1rem);
+  max-width: 34rem;
+  font-weight: 500;
+  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  line-height: 1.5;
+  color: #fbeccd;
+}
+.voyage__text--wide {
+  max-width: min(50rem, 100vw - 2 * var(--pad));
+}
+.voyage__text--right {
+  left: auto;
+  right: var(--pad);
+  text-align: right;
+}
+.voyage__text--right p:not(.section-title) {
+  margin-left: auto;
+}
+.voyage__text--centre {
+  left: 50%;
+  width: min(56rem, 100vw - 2 * var(--pad));
+  max-width: none;
+  margin-left: calc(min(56rem, 100vw - 2 * var(--pad)) / -2);
+  text-align: center;
+}
+.voyage__text--centre p:not(.section-title) {
+  margin-inline: auto;
+}
+.voyage__text .stone-btn {
+  margin-top: 1.4rem;
+}
+.voyage__dates {
+  font-weight: 700 !important;
+  color: #f4c96f !important;
+}
+.voyage__sessions {
+  margin-top: 1rem;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  color: #fbeccd;
+}
+.voyage__sessions span {
+  font-variant-numeric: tabular-nums;
+  color: #f4c96f;
+}
+.voyage__partners {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.8rem;
+  font-weight: 600;
+  color: #fbeccd;
+}
+.voyage__more {
+  top: clamp(104px, 15svh, 130px);
+  right: var(--pad);
+}
+.voyage__play {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  padding-left: 5px;
+  border-radius: 50%;
+  color: #2a1405;
+  background: linear-gradient(180deg, rgba(255, 240, 190, 0.5), transparent 50%, rgba(110, 58, 2, 0.4)), var(--leaf) center / 220px;
+  box-shadow: 0 10px 34px rgba(8, 3, 1, 0.6);
+}
+.voyage__seal {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  border-radius: 50%;
+}
+.voyage__seal:focus-visible {
+  outline: 3px solid #ffd883;
+  outline-offset: 6px;
+}
+@media (min-width: 900px) {
+  .voyage__text--middle {
+    bottom: auto;
+    top: 50%;
+    translate: 0 -50%;
+    max-width: min(34rem, 40vw);
+  }
+}
+@media (max-width: 899px) {
+  .voyage__shade {
+    top: 32%;
+  }
+  .voyage__text--right {
+    left: var(--pad);
+    right: auto;
+    text-align: left;
+  }
+  .voyage__text--right p:not(.section-title) {
+    margin-left: 0;
+  }
+  .voyage__more {
+    top: 92px;
+  }
+  .voyage__more .stone-btn {
+    min-height: 46px;
+    padding: 0.5rem 1.1rem;
+    font-size: 0.95rem;
+  }
+  .voyage__play {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* What comes after the temple rises over it like dusk, and lifts off the lantern night the same way: no edges. */
+.over-world {
+  position: relative;
+  z-index: 2;
+  margin-top: -100svh;
+  background: var(--color-night);
+}
+.over-world::before,
+.over-world::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 55svh;
+  pointer-events: none;
+}
+.over-world::before {
+  bottom: 100%;
+  background: linear-gradient(0deg, var(--color-night), rgba(10, 6, 5, 0.72) 35%, transparent);
+}
+.over-world::after {
+  top: 100%;
+  background: linear-gradient(180deg, var(--color-night), rgba(10, 6, 5, 0.72) 35%, transparent);
+}
+.ending--under {
+  margin-top: -100svh;
+}
+.ending--under > .crown {
+  height: 330svh;
+}
+/* the 3D letters carry the name; the invitation stands beneath them */
+@media (min-aspect-ratio: 1/1) {
+  .crown__ui {
+    inset: auto 0 0;
+    padding: 0 var(--pad) clamp(84px, 13svh, 118px);
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(14px, 3svh, 28px);
+    text-align: center;
+  }
+  .crown__ui .section-title {
+    font-size: clamp(1.9rem, min(4vw, 8svh), 4.2rem);
+  }
+}
+.ending .crown__shade {
+  background: linear-gradient(0deg, rgba(10, 6, 5, 0.94), rgba(10, 6, 5, 0.5) 30%, transparent 56%);
+}

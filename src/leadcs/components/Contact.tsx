@@ -1,23 +1,52 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { NAV, PAGES, SITE } from '../data';
 import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
 import GoldButton from './GoldButton';
 import Logo from './Logo';
-import { useStage } from '../hooks/useStage';
+import { canRun3D, joinWorld } from './world/can';
 
-/** 0 = loose coins, 1 = the queen stands. */
-const gathered = (r: DOMRect, vh: number) => (prefersReducedMotion() ? 1 : Math.min(1, Math.max(0, (vh * 0.25 - r.top) / (r.height - vh * 0.85))));
+/** 0 = the river is dark, 1 = the sky is full of lanterns. */
+const risen = (r: DOMRect, vh: number) => (prefersReducedMotion() ? 1 : Math.min(1, Math.max(0, (vh * 0.1 - r.top) / (r.height - vh))));
 
 const isSet = (href: string) => href !== '' && href !== '#';
 
-/** The last scene: loose gold on the floor gathers into the queen, and the visitor is asked to be one of the coins. */
+/** The last scene: the river again, at night. One lantern is lit from the boat, then the whole sky; the page ends here. */
 export default function Contact() {
   const crown = useRef<HTMLDivElement>(null);
-  useStage(crown, async (canvas, ready) => new (await import('./stage/CrownStage')).CrownStage(canvas, ready), gathered);
+  const host = useRef<HTMLDivElement>(null);
+  const [still, setStill] = useState(() => !canRun3D());
   const onHome = !/team|gallery/.test(window.location.pathname);
   const socials = SITE.socials.filter((s) => isSet(s.href));
   const hasMail = !SITE.email.endsWith('.example');
+
+  useEffect(() => {
+    if (still) return;
+    const el = crown.current!;
+    let leave: (() => void) | undefined;
+    const join = () =>
+      (leave ??= joinWorld({
+        name: 'night',
+        order: 2,
+        host: host.current!,
+        make: () => import('./night/NightScene').then((m) => m.NightScene),
+        ease: 0.01,
+        locate: (vh) => {
+          const r = el.getBoundingClientRect();
+          // on the home page it lies under the questions until they have scrolled off it
+          return { on: r.top < (onHome ? 0 : vh) && r.bottom > 0, at: risen(r, vh) };
+        },
+        onFrame: () => undefined,
+        onFail: () => setStill(true),
+      }, onHome));
+    // on the home page it queues behind the other scenes; elsewhere it waits until the visitor is on the way down
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && join(), { rootMargin: onHome ? '900% 0px' : '200% 0px' });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      leave?.();
+    };
+  }, [still, onHome]);
 
   useEffect(() => {
     const scene = crown.current!;
@@ -26,26 +55,26 @@ export default function Contact() {
     const tick = () => {
       const r = scene.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
-      const p = gathered(r, window.innerHeight);
+      const p = risen(r, window.innerHeight);
       const show = (node: HTMLElement, from: number, over: number) => {
         const o = Math.min(1, Math.max(0, (p - from) / over));
         node.style.opacity = o.toFixed(3);
         node.style.transform = `translateY(${((1 - o) * 46).toFixed(1)}px)`;
         node.style.visibility = o > 0.01 ? 'visible' : 'hidden';
       };
-      show(ui, 0.62, 0.22);
+      show(ui, 0.5, 0.2);
       // last of all, the links rise into the foot of the same screen: the page ends here
-      show(base, 0.9, 0.1);
+      show(base, 0.8, 0.16);
     };
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
   }, []);
 
   return (
-    <footer className="ending">
+    <footer className={`ending ${onHome && !still ? 'ending--under' : ''}`}>
       <div ref={crown} className="crown">
         <div className="crown__stage">
-          <canvas data-still="/assets/posters/crown.webp" aria-hidden="true" className="crown__canvas" />
+          {still ? <div aria-hidden="true" className="poster" style={{ backgroundImage: 'url(/assets/posters/night.webp)' }} /> : <div ref={host} className="world" />}
           <div aria-hidden="true" className="crown__shade" />
           <div data-crown-ui className="crown__ui">
             <h2 className="section-title">
@@ -100,7 +129,7 @@ export default function Contact() {
             </p>
           </div>
         </div>
-        {/* every Register link lands here, where the queen is complete */}
+        {/* every Register link lands here, where the lanterns are up */}
         <div id="contact" className="crown__anchor" />
       </div>
     </footer>

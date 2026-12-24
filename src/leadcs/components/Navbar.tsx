@@ -112,13 +112,15 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
         ScrollTrigger.refresh();
         return;
       }
+      // over the 3D world the last scene already lies beneath the questions: it counts once they have gone up
+      const under = document.querySelector('.ending--under') ? 'top -55%' : 'top 70%';
       triggers = NAV.filter(({ id }) => !PAGES[id]).map(({ id }) => {
         const el = document.getElementById(id);
         // a pinned section's spacer, and the whole coin scene for #contact (whose id marks only its last screen)
         const target = el?.closest('.pin-spacer, .crown') ?? el;
         return ScrollTrigger.create({
           trigger: target ?? `#${id}`,
-          start: id === 'contact' ? 'top 70%' : 'top 45%',
+          start: id === 'contact' ? under : 'top 45%',
           end: id === 'contact' ? 'bottom top' : 'bottom 45%',
           refreshPriority: -1,
           onToggle: (self) => self.isActive && setActive(id),
