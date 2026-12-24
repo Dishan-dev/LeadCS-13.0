@@ -60,10 +60,10 @@ function MemberCard({ member, index, featured = false }: { member: TeamMember; i
   return (
     <article
       data-member
-      className={`team-card group relative ${featured ? 'grid items-center gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14' : 'flex flex-col'}`}
+      className={`team-card group relative ${featured ? 'grid items-center gap-8 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:gap-12' : 'flex flex-col'}`}
     >
       {/* the portrait stands in an arched niche cut into the stone; the torch (or focus) brings it into the light */}
-      <div className={`niche ${featured ? 'mx-auto w-full max-w-[420px]' : ''}`}>
+      <div className={`niche ${featured ? 'mx-auto w-full max-w-[320px]' : ''}`}>
         <Recess member={member} seed={index} />
       </div>
 
@@ -119,7 +119,13 @@ function FunctionBand({ id, label, beside = false }: { id: string; label: string
         <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-gold-deep/60 to-gold-deep/10" />
       </div>
       <div data-team-grid className={`mt-10 grid gap-x-12 gap-y-12 ${beside ? '' : 'lg:grid-cols-12'}`}>
-        <div className={`grid grid-cols-2 content-start gap-x-5 gap-y-10 sm:gap-x-8 md:max-lg:max-w-[560px] ${beside ? '' : 'lg:col-span-5'}`}>
+        <div
+          className={
+            beside
+              ? 'mx-auto w-full max-w-[320px] lg:mx-0'
+              : 'grid grid-cols-2 content-start gap-x-5 gap-y-10 sm:gap-x-8 md:max-lg:max-w-[560px] lg:col-span-5'
+          }
+        >
           {leads.map((m, i) => (
             <OcCard key={m.photo} member={m} seed={i} />
           ))}
