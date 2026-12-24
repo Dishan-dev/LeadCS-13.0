@@ -9,7 +9,17 @@ import Navbar from './Navbar';
 import Contact from './Contact';
 
 /** Shared frame for the standalone pages (About, Gallery, Conference Team). */
-export default function PageShell({ page, children, mainClassName = '' }: { page: PageId; children: ReactNode; mainClassName?: string }) {
+export default function PageShell({
+  page,
+  children,
+  mainClassName = '',
+  showFooter = true,
+}: {
+  page: PageId;
+  children: ReactNode;
+  mainClassName?: string;
+  showFooter?: boolean;
+}) {
   useSmoothScroll();
   return (
     <>
@@ -27,7 +37,7 @@ export default function PageShell({ page, children, mainClassName = '' }: { page
       <main id="main" className={mainClassName}>
         {children}
       </main>
-      <Contact page={page} />
+      {showFooter && <Contact page={page} />}
     </>
   );
 }

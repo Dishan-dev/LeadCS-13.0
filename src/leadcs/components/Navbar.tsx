@@ -110,7 +110,8 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
           ScrollTrigger.create({
             trigger: target,
             start: id === 'contact' ? 'top 70%' : 'top 45%',
-            end: id === 'contact' ? 'bottom bottom' : 'bottom 45%',
+            // The footer's end must lie past the last scroll position: a trigger that ends exactly there switches off at the bottom.
+            end: id === 'contact' ? 'bottom top' : 'bottom 45%',
             refreshPriority: -1,
             onToggle: (self) => {
               if (self.isActive) setActive(id);
@@ -130,14 +131,13 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
         setOverHero(false);
         return;
       }
-      const contactTop = document.getElementById('contact')?.getBoundingClientRect().top ?? Infinity;
       const lightTop = document.getElementById('showcase')?.getBoundingClientRect().top ?? Infinity;
       const heroEl = document.getElementById('home');
       const heroBox = heroEl?.getBoundingClientRect();
       const lightFrom = (document.getElementById('intro') ?? heroEl)?.getBoundingClientRect().top ?? Infinity;
       const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && lightFrom <= y && heroBox.bottom > y;
       setOverHero(onHero);
-      setOnLight(onHero || (lightTop <= y && contactTop > y));
+      setOnLight(onHero || lightTop <= y);
     };
     checkSurface();
     window.addEventListener('scroll', checkSurface, { passive: true });

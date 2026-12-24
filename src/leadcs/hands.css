@@ -1,0 +1,22 @@
+/* Footer signatures write themselves in, left to right, once the wall is on screen. The insets go past the
+   box because pen strokes overhang it. With reduced motion the names are simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .signature {
+    clip-path: inset(-60% 120% -60% -20%);
+    transition: clip-path 700ms cubic-bezier(0.45, 0, 0.3, 1);
+  }
+  .signature-wall[data-signed='true'] .signature {
+    clip-path: inset(-60% -20% -60% -20%);
+  }
+}
+
+/* PLACEHOLDER handwriting for the footer signatures (Contact.tsx). Google Fonts, latin subset, open licences. */
+@font-face { font-family: 'Mrs Saint Delafield'; src: url('/assets/fonts/hands/mrs-saint-delafield.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Reenie Beanie'; src: url('/assets/fonts/hands/reenie-beanie.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Homemade Apple'; src: url('/assets/fonts/hands/homemade-apple.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Covered By Your Grace'; src: url('/assets/fonts/hands/covered-by-your-grace.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Herr Von Muellerhoff'; src: url('/assets/fonts/hands/herr-von-muellerhoff.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Nothing You Could Do'; src: url('/assets/fonts/hands/nothing-you-could-do.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Zeyada'; src: url('/assets/fonts/hands/zeyada.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Rock Salt'; src: url('/assets/fonts/hands/rock-salt.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'La Belle Aurore'; src: url('/assets/fonts/hands/la-belle-aurore.woff2') format('woff2'); font-display: block; }

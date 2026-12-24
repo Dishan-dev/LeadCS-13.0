@@ -56,7 +56,17 @@ function Recess({ member, seed }: { member: TeamMember; seed: number }) {
   );
 }
 
-function MemberCard({ member, index, featured = false }: { member: TeamMember; index: number; featured?: boolean }) {
+function MemberCard({
+  member,
+  index,
+  featured = false,
+  eyebrow = 'Leading the kingdom',
+}: {
+  member: TeamMember;
+  index: number;
+  featured?: boolean;
+  eyebrow?: string;
+}) {
   return (
     <article
       data-member
@@ -68,7 +78,7 @@ function MemberCard({ member, index, featured = false }: { member: TeamMember; i
       </div>
 
       <div className={featured ? 'text-center md:text-left' : 'mt-6'}>
-        {featured && <p className="font-nav text-[11px] font-semibold uppercase tracking-[0.3em] text-terracotta">Leading the kingdom</p>}
+        {featured && <p className="font-nav text-[11px] font-semibold uppercase tracking-[0.3em] text-terracotta">{eyebrow}</p>}
         <h3 className={`font-monument font-bold tracking-[0.02em] text-ink ${featured ? 'mt-3 text-[clamp(1.8rem,3.4vw,2.8rem)] leading-tight' : 'text-[1.15rem]'}`}>
           {member.name}
         </h3>
@@ -105,42 +115,42 @@ function OcCard({ member, seed }: { member: TeamMember & { tier: string }; seed:
   );
 }
 
-/** `beside`: a function of one, small enough to stand next to the OCP on wide screens. */
-function FunctionBand({ id, label, beside = false }: { id: string; label: string; beside?: boolean }) {
+function FunctionBand({ id, label }: { id: string; label: string }) {
   const people = ocMembers.filter((m) => m.tier !== 'ocp' && m.team === id);
   const leads = people.filter((m) => m.tier === 'ocvp');
   const members = people.filter((m) => m.tier === 'member');
+  const soloLead = leads.length === 1 && members.length === 0;
   return (
-    <section aria-labelledby={`oc-${id}`} className={beside ? 'mt-20 lg:mt-0' : 'mt-20 md:mt-28'}>
+    <section aria-labelledby={`oc-${id}`} className="mt-20 md:mt-28">
       <div className="flex items-center gap-5 md:gap-8">
         <h3 id={`oc-${id}`} className="carved shrink-0 font-display text-[clamp(1.6rem,3vw,2.5rem)] uppercase leading-none tracking-[0.05em] text-ink">
           {label}
         </h3>
         <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-gold-deep/60 to-gold-deep/10" />
       </div>
-      <div data-team-grid className={`mt-10 grid gap-x-12 gap-y-12 ${beside ? '' : 'lg:grid-cols-12'}`}>
-        <div
-          className={
-            beside
-              ? 'mx-auto w-full max-w-[320px] lg:mx-0'
-              : 'grid grid-cols-2 content-start gap-x-5 gap-y-10 sm:gap-x-8 md:max-lg:max-w-[560px] lg:col-span-5'
-          }
-        >
-          {leads.map((m, i) => (
-            <OcCard key={m.photo} member={m} seed={i} />
-          ))}
+      {soloLead ? (
+        <div data-team-grid className="mt-10 md:mt-14">
+          <MemberCard member={leads[0]} index={0} featured eyebrow={`Steering the ${label.toLowerCase()}`} />
         </div>
-        {members.length > 0 && (
-          <div className="lg:col-span-7 lg:border-l lg:border-ink/12 lg:pl-12">
-            <p className="font-nav text-[11px] font-semibold uppercase tracking-[0.28em] text-terracotta">Members</p>
-            <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4">
-              {members.map((m, i) => (
-                <OcCard key={m.photo} member={m} seed={i} />
-              ))}
-            </div>
+      ) : (
+        <div data-team-grid className="mt-10 grid gap-x-12 gap-y-12 lg:grid-cols-12">
+          <div className="grid grid-cols-2 content-start gap-x-5 gap-y-10 sm:gap-x-8 md:max-lg:max-w-[560px] lg:col-span-5">
+            {leads.map((m, i) => (
+              <OcCard key={m.photo} member={m} seed={i} />
+            ))}
           </div>
-        )}
-      </div>
+          {members.length > 0 && (
+            <div className="lg:col-span-7 lg:border-l lg:border-ink/12 lg:pl-12">
+              <p className="font-nav text-[11px] font-semibold uppercase tracking-[0.28em] text-terracotta">Members</p>
+              <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4">
+                {members.map((m, i) => (
+                  <OcCard key={m.photo} member={m} seed={i} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -179,9 +189,6 @@ function TeamSection({
           </h2>
           <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-muted">{intro.intro}</p>
         </div>
-        <p className="self-end font-nav text-[11px] uppercase tracking-[0.24em] text-ink-muted md:col-span-3 md:text-right">
-          {lead.length + members.length} members
-        </p>
       </header>
 
       {lead.length > 0 && (
@@ -284,9 +291,8 @@ export default function Team() {
           intro={OC_INTRO}
           lead={ocMembers.filter((m) => m.tier === 'ocp')}
           members={ocMembers.filter((m) => m.tier !== 'ocp')}
-          beside={OC_TEAMS.filter((t) => t.id === 'finance').map((t) => <FunctionBand key={t.id} {...t} beside />)}
         >
-          {OC_TEAMS.filter((t) => t.id !== 'finance').map((t) => (
+          {OC_TEAMS.map((t) => (
             <FunctionBand key={t.id} {...t} />
           ))}
         </TeamSection>

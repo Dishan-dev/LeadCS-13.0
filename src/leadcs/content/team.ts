@@ -25,6 +25,9 @@ export type TeamMember = {
   role: string;
   bio?: string;
   photo: string;
+  /** Their real signature for the footer: a cut-out with a transparent background (WebP/PNG/SVG).
+   *  Without it, the footer writes their name in a handwriting font as a PLACEHOLDER. */
+  signature?: string;
   links?: MemberLinks;
 };
 

@@ -13,10 +13,10 @@ export const SITE = {
   /** [INSERT_LOGO_PATH], e.g. '/assets/aiesec-uom-logo.svg'. Empty = built-in wordmark. */
   logoSrc: '',
 
-  /** Where every Register CTA points. Swap for your Tally / Google Form link. */
+  /** Where every Register CTA points. String '#contact' scrolls to the footer; use a URL to open it directly. */
   registerUrl: '#contact',
-  /** [INSERT_REGISTRATION_FORM_URL]: final "Register now" button in the footer. */
-  registerFormUrl: '#',
+  /** Final "Register now" button in the footer. Currently the LeadCS 13.0 sensing form (temporary). */
+  registerFormUrl: 'http://click.aiesec.lk/cs/leadcs13-sensing-form',
 
   /** Hero vector pyramid artwork (leave empty to use procedural SVG layers). */
   heroBgSrc: '/assets/hero-egypt-watercolor.webp',
@@ -26,6 +26,16 @@ export const SITE = {
 
   /** Subtle duotone backdrop behind Chapter I: The Prophecy (leave empty to disable). */
   prophecyBgSrc: '/assets/prophecy-crowd.jpg',
+
+  /** Tomb painting faded into the footer wall: craftsmen at work together. Empty = plain wall. */
+  footerMural: '/assets/tomb/mural_548568.webp',
+
+  /** Candid OC prints shown in the footer. */
+  footerPhotos: [
+    { src: '/assets/footer/oc-frame.webp', alt: 'The LeadCS 13.0 organizing committee posing around a handmade LEAD CS 13.0 frame', caption: 'The crew behind 13.0' },
+    { src: '/assets/footer/oc-night.webp', alt: 'The organizing committee taking a group selfie together at night', caption: 'One more!' },
+    { src: '/assets/footer/oc-hangout.webp', alt: 'Organizing committee members smiling together at a team hangout', caption: 'Halloween' },
+  ],
 
   /** YouTube ID for last year's LeadCS 12.0 Aftermovie (https://youtu.be/57OhlDfq90Q). */
   aftermovieYoutubeId: '57OhlDfq90Q',
@@ -37,15 +47,15 @@ export const SITE = {
   aftermovieSrc: '/assets/prophecy-intro-10s.mp4',
   aftermoviePoster: '',
 
-  /** PLACEHOLDER: the LeadCS Instagram profile, e.g. 'https://www.instagram.com/your_handle'. Our only social account. */
-  instagramUrl: '#',
+  /** The LeadCS Instagram profile. Our only social account, used as a behind-the-scenes channel. */
+  instagramUrl: 'https://www.instagram.com/oc.spartans/',
 };
 
-/** Who delegates write to, shown in the footer and the FAQ. PLACEHOLDER emails: replace with the real addresses. */
+/** Who delegates write to, shown in the footer and the FAQ. */
 export const CONTACTS = [
-  { name: 'Kavindu', role: 'Organizing Committee President', email: 'ocp@leadcs.example' },
-  { name: 'Aaqilah', role: 'OCVP · Delegates', email: 'aaqilah@leadcs.example' },
-  { name: 'Methmi', role: 'OCVP · Delegates', email: 'methmi@leadcs.example' },
+  { name: 'Kavindu', role: 'Organizing Committee President', email: 'kavindujayalath@aiesec.net' },
+  { name: 'Aaqilah', role: 'OCVP · Delegates', email: 'aaqilahismail@aiesec.net' },
+  { name: 'Methmi', role: 'OCVP · Delegates', email: 'methmi.weerasekara@aiesec.net' },
 ];
 
 /**
