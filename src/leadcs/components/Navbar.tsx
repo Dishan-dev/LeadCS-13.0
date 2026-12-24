@@ -146,8 +146,12 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
       const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && !heroEl!.hasAttribute('data-left') && lightFrom <= y && heroBox.bottom > y;
       setOverHero(onHero);
       // ...except inside the torch-lit temple room or on the 3D walk
-      const room = document.querySelector('[data-dark-room]')?.getBoundingClientRect();
-      const inRoom = room != null && room.top <= y && room.bottom > y;
+      const inRoom =
+        !document.querySelector('[data-lit]') &&
+        [...document.querySelectorAll('[data-dark-room]')].some((el) => {
+          const room = el.getBoundingClientRect();
+          return room.top <= y && room.bottom > y;
+        });
       setOnLight(onHero || (lightTop <= y && contactTop > y && !inRoom));
     };
     checkSurface();

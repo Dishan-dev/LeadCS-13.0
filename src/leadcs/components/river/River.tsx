@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Play } from 'lucide-react';
 import { AGENDA, SITE } from '../../data';
 import { scrollToTarget } from '../../lib/motion';
+import { setRiver } from '../../lib/riverSound';
 import { sceneReady } from '../../lib/sceneBus';
 import { FACTS, STATEMENT } from '../About';
 import AftermovieModal from '../AftermovieModal';
 import { Day } from '../Agenda';
-import { Caption, EYEBROW, Marker, TITLE, canRun3D, captionsIn, clamp01 } from '../walk';
+import { Caption, EYEBROW, Marker, TITLE, canRun3D, captionsIn, clamp01, dissolver, stillFading, watchScreen } from '../walk';
 import { RiverScene } from './RiverScene';
-import { AT_ABOUT, AT_DAY, AT_OBELISK, AT_SAIL, AT_SAIL_END, AT_HALL, AT_INSIDE, AT_TITLE, RIVER } from './path';
+import { AT_ABOUT, AT_DAY, AT_OBELISK, AT_VEIL, AT_VEIL_END, AT_GATE, AT_HALL, AT_INSIDE, AT_TITLE, RIVER } from './path';
 
 const LOW = 'bottom-[max(7vh,40px)] left-5 right-5';
 const LOWER = `${LOW} md:left-10 md:right-auto md:max-w-[560px]`;
@@ -33,6 +34,13 @@ export default function River({ fallback }: { fallback: ReactNode }) {
     const el = root.current!;
     const st = stage.current!;
     const showCaptions = captionsIn(st);
+    const dissolve = dissolver(el, st);
+    const fade = (stop: number) => clamp01((stop - AT_HALL - 0.12) / 0.72);
+    let onScreen = false;
+    let shown = 0;
+    // on the way back up this has to cover the temple in the same frame as the scroll
+    const cover = () => scene && dissolve(fade(shown), fade(read()));
+    window.addEventListener('scroll', cover, { passive: true });
     let scene: RiverScene | null = null;
     let arrived = false;
     let gone = false;
@@ -44,15 +52,17 @@ export default function River({ fallback }: { fallback: ReactNode }) {
     const onFrame = (at: number) => {
       showCaptions(at);
       // the temple scene is already in place underneath: dissolve into it
-      const gone = clamp01((at - AT_HALL - 0.12) / 0.72);
-      st.style.opacity = String(1 - gone * gone * (3 - 2 * gone));
-      st.style.visibility = gone === 1 ? 'hidden' : '';
+      shown = at;
+      const gone = dissolve(fade(at), fade(read()));
+      if (gone === 1 && !onScreen) scene?.setRunning(false);
       el.toggleAttribute('data-covers', gone === 0);
+      const hall = clamp01((at - AT_GATE) / 0.8);
+      setRiver('river', arrived && gone < 1 ? 1 - 0.38 * hall : 0, hall);
       if (el.hasAttribute('data-left') !== gone > 0.6) {
         el.toggleAttribute('data-left', gone > 0.6);
         window.dispatchEvent(new Event('leadcs:surface'));
       }
-      const spot = scene?.sailOnScreen();
+      const spot = scene?.veilOnScreen();
       const button = play.current!;
       button.style.visibility = spot ? 'visible' : 'hidden';
       if (!spot && canvas.current!.dataset.cursor) {
@@ -62,7 +72,11 @@ export default function River({ fallback }: { fallback: ReactNode }) {
       if (spot) button.style.transform = `translate3d(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     };
 
-    const viewer = new IntersectionObserver(([entry]) => scene?.setRunning(entry.isIntersecting), { rootMargin: '10% 0px' });
+    const viewer = watchScreen((visible) => {
+      onScreen = visible;
+      scene?.setRunning(visible || stillFading(el, st));
+      if (!visible) setRiver('river', 0);
+    }, '10% 0px');
     const build = () => {
       if (scene || gone) return;
       try {
@@ -86,16 +100,23 @@ export default function River({ fallback }: { fallback: ReactNode }) {
     };
     window.addEventListener('leadcs:landed', onLanded, { once: true });
 
-    const overSail = (e: PointerEvent | MouseEvent) => !(e.target as Element).closest('a, button') && Boolean(scene?.overSail(e.clientX, e.clientY));
+    const overVeil = (e: PointerEvent | MouseEvent) => !(e.target as Element).closest('a, button') && Boolean(scene?.overVeil(e.clientX, e.clientY));
     const onMove = (e: PointerEvent) => {
-      if (overSail(e)) canvas.current!.dataset.cursor = 'play';
+      if (overVeil(e)) canvas.current!.dataset.cursor = 'play';
       else delete canvas.current!.dataset.cursor;
     };
-    const onClick = (e: MouseEvent) => overSail(e) && setFilm(true);
+    const onClick = (e: MouseEvent) => {
+      if (!overVeil(e)) return;
+      delete canvas.current!.dataset.cursor;
+      window.dispatchEvent(new Event('leadcs:cursor-reset'));
+      setFilm(true);
+    };
     st.addEventListener('pointermove', onMove, { passive: true });
     st.addEventListener('click', onClick);
     return () => {
       gone = true;
+      window.removeEventListener('scroll', cover);
+      setRiver('river', 0);
       clearTimeout(timer);
       viewer.disconnect();
       window.removeEventListener('leadcs:landed', onLanded);
@@ -115,9 +136,11 @@ export default function River({ fallback }: { fallback: ReactNode }) {
 
   return (
     <>
-      <section id="home" ref={root} aria-label={`${SITE.name} ${SITE.edition}: down the Nile`} data-covers="" className="river-3d hero-under-prologue pointer-events-none relative z-[1]" style={{ height: `${RIVER.length + 100}svh` }}>
-        <Marker id="about" route={RIVER} from={AT_ABOUT} to={AT_SAIL_END} />
+      <section id="home" ref={root} aria-label={`${SITE.name} ${SITE.edition}: down the Nile`} data-covers="" className="river-3d hero-under-prologue pointer-events-none relative z-[2]" style={{ height: `${RIVER.length + 100}svh` }}>
+        <Marker id="about" route={RIVER} from={AT_ABOUT} to={AT_VEIL_END} />
 
+        {/* longer than the section, so the stage stays pinned while it finishes dissolving after a fast scroll */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+200svh)]">
         <div ref={stage} className="river-stage pointer-events-auto sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b] text-papyrus">
           <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0b0a10]/80 to-transparent" />
@@ -147,10 +170,10 @@ export default function River({ fallback }: { fallback: ReactNode }) {
               <p className="mt-4 text-[16px] leading-relaxed text-papyrus/95 md:text-[18px]">{STATEMENT}</p>
             </Caption>
 
+            {/* the monuments show these in gold; here they are for screen readers and search engines */}
             {FACTS.map((f, i) => (
-              <Caption key={f.label} from={AT_OBELISK[i]} className={LOWER}>
-                <p className={EYEBROW}>{f.label}</p>
-                <p className={`mt-3 ${TITLE}`}>{f.value}</p>
+              <Caption key={f.label} from={AT_OBELISK[i]} className="sr-only">
+                {f.label}: {f.value}
               </Caption>
             ))}
 
@@ -160,9 +183,9 @@ export default function River({ fallback }: { fallback: ReactNode }) {
               </Caption>
             ))}
 
-            <Caption from={AT_SAIL} to={AT_SAIL_END} className={LOWER}>
-              <h2 className="font-display text-[clamp(1.8rem,4vw,3.4rem)] uppercase leading-none tracking-[0.04em]">LeadCS 12.0 aftermovie</h2>
-              <p className="mt-3 text-[15px] text-papyrus/90">Press play on the sail to watch last year.</p>
+            <Caption from={AT_VEIL} to={AT_VEIL_END - 0.3} className="inset-x-5 bottom-[max(6vh,34px)] text-center">
+              <h2 className="font-display text-[clamp(1.7rem,3.6vw,3rem)] uppercase leading-none tracking-[0.04em]">Remember LeadCS 12.0</h2>
+              <p className="mt-3 text-[15px] text-papyrus/90">Press the sun to watch the aftermovie, or sail on through the veil.</p>
             </Caption>
           </div>
 
@@ -171,11 +194,12 @@ export default function River({ fallback }: { fallback: ReactNode }) {
             type="button"
             onClick={() => setFilm(true)}
             aria-label="Play the LeadCS 12.0 aftermovie"
-            className="invisible absolute left-0 top-0 grid h-[72px] w-[72px] place-items-center rounded-full bg-gold text-night shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition-colors duration-300 hover:bg-papyrus"
+            className="sun-seal invisible absolute left-0 top-0 grid h-[60px] w-[60px] place-items-center rounded-full text-night md:h-[76px] md:w-[76px]"
           >
-            <Play size={28} fill="currentColor" aria-hidden="true" className="translate-x-0.5" />
+            <Play size={26} fill="currentColor" aria-hidden="true" className="translate-x-0.5" />
           </button>
 
+        </div>
         </div>
       </section>
       <AftermovieModal open={film} onClose={closeFilm} />

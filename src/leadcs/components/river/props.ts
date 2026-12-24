@@ -299,6 +299,56 @@ export function buildSky(map: THREE.Texture, sunAngle: number, night = false) {
   return mesh;
 }
 
+/** The evening sky: the dawn photo graded into a burning sunset with the sun going down in it, turning into the starry night. */
+export function buildEveningSky(sunset: THREE.Texture, night: THREE.Texture) {
+  for (const map of [sunset, night]) {
+    map.wrapS = THREE.MirroredRepeatWrapping;
+    map.generateMipmaps = false;
+    map.minFilter = THREE.LinearFilter;
+    map.colorSpace = THREE.SRGBColorSpace;
+  }
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: { sunset: { value: sunset }, night: { value: night }, dusk: { value: 0 }, time: { value: 0 } },
+    vertexShader: `varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D sunset; uniform sampler2D night; uniform float dusk; uniform float time; varying vec3 d;
+      void main() {
+        vec3 v = normalize(d);
+        float up = asin(clamp(v.y, 0.0, 1.0)) / 1.5708;
+        float side = atan(v.x, -v.z);
+        vec3 dark = texture2D(night, vec2(side / 2.75 + 0.5, 0.02 + up * 1.1)).rgb * 1.2;
+        dark += vec3(0.16, 0.055, 0.02) * exp(-up * 14.0);
+
+        // the clouds of the photo, seen from its other side, in the colours of fire
+        float px = 0.5 - (side - 0.17) / 2.75 + time * 0.0003 * up;
+        float l = dot(texture2D(sunset, vec2(px, 0.012 + min(up * 1.45, 0.98))).rgb, vec3(0.3, 0.6, 0.1));
+        vec3 c = mix(vec3(0.10, 0.02, 0.05), vec3(0.74, 0.13, 0.05), smoothstep(0.03, 0.34, l));
+        c = mix(c, vec3(1.25, 0.50, 0.12), smoothstep(0.28, 0.72, l));
+        c = mix(c, vec3(1.7, 1.1, 0.5), smoothstep(0.7, 1.0, l));
+        c *= mix(vec3(1.0), vec3(0.30, 0.20, 0.42), smoothstep(0.08, 0.62, up));
+        // the sun sinks as it gets late
+        float sink = dusk * 0.4;
+        vec3 s = normalize(vec3(0.42, 0.25 - sink, -1.0));
+        float a = acos(clamp(dot(v, s), -1.0, 1.0));
+        c += vec3(1.0, 0.36, 0.08) * (exp(-a * 5.0) * 0.55 + exp(-a * 18.0) * 0.9);
+        c = mix(c, vec3(4.2, 2.3, 0.85), smoothstep(0.052, 0.047, a));
+
+        // night comes from above and reaches the horizon last
+        float k = smoothstep(0.0, 1.0, clamp(dusk * 1.7 - 0.7 + up * 0.9 * min(1.0, dusk * 3.0), 0.0, 1.0));
+        c *= 1.0 - 0.35 * dusk;
+        gl_FragColor = vec4(mix(c, dark, k), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(480, 48, 32), mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
 /** Shafts of light fanning out from the rising sun. */
 export function buildRays(size: number) {
   const mat = new THREE.ShaderMaterial({
@@ -339,7 +389,7 @@ export function pyramidGeometry(h: number, casing = 0) {
 }
 
 type WaterOptions = { phone: boolean; sun?: THREE.Vector3; sunColor: number; color: number; w: number; d: number; ripple?: number; distortion?: number; hide?: () => THREE.Object3D[] };
-/** Mirror-like water. Phones get a smaller reflection, redrawn every other frame. */
+/** Mirror-like water. Phones get a smaller reflection. */
 export function buildWater(o: WaterOptions) {
   const px = o.phone ? 256 : 512;
   const water = new Water(new THREE.PlaneGeometry(o.w, o.d), {
@@ -357,9 +407,7 @@ export function buildWater(o: WaterOptions) {
   water.material.uniforms.size.value = o.ripple ?? 5.5;
   water.rotation.x = -Math.PI / 2;
   const reflect = water.onBeforeRender;
-  let n = 0;
   water.onBeforeRender = (...args) => {
-    if (o.phone && n++ % 2) return;
     const hidden = (o.hide?.() ?? []).filter((h) => h.visible);
     for (const h of hidden) h.visible = false;
     reflect.apply(water, args);

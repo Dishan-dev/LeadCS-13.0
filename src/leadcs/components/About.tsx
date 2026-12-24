@@ -219,7 +219,7 @@ export default function About() {
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.01 });
+    const io = new IntersectionObserver((es) => setInView(es[es.length - 1].isIntersecting), { threshold: 0.01 });
     io.observe(el);
     return () => io.disconnect();
   }, []);

@@ -2,14 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { MERCH, MOMENTS, SITE, VENUE, type Photo } from '../../data';
 import { getLenis, scrollToTarget } from '../../lib/motion';
+import { setRiver } from '../../lib/riverSound';
+import { on, sceneReady } from '../../lib/sceneBus';
 import InfiniteLayersShowcase from '../InfiniteLayersShowcase';
 import { PartnerNames } from '../Partners';
 import PhotoLightbox from '../PhotoLightbox';
 import { JourneyScene } from './JourneyScene';
-import { Caption, EYEBROW, Marker, TITLE, canRun3D, captionsIn, clamp01 } from '../walk';
+import { Caption, EYEBROW, Marker, TITLE, canRun3D, captionsIn, clamp01, dissolver, stillFading, watchScreen } from '../walk';
 import RoyalCard from './RoyalCard';
 import {
-  ALL_PHOTOS, AT_CROWN, AT_CROWN_END, AT_LIGHT, AT_MAP, AT_MAP_END, AT_PARTNERS, AT_PHOTO, AT_RELIC, AT_SEAL, AT_STEPS, GALLERY, WALK_LENGTH, progressAt, stopAt,
+  ALL_PHOTOS, AT_CROWN, AT_CROWN_END, AT_LIGHT, AT_MAP, AT_MAP_END, AT_OUT, AT_PARTNERS, AT_PHOTO, AT_RELIC, AT_SEAL, AT_STEPS, GALLERY, WALK_LENGTH, progressAt, stopAt,
 } from './path';
 
 const LOWER = 'bottom-[max(7vh,40px)] left-5 right-5 md:left-10 md:right-auto md:max-w-[560px]';
@@ -34,15 +36,29 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
     const el = root.current!;
     const st = stage.current!;
     const showCaptions = captionsIn(st);
+    const dissolve = dissolver(el, st);
+    const fade = (stop: number) => clamp01((stop - AT_LIGHT - 0.06) / 0.88);
+    let onScreen = false;
+    let shown = 0;
+    // on the way back up this has to cover the sunset in the same frame as the scroll
+    const cover = () => scene && dissolve(fade(shown), fade(read().stop));
+    window.addEventListener('scroll', cover, { passive: true });
     const cream = st.querySelector<HTMLElement>('[data-cream]')!;
 
     const read = () => {
       const r = el.getBoundingClientRect();
       const h = st.offsetHeight;
-      return { stop: stopAt(clamp01(-r.top / (r.height - h))), hidden: Boolean(document.getElementById('home')?.hasAttribute('data-covers')) };
+      const stop = stopAt(clamp01(-r.top / (r.height - h)));
+      // under the river, or already dissolved into the sunset
+      const over = st.style.visibility === 'hidden' && stop > AT_OUT - 0.01;
+      // a jump past the river leaves its last state behind, so also ask whether it is still on screen
+      const river = document.getElementById('home');
+      const under = Boolean(river?.hasAttribute('data-covers')) && river!.getBoundingClientRect().bottom > 1;
+      return { stop, hidden: over || under };
     };
     const onFrame = (at: number) => {
       showCaptions(at);
+      setRiver('temple', 0.62 * clamp01((AT_SEAL + 0.4 - at) / 0.9), 1);
       // keep the button exactly over the carved seal
       const button = seal.current!;
       const near = Math.abs(at - AT_SEAL) < 0.42;
@@ -56,6 +72,13 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
       setDoorOpen(scene!.opened >= 0.02);
       const light = clamp01((at - AT_LIGHT + 0.62) / 0.55);
       cream.style.opacity = String(light * light);
+      shown = at;
+      const out = dissolve(fade(at), fade(read().stop));
+      if (out === 1 && !onScreen) scene?.setRunning(false);
+      if (el.hasAttribute('data-lit') !== (light >= 0.7 && out < 0.45)) {
+        el.toggleAttribute('data-lit', light >= 0.7 && out < 0.45);
+        window.dispatchEvent(new Event('leadcs:surface'));
+      }
       // the menu bar reads this to pick light or dark ink
       if (el.hasAttribute('data-dark-room') !== light < 0.7) {
         el.toggleAttribute('data-dark-room', light < 0.7);
@@ -64,22 +87,38 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
     };
 
     let scene: JourneyScene | null = null;
-    // build it while the visitor is still in the section above, and only draw when it is on screen
-    const builder = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting || scene) return;
-        builder.disconnect();
-        try {
-          scene = sceneRef.current = new JourneyScene(canvas.current!, read, onFrame);
-          viewer.observe(el);
-        } catch {
-          setEnabled(false);
-        }
-      },
-      { rootMargin: '200% 0px' },
-    );
-    const viewer = new IntersectionObserver(([entry]) => scene?.setRunning(entry.isIntersecting), { rootMargin: '25% 0px' });
+    let gone = false;
+    const build = () => {
+      if (scene || gone) return;
+      builder.disconnect();
+      try {
+        scene = sceneRef.current = new JourneyScene(canvas.current!, read, onFrame);
+        viewer.observe(el);
+      } catch {
+        setEnabled(false);
+      }
+    };
+    // at the latest while the visitor is still in the section above; only drawn when it is on screen
+    const builder = watchScreen((visible) => visible && build(), '200% 0px');
+    const viewer = watchScreen((visible) => {
+      onScreen = visible;
+      scene?.setRunning(visible || stillFading(el, st));
+      if (!visible) setRiver('temple', 0);
+    }, '25% 0px');
     builder.observe(el);
+    // computers build it earlier, while the visitor is still at the gate: building takes a moment, and
+    // doing it in the middle of the voyage would make the boat stutter
+    let timer = 0;
+    let entered = false;
+    const offOpen = on('open', () => (entered = true));
+    const later = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(build, 7500);
+    };
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      void sceneReady.then(() => (timer = window.setTimeout(() => !entered && build(), 2400)));
+      window.addEventListener('leadcs:landed', later, { once: true });
+    }
 
     const overButton = (e: Event) => Boolean((e.target as Element).closest('a, button'));
     const onMove = (e: PointerEvent) => {
@@ -94,6 +133,12 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
     st.addEventListener('pointermove', onMove, { passive: true });
     st.addEventListener('click', onClick);
     return () => {
+      gone = true;
+      window.removeEventListener('scroll', cover);
+      clearTimeout(timer);
+      offOpen();
+      window.removeEventListener('leadcs:landed', later);
+      setRiver('temple', 0);
       builder.disconnect();
       viewer.disconnect();
       st.removeEventListener('pointermove', onMove);
@@ -128,13 +173,15 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
 
   return (
     <>
-      <section ref={root} data-dark-room="" aria-label="Walk through the temple: last year, the venue and the merch" className="journey-3d relative -mt-px bg-[#07060b]" style={{ height: `${WALK_LENGTH + 100}svh` }}>
+      <section ref={root} data-dark-room="" aria-label="Walk through the temple: last year, the venue and the merch" className="journey-3d pointer-events-none relative z-[1] -mt-px" style={{ height: `${WALK_LENGTH + 100}svh` }}>
         <Marker route={{ progressAt }} id="showcase" from={AT_PHOTO[0]} to={AT_PHOTO[AT_PHOTO.length - 1]} />
         <Marker route={{ progressAt }} id="partners" from={AT_PARTNERS[0]} to={AT_PARTNERS[AT_PARTNERS.length - 1]} />
         <Marker route={{ progressAt }} id="venue" from={AT_MAP} to={AT_MAP_END} />
         <Marker route={{ progressAt }} id="merch" from={AT_RELIC[0]} to={AT_RELIC[AT_RELIC.length - 1]} />
 
-        <div ref={stage} className="journey-stage sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b] text-papyrus">
+        {/* longer than the section, so the stage stays pinned while it finishes dissolving after a fast scroll */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+200svh)]">
+        <div ref={stage} className="journey-stage pointer-events-auto sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b] text-papyrus">
           <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#07060b]/80 to-transparent" />
 
@@ -232,8 +279,9 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
             className="invisible absolute left-0 top-0 rounded-full"
           />
 
-          {/* the daylight outside is the papyrus of the next section */}
+          {/* the daylight outside; it clears to the river at sunset */}
           <div data-cream aria-hidden="true" className="pointer-events-none absolute inset-0 bg-papyrus opacity-0" />
+        </div>
         </div>
       </section>
 

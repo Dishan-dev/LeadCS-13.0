@@ -37,7 +37,7 @@ export function buildTitle(stacked: boolean, stone: THREE.Material, blocks: THRE
       if (ch !== ' ') {
         const rise = new THREE.Group();
         const shape = (depth: number, bevelSize: number, bevelThickness: number, z: number, uv: number) =>
-          worldUV(new TextGeometry(ch, { font, size, depth, curveSegments: 4, bevelEnabled: true, bevelSize, bevelThickness, bevelSegments: 4 }).translate(x, 0, z), uv);
+          worldUV(new TextGeometry(ch, { font, size, depth, curveSegments: 4, bevelEnabled: true, bevelSize, bevelThickness, bevelSegments: 2 }).translate(x, 0, z), uv);
         rise.add(new THREE.Mesh(shape(2.5, size * 0.026, 0.26, -1.6, 4), stone));
         const face = gold.clone();
         rise.add(new THREE.Mesh(shape(0.16, size * 0.004, 0.13, 1.12, 5), face));

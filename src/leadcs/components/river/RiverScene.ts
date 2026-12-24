@@ -4,10 +4,13 @@ import { glowTexture, worldUV } from '../intro/TombScene';
 import { buildJackal } from '../journey/sealedDoor';
 import { clamp01 } from '../walk';
 import { Finish } from '../finish';
-import { HALL_BAY, buildHall } from './hall';
+import { batchStatic, warmUp } from '../../lib/batch';
+import { drawScale, lowerDrawScale } from '../../lib/quality';
+import { HALL_BAY, buildHall, torchWeights } from './hall';
+import { buildMonument, buildVeil, type Monument } from './monuments';
 import { buildTitle, type Title } from './letters';
 import {
-  AT_OBELISK, AT_SAIL, AT_SAIL_END, AT_TITLE, GATE_Z, LETTERS_Z, OBELISKS, PAVILIONS, HALL_START, RIVER_STOPS, SAIL_Z, courseX, riverHalf, riverX, type RiverStop,
+  AT_OBELISK, AT_VEIL, AT_VEIL_END, AT_TITLE, GATE_Z, LETTERS_Z, MONUMENT_X, OBELISKS, PAVILIONS, HALL_START, RIVER_STOPS, VEIL_Z, courseX, riverHalf, riverX, type RiverStop,
 } from './path';
 import {
   buildBirds, buildBoat, buildRays, buildSky, buildWater, canvasTexture, cloth, frondTexture, lotusGeometry, palmGeometry, pyramidGeometry, reedGeometry, reedTexture, sway,
@@ -25,11 +28,12 @@ const ramp = (x: number, a: number, b: number) => smooth(clamp01((x - a) / (b - 
 export class RiverScene {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(50, 1, 0.1, 700);
+  private camera = new THREE.PerspectiveCamera(50, 1, 0.3, 700);
   private clock = new THREE.Clock(false);
   private phone = window.matchMedia('(pointer: coarse)').matches;
   private tall = false;
   private raf = 0;
+  private loading = new THREE.LoadingManager();
   private running = false;
   private disposed = false;
   private res: number;
@@ -46,6 +50,7 @@ export class RiverScene {
   private wind: { value: number }[] = [];
   private torches: { at: THREE.Vector3; sprite: THREE.Sprite }[] = [];
   private torchLights: THREE.PointLight[] = [];
+  private lead = new THREE.PointLight(0xff9a48, 0, 46, 1.4);
   private shadowZ = 1e9;
   private sky!: ReturnType<typeof buildSky>;
   private sun = new THREE.DirectionalLight(0xffa45e, 0);
@@ -54,11 +59,10 @@ export class RiverScene {
   private birds!: ReturnType<typeof buildBirds>;
   private mist: THREE.Sprite[] = [];
   private boat!: THREE.Group;
-  private obelisks: { text: THREE.MeshStandardMaterial; tip: THREE.MeshStandardMaterial; halo: THREE.Sprite }[] = [];
+  private monuments: Monument[] = [];
   private banners: ReturnType<typeof cloth>[] = [];
-  private movieBoat = new THREE.Group();
-  private sail = cloth(9, 5.06);
-  private movie!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private veil!: ReturnType<typeof buildVeil>;
+  private painted = false;
 
   private mouse = new THREE.Vector2();
   private mouseTarget = new THREE.Vector2();
@@ -76,7 +80,7 @@ export class RiverScene {
   ) {
     const dpr = window.devicePixelRatio || 1;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
-    this.res = Math.min(dpr, this.cap);
+    this.res = Math.min(dpr, this.cap) * drawScale();
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
     this.scene.fog = new THREE.FogExp2(0xb0593a, 0.003);
@@ -86,6 +90,10 @@ export class RiverScene {
       this.renderer.shadowMap.autoUpdate = false;
     }
     this.finish = new Finish(this.renderer, this.scene, this.camera, !this.phone, 0.34);
+    this.loading.onLoad = () => {
+      this.loading.onLoad = () => {};
+      void warmUp(this.renderer, this.scene, this.camera, this.phone, () => this.disposed);
+    };
     this.build();
     this.onResize();
     window.addEventListener('resize', this.onResize);
@@ -103,7 +111,7 @@ export class RiverScene {
 
   private build() {
     const { phone } = this;
-    const loader = new THREE.TextureLoader();
+    const loader = new THREE.TextureLoader(this.loading);
     loader.setCrossOrigin('anonymous');
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const tex = (file: string, color = true) => {
@@ -186,7 +194,7 @@ export class RiverScene {
 
     /* ---------- the water ---------- */
     let small: THREE.Object3D[] = [];
-    this.water = add(buildWater({ phone, sun: toSun, sunColor: 0xff8a3c, color: 0x0b2228, w: 420, d: 520, hide: () => (phone ? [this.boat, ...small] : [this.boat]) }));
+    this.water = add(buildWater({ phone, sun: toSun, sunColor: 0xff8a3c, color: 0x0b2228, w: 420, d: 520, hide: () => [this.boat, ...(phone ? small : small.slice(1))] }));
     this.water.position.z = -200;
 
     /* ---------- the banks ---------- */
@@ -196,7 +204,7 @@ export class RiverScene {
       const dune = ramp(d, 9, 70) * (6 + 4.5 * Math.sin(x * 0.045 + z * 0.028) + 3 * Math.sin(z * 0.07 - x * 0.021));
       return Math.min(1.1, d * 0.32) + Math.max(0, dune);
     };
-    const land = new THREE.PlaneGeometry(400, 470, phone ? 90 : 150, phone ? 110 : 180).rotateX(-Math.PI / 2).translate(0, 0, -190);
+    const land = new THREE.PlaneGeometry(400, 470, phone ? 90 : 120, phone ? 110 : 140).rotateX(-Math.PI / 2).translate(0, 0, -190);
     const lp = land.attributes.position as THREE.BufferAttribute;
     const lc = new Float32Array(lp.count * 3);
     const sand = new THREE.Color(0xd8a063);
@@ -290,39 +298,15 @@ export class RiverScene {
     /* ---------- the visitor's boat ---------- */
     this.boat = add(buildBoat(wood, gold));
 
-    /* ---------- three obelisks that light up ---------- */
-    const lines = [['02', 'DAYS'], ['FEB', '13', '&', '14'], ['VENUE', 'TBA']];
-    OBELISKS.forEach((o, i) => {
-      const g = add(new THREE.Group());
-      g.position.set(riverX(o.z) + o.side * 10.6, 0, o.z);
-      g.rotation.y = -o.side * 0.42;
-      block(4.6, 2.6, 4.6, 0, -1.6, 0, blocks, g);
-      block(3.6, 0.5, 3.6, 0, 1, 0, smoothStone, g);
-      mesh(worldUV(new THREE.CylinderGeometry(0.98, 1.6, 9.6, 4, 1).rotateY(Math.PI / 4).translate(0, 6.3, 0), 3), smoothStone, g);
-      const tip = gold.clone();
-      mesh(new THREE.ConeGeometry(0.98, 1.5, 4).rotateY(Math.PI / 4).translate(0, 11.85, 0), tip, g);
-      const map = canvasTexture(256, 1024, (k) => {
-        k.fillStyle = '#fff';
-        k.textAlign = 'center';
-        k.textBaseline = 'middle';
-        k.font = '104px "Noto Sans Egyptian Hieroglyphs", serif';
-        ['𓋹', '𓇳'].forEach((s, n) => k.fillText(s, 128, 90 + n * 130));
-        lines[i].forEach((t, n) => {
-          let size = 116;
-          do k.font = `700 ${size}px Cinzel, serif`;
-          while (k.measureText(t).width > 205 && (size -= 4));
-          k.fillText(t, 128, 650 + (n - (lines[i].length - 1) / 2) * 128);
-        });
-        k.fillRect(24, 300, 208, 6);
-        k.fillRect(24, 950, 208, 6);
-      });
-      const text = new THREE.MeshStandardMaterial({ color: 0x5a3616, alphaMap: map, transparent: true, emissive: 0xffa63c, emissiveIntensity: 0, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
-      const face = mesh(new THREE.PlaneGeometry(1.55, 7.2), text, g);
-      face.position.set(0, 6, 0.95);
-      face.rotation.x = -0.046;
-      const light = add(halo(5, 0, 0xffa030), g);
-      light.position.set(0, 11.6, 0.4);
-      this.obelisks.push({ text, tip, halo: light });
+    /* ---------- the three facts of the event ---------- */
+    const granite = new THREE.MeshStandardMaterial({ color: 0x4a342f, roughness: 0.42, metalness: 0.15, normalMap: stone.normalMap, normalScale: new THREE.Vector2(0.18, 0.18) });
+    [['02', 'DAYS'], ['FEB', '13-14'], ['VENUE', 'TBA']].forEach((lines, i) => {
+      const o = OBELISKS[i];
+      const m = buildMonument(lines, { granite, blocks, gold, relief: stone.normalMap });
+      m.group.position.set(riverX(o.z) + o.side * MONUMENT_X, 0, o.z);
+      m.group.rotation.y = -o.side * 0.3;
+      add(m.group);
+      this.monuments.push(m);
     });
 
     /* ---------- the pavilions of day one and day two ---------- */
@@ -357,21 +341,10 @@ export class RiverScene {
       this.banners.push(banner);
     });
 
-    /* ---------- the aftermovie boat ---------- */
-    const hull = add(buildBoat(wood, gold), this.movieBoat);
-    hull.scale.set(1.35, 1.15, 1.2);
-    const pole = (r: number, len: number, x: number, y: number, z: number, flat = false) => {
-      const geo = new THREE.CylinderGeometry(r * 0.8, r, len, 10);
-      if (flat) geo.rotateZ(Math.PI / 2);
-      mesh(geo.translate(x, y, z), wood, this.movieBoat);
-    };
-    pole(0.13, 8.4, 0, 4.2, -0.25);
-    pole(0.09, 9.6, 0, 7.72, 0, true);
-    pole(0.08, 9.2, 0, 2.58, 0, true);
-    const canvasSail = mesh(this.sail.geo, new THREE.MeshStandardMaterial({ color: 0xead2a4, side: THREE.DoubleSide, roughness: 0.95 }), this.movieBoat);
-    canvasSail.position.set(0, 5.15, 0.05);
-    this.movie = add(new THREE.Mesh(this.sail.geo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false, toneMapped: false })), this.movieBoat);
-    this.movie.position.copy(canvasSail.position);
+    /* ---------- the veil of last year ---------- */
+    this.veil = buildVeil({ stone: smoothStone, blocks, gold });
+    this.veil.group.position.set(riverX(VEIL_Z), 0, VEIL_Z);
+    add(this.veil.group);
     const id = SITE.aftermovieYoutubeId;
     const covers = [...(id ? [`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${id}/hqdefault.jpg`] : []), SITE.aftermoviePoster, '/assets/prophecy-crowd.jpg'].filter(Boolean);
     const cover = (n: number): void => {
@@ -380,17 +353,14 @@ export class RiverScene {
         covers[n],
         (t) => {
           if (this.disposed) return t.dispose();
-          t.colorSpace = THREE.SRGBColorSpace;
-          t.anisotropy = aniso;
-          this.movie.material.map = t;
-          this.movie.material.needsUpdate = true;
+          this.veil.paint(t.image as HTMLImageElement);
+          t.dispose();
         },
         undefined,
         () => cover(n + 1),
       );
     };
     cover(0);
-    add(this.movieBoat);
 
     /* ---------- the temple's water gate ---------- */
     const gate = add(new THREE.Group());
@@ -428,9 +398,11 @@ export class RiverScene {
     // far ahead, the seal of the temple
     const seal = add(halo(3, 0.7, 0xffb060), gate);
     seal.position.set(0, 4.1, -64);
-    mesh(new THREE.PlaneGeometry(20, 20).translate(0, 5, -76), new THREE.MeshBasicMaterial({ color: 0x07060b, fog: false }), gate);
-    for (let i = 0; i < 3; i++) this.torchLights.push(add(new THREE.PointLight(0xff9a48, 0, i < 2 ? 20 : 46, 1.4)));
+    mesh(new THREE.PlaneGeometry(20, 20).translate(0, 5, -76), tan, gate);
+    for (let i = 0; i < (phone ? 2 : 4); i++) this.torchLights.push(add(new THREE.PointLight(0xff9a48, 0, 20, 1.4)));
+    add(this.lead);
 
+    batchStatic(this.scene, [this.boat, ...this.veil.cloth, ...this.monuments.flatMap((m) => m.moving), this.wide.group, this.stacked.group]);
     if (!phone) {
       this.scene.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -453,7 +425,7 @@ export class RiverScene {
     this.camera.updateProjectionMatrix();
     this.wide.group.visible = !this.tall;
     this.stacked.group.visible = this.tall;
-    this.movieBoat.scale.setScalar(this.tall ? 0.82 : 1);
+    this.veil.group.scale.setScalar(this.tall ? 0.66 : 1);
   };
 
   /** The cursor, or a sideways drag on touch screens, leans the boat. */
@@ -466,18 +438,18 @@ export class RiverScene {
     if (this.dawn < 0) this.dawn = 0;
   }
 
-  /** Is the aftermovie sail under this point of the screen? */
-  overSail(clientX: number, clientY: number) {
-    if (this.movie.material.opacity < 0.5) return false;
+  /** Is the painted veil under this point of the screen? */
+  overVeil(clientX: number, clientY: number) {
+    if (!this.painted) return false;
     const r = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -(((clientY - r.top) / r.height) * 2 - 1)), this.camera);
-    return this.ray.intersectObject(this.movie).length > 0;
+    return this.ray.intersectObjects(this.veil.cloth).length > 0;
   }
 
-  /** Middle of the sail in px from the top left of the canvas, or null while it is empty. */
-  sailOnScreen() {
-    if (this.movie.material.opacity < 0.5) return null;
-    const p = this.movie.getWorldPosition(new THREE.Vector3());
+  /** Middle of the veil in px from the top left of the canvas, or null while it is empty. */
+  veilOnScreen() {
+    if (!this.painted) return null;
+    const p = this.veil.group.localToWorld(this.veil.middle.clone());
     p.project(this.camera);
     return p.z > 1 ? null : { x: ((p.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - p.y) / 2) * this.canvas.clientHeight };
   }
@@ -524,6 +496,13 @@ export class RiverScene {
     this.boat.rotation.set(Math.sin(t * 0.8) * 0.012, -heading, lean, 'YXZ');
 
     this.camera.position.set(x - Math.sin(heading) * -2.2 - lean * 3, 3.15 + Math.sin(t * 1.1 + 0.4) * 0.06, z + Math.cos(heading) * 2.2);
+    if (!this.tall) {
+      const fov = 50 * ((a.zoom ?? 1) + ((b.zoom ?? 1) - (a.zoom ?? 1)) * smooth(f));
+      if (Math.abs(fov - this.camera.fov) > 0.01) {
+        this.camera.fov = fov;
+        this.camera.updateProjectionMatrix();
+      }
+    }
     this.lookOf(a, i, this.aim).lerp(this.lookOf(b, i + 1, new THREE.Vector3()), e);
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(this.aim);
@@ -545,7 +524,7 @@ export class RiverScene {
     this.frames++;
 
     const stop = this.read();
-    this.at = this.at < 0 ? stop : this.at + (stop - this.at) * (1 - Math.pow(0.006, dt));
+    this.at = this.at < 0 ? stop : this.at + (stop - this.at) * (1 - Math.pow(0.006, Math.min(0.2, raw)));
     const at = this.at;
     if (at > 0.4) this.land();
     if (this.dawn >= 0) this.dawn += dt;
@@ -581,10 +560,18 @@ export class RiverScene {
     for (const w of this.wind) w.value = t;
     if (!this.phone) {
       const z = Math.round((this.camera.position.z - 34) / 8) * 8;
-      if (z !== this.shadowZ || (dawn > 0 && dawn < 6) || this.movieBoat.visible) {
+      if (z !== this.shadowZ || (dawn > 0 && dawn < 6 && this.frames % 4 === 0) || (at > AT_OBELISK[0] - 1 && at < AT_VEIL_END + 1 && this.frames % 10 === 0)) {
         this.shadowZ = z;
-        this.sun.target.position.set(0, 0, z);
-        this.sun.position.set(-62, 34, z + 86);
+        // move the shadow map in whole texels, or every shadow edge would shimmer as the boat advances
+        const texel = 124 / 2048;
+        const back = this.aim.set(-62, 34, 86).normalize();
+        const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
+        const over = back.clone().cross(right);
+        const c = new THREE.Vector3(0, 0, z);
+        c.addScaledVector(right, Math.round(c.dot(right) / texel) * texel - c.dot(right));
+        c.addScaledVector(over, Math.round(c.dot(over) / texel) * texel - c.dot(over));
+        this.sun.target.position.copy(c);
+        this.sun.position.set(-62, 34, 86).add(c);
         this.renderer.shadowMap.needsUpdate = true;
       }
     }
@@ -598,60 +585,57 @@ export class RiverScene {
 
     this.water.material.uniforms.time.value = t * 0.5;
 
-    /* the obelisks wake as the boat reaches them, and stay lit */
-    this.obelisks.forEach((o, i) => {
-      const k = ramp(at, AT_OBELISK[i] - 0.62, AT_OBELISK[i] - 0.12);
-      o.text.emissiveIntensity = k * (3.4 + Math.sin(t * 2 + i) * 0.25);
-      o.tip.emissiveIntensity = 1 + k * 7;
-      o.halo.material.opacity = k * 0.55;
+    /* the monuments wake as the boat reaches them, and stay awake */
+    this.monuments.forEach((m, i) => {
+      m.group.visible = at < AT_OBELISK[i] + 1.6;
+      m.wake(clamp01((at - AT_OBELISK[i] + 0.8) / 0.72), t);
     });
     this.banners.forEach((b, i) => b.blow(0.25 + 0.12 * Math.sin(t * 0.9 + i), t));
 
-    /* the other boat comes up the river, takes the wind, shows the film, and passes */
-    const coming = Math.max(0, AT_SAIL - at);
-    const going = Math.max(0, at - AT_SAIL_END);
-    this.movieBoat.visible = coming < 3 && going < 1;
-    if (this.movieBoat.visible) {
-      const z = SAIL_Z - coming * 26 + going * 34;
-      this.movieBoat.position.set(riverX(z) - (this.tall ? 4.4 : 5.2) - Math.min(1, going * 3) * 3.6, Math.sin(t * 0.9) * 0.06, z);
-      this.movieBoat.rotation.set(0, 0.1, Math.sin(t * 0.7) * 0.02);
-      const fill = ramp(at, AT_SAIL - 0.95, AT_SAIL - 0.4);
-      this.sail.blow(fill, t);
-      this.movie.material.opacity = this.movie.material.map ? ramp(at, AT_SAIL - 0.5, AT_SAIL - 0.15) : 0;
-    } else this.movie.material.opacity = 0;
+    /* the veil: dawn shines through the painting, then it parts for the boat */
+    this.veil.group.visible = at > AT_VEIL - 4.5 && at < AT_VEIL_END + 1;
+    if (this.veil.group.visible) {
+      const open = clamp01((at - AT_VEIL_END - 0.02) / 0.32);
+      this.painted = this.veil.ready && at > AT_VEIL - 0.45 && open < 0.05;
+      this.veil.move(open, 0.12 + 0.5 * ramp(at, AT_VEIL - 0.9, AT_VEIL - 0.1), t);
+    } else this.painted = false;
 
     /* torches: the two nearest the boat cast real light */
-    if (at > AT_SAIL_END - 1) {
+    if (at > AT_VEIL_END - 1) {
       const ahead = this.camera.position.z - 7;
-      this.torches.sort((a, b) => Math.abs(a.at.z - ahead) - Math.abs(b.at.z - ahead));
+      const far = (p: THREE.Vector3) => Math.abs(p.z - ahead);
+      this.torches.sort((a, b) => far(a.at) - far(b.at));
+      const shine = torchWeights(this.torches.map((o) => far(o.at)), this.torchLights.length);
       this.torches.forEach(({ at: p, sprite }, i) => {
         const k = 1 + 0.1 * Math.sin(t * 9 + p.z * 3 + p.x) + 0.06 * Math.sin(t * 17 + p.x);
         const size = p.y > 8 ? 3.4 : 1.7;
         sprite.scale.set(size * (0.9 + 0.1 * k), size * 1.25 * k, 1);
-        if (i < 2) {
+        if (i < shine.length) {
           this.torchLights[i].position.set(p.x * 0.86, p.y, p.z);
-          this.torchLights[i].intensity = 62 * k * inside;
+          this.torchLights[i].intensity = 62 * k * inside * shine[i];
         }
       });
     }
 
     // and a glow goes ahead of the boat, down the hall
-    this.torchLights[2].position.set(0, 5.5, this.camera.position.z - 14);
-    this.torchLights[2].intensity = 60 * inside;
+    this.lead.position.set(0, 5.5, this.camera.position.z - 14);
+    this.lead.intensity = 60 * inside;
 
-    this.finish.render(t);
-    this.onFrame(at);
-
-    // drop the render scale on slow devices, raise it again when there is headroom
+    /* Slow device: draw fewer pixels. Done before drawing, because resizing wipes the canvas; and it only ever
+       goes down, so the picture never hunts between two sharpnesses. */
     this.frameAvg += (Math.min(raw, 0.2) * 1000 - this.frameAvg) * 0.05;
-    if (t > 2 && t - this.lastResCheck > 1.5) {
+    if (t > 3 && t - this.lastResCheck > 2.5) {
       this.lastResCheck = t;
-      const next = this.frameAvg > 21 ? Math.max(this.phone ? 0.5 : 0.75, this.res * 0.86) : this.frameAvg < 13 ? Math.min(this.cap, this.res * 1.1) : this.res;
-      if (Math.abs(next - this.res) > 0.04) {
+      const next = this.frameAvg > 24 ? Math.max(this.phone ? 0.5 : 0.7, this.res * 0.85) : this.res;
+      if (this.res - next > 0.04) {
         this.res = next;
+        lowerDrawScale(next / Math.min(window.devicePixelRatio || 1, this.phone ? 1.25 : 1.5));
         this.onResize();
       }
     }
+
+    this.finish.render(t);
+    this.onFrame(at);
   };
 
   dispose() {

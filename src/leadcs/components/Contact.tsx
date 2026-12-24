@@ -10,10 +10,14 @@ import { canRun3D } from './walk';
 
 const LanternNight = lazy(() => import('./night/LanternNight'));
 
-export default function Contact() {
+/**
+ * @param scenery 'own': brings its own lantern-lit river; 'shared': one is already behind it (night/Evening.tsx);
+ * 'none': the painted footer
+ */
+export default function Contact({ scenery = 'own' }: { scenery?: 'own' | 'shared' | 'none' }) {
   const cta = useRef<HTMLAnchorElement>(null);
   useMagnetic(cta, 0.3);
-  const [night, setNight] = useState(canRun3D);
+  const [night, setNight] = useState(() => scenery !== 'none' && canRun3D());
   const noNight = useCallback(() => setNight(false), []);
   const [gs, gl] = pyramid(800, 392, 360, 175, 'left');
   const [ls, ll] = pyramid(560, 396, 230, 110, 'right');
@@ -87,16 +91,20 @@ export default function Contact() {
   // the journey ends where it began: on the river, now by lantern light
   if (night) {
     return (
-      <footer id="contact" className="relative -mt-px bg-[#070b1a] text-papyrus">
-        <Suspense fallback={<div className="h-[100svh]" />}>
-          <LanternNight onFail={noNight} />
-        </Suspense>
-        {/* night rises over the papyrus of the section above */}
-        <svg viewBox="0 0 1600 140" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 bottom-[calc(100%-1px)] block h-[70px] w-full md:h-[120px]">
-          <path d="M0 140V92C120 104 200 104 400 74S800 50 980 42S1340 96 1600 46V140Z" fill="#070b1a" />
-        </svg>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[24svh] bg-gradient-to-b from-[#070b1a] to-transparent" />
-        <div className="river-text pointer-events-none relative -mt-[100svh]">
+      <footer id="contact" className={`relative text-papyrus ${scenery === 'own' ? '-mt-px bg-[#070b1a]' : ''}`}>
+        {scenery === 'own' && (
+          <>
+            <Suspense fallback={<div className="h-[100svh]" />}>
+              <LanternNight onFail={noNight} />
+            </Suspense>
+            {/* night rises over the papyrus of the section above */}
+            <svg viewBox="0 0 1600 140" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 bottom-[calc(100%-1px)] block h-[70px] w-full md:h-[120px]">
+              <path d="M0 140V92C120 104 200 104 400 74S800 50 980 42S1340 96 1600 46V140Z" fill="#070b1a" />
+            </svg>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[24svh] bg-gradient-to-b from-[#070b1a] to-transparent" />
+          </>
+        )}
+        <div className={`river-text pointer-events-none relative ${scenery === 'own' ? '-mt-[100svh]' : ''}`}>
           <div className="flex min-h-[100svh] flex-col items-center px-5 pt-[max(15svh,110px)] text-center [&_a]:pointer-events-auto">
             <SectionHeading tone="light" align="center" eyebrow="The journey continues" title="Claim your place in the kingdom" />
             <div className="mt-8">{register}</div>

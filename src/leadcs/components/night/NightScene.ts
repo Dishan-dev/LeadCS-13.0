@@ -1,18 +1,29 @@
 import * as THREE from 'three';
 import { glowTexture } from '../intro/TombScene';
 import { Finish } from '../finish';
+import { batchStatic, warmUp } from '../../lib/batch';
+import { drawScale, lowerDrawScale } from '../../lib/quality';
 import { buildTitle, type Title } from '../river/letters';
-import { buildBoat, buildSky, buildWater, palmGeometry, frondTexture, pyramidGeometry } from '../river/props';
+import { buildBoat, buildEveningSky, buildWater, palmGeometry, frondTexture, pyramidGeometry } from '../river/props';
 import { clamp01 } from '../walk';
 
 /* ------------------------------------------------------------------
-   Lantern night: the last scene. The same river, the same boat and the
+   Evening: the last scene. Sunset behind the questions, then lantern night. The same river, the same boat and the
    same letters as at dawn, now lit by lanterns. The first one is lit
    from the boat; the light then spreads across the water and the sky.
 ------------------------------------------------------------------- */
 
 const A = '/assets/tomb/';
 const LETTERS_Z = -66;
+const SUN_X = 80;
+
+/* the light at sunset and at night: [sunset, night] */
+const mixOf = (a: number, b: number) => [new THREE.Color(a), new THREE.Color(b)] as const;
+const FOG = mixOf(0xb04a22, 0x141430);
+const ABOVE = mixOf(0xffa070, 0x5a6db0);
+const BELOW = mixOf(0x6a2c1c, 0x2a1a18);
+const WATER = mixOf(0x3a1210, 0x050c1c);
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 type Lantern = { home: THREE.Vector3; drift: THREE.Vector3; delay: number; size: number; seed: number; floats: boolean };
@@ -25,6 +36,7 @@ export class NightScene {
   private phone = window.matchMedia('(pointer: coarse)').matches;
   private finish: Finish;
   private raf = 0;
+  private loading = new THREE.LoadingManager();
   private running = false;
   private disposed = false;
   private tall = false;
@@ -35,6 +47,13 @@ export class NightScene {
   /** Seconds since the first lantern was lit, or -1. */
   private lit = -1;
   private at = 0;
+  /** 0 sunset, 1 night. */
+  private dusk = -1;
+  private sky!: ReturnType<typeof buildEveningSky>;
+  private ambient = new THREE.HemisphereLight();
+  private moon = new THREE.DirectionalLight(0x8ea4e8, 0);
+  private sun = new THREE.DirectionalLight(0xff7a30, 0);
+  private fog = new THREE.FogExp2(0x141430, 0.0042);
   private mouse = new THREE.Vector2();
   private mouseTarget = new THREE.Vector2();
 
@@ -48,14 +67,18 @@ export class NightScene {
   private shore = [-24, 0, 24].map(() => new THREE.PointLight(0xff8a3a, 0, 80, 1));
   private near = new THREE.PointLight(0xffa552, 0, 16, 1.6);
 
-  /** @param read how far the footer has been scrolled, 0..1 */
-  constructor(private canvas: HTMLCanvasElement, private read: () => number) {
+  /** @param read how late it is, and how far the footer has been scrolled; both 0..1 */
+  constructor(private canvas: HTMLCanvasElement, private read: () => { dusk: number; lanterns: number }) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
-    this.res = this.cap;
+    this.res = this.cap * drawScale();
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
-    this.scene.fog = new THREE.FogExp2(0x141430, 0.0042);
+    this.scene.fog = this.fog;
     this.finish = new Finish(this.renderer, this.scene, this.camera, !this.phone, 0.42);
+    this.loading.onLoad = () => {
+      this.loading.onLoad = () => {};
+      void warmUp(this.renderer, this.scene, this.camera, this.phone, () => this.disposed);
+    };
     this.build();
     this.onResize();
     window.addEventListener('resize', this.onResize);
@@ -67,7 +90,7 @@ export class NightScene {
   }
 
   private build() {
-    const loader = new THREE.TextureLoader();
+    const loader = new THREE.TextureLoader(this.loading);
     const tex = (file: string, color = true) => {
       const t = loader.load(A + file);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -82,11 +105,11 @@ export class NightScene {
     const add = <T extends THREE.Object3D>(o: T) => (this.scene.add(o), o);
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
-    const night = loader.load('/assets/river/night.webp');
-    add(buildSky(night, 0, true));
-    add(new THREE.HemisphereLight(0x5a6db0, 0x2a1a18, 0.75));
-    const moon = add(new THREE.DirectionalLight(0x8ea4e8, 0.55));
-    moon.position.set(-40, 50, 30);
+    this.sky = add(buildEveningSky(loader.load('/assets/river/dawn.webp'), loader.load('/assets/river/night.webp')));
+    add(this.ambient);
+    add(this.moon).position.set(-40, 50, 30);
+    // low behind the letters, so they stand dark against it with burning edges
+    add(this.sun).position.set(SUN_X, 26, -200);
     this.shore.forEach((l, i) => add(l).position.set((i - 1) * 27, 5, LETTERS_Z + 26));
     add(this.near);
 
@@ -96,6 +119,7 @@ export class NightScene {
       t.group.position.z = LETTERS_Z;
       add(t.group);
     }
+    this.stacked.group.scale.setScalar(0.86); // so the whole name fits a phone
 
     // the far bank
     const dark = blocks.clone();
@@ -159,6 +183,7 @@ export class NightScene {
       ),
     );
     this.glows.frustumCulled = false;
+    batchStatic(this.scene, [this.boat, this.wide.group, this.stacked.group]);
   }
 
   private onResize = () => {
@@ -199,9 +224,24 @@ export class NightScene {
     const raw = this.clock.getDelta();
     const dt = Math.min(0.05, raw);
     const t = (this.time += dt);
-    const where = this.read();
+    const { lanterns: where, dusk } = this.read();
+    this.dusk = this.dusk < 0 ? dusk : this.dusk + (dusk - this.dusk) * (1 - Math.pow(0.03, dt));
+    const d = this.dusk;
+    const dark = smooth(d);
+    this.fog.color.lerpColors(FOG[0], FOG[1], dark);
+    this.fog.density = lerp(0.0026, 0.0042, dark);
+    this.ambient.color.lerpColors(ABOVE[0], ABOVE[1], dark);
+    this.ambient.groundColor.lerpColors(BELOW[0], BELOW[1], dark);
+    this.ambient.intensity = lerp(1.25, 0.75, dark);
+    this.moon.intensity = 0.55 * dark;
+    this.sun.intensity = 7 * (1 - smooth(clamp01(d * 1.5)));
+    this.water.material.uniforms.waterColor.value.lerpColors(WATER[0], WATER[1], dark);
+    this.sky.material.uniforms.dusk.value = d;
+    this.sky.material.uniforms.time.value = t;
     this.at += (where - this.at) * (1 - Math.pow(0.01, dt));
+    const evening = clamp01((d - 0.35) / 0.4);
     if (where > 0.02 && this.lit < 0) this.lit = 0;
+    if (!evening) this.lit = -1;
     if (this.lit >= 0) this.lit += dt;
     this.mouse.lerp(this.mouseTarget, 1 - Math.pow(0.02, dt));
 
@@ -211,7 +251,7 @@ export class NightScene {
     this.boat.position.set(0, Math.sin(t * 1.1) * 0.05, 2 - e * 5);
     this.boat.rotation.set(Math.sin(t * 0.8) * 0.012, 0, lean);
     this.camera.position.set(-lean * 3, 3.15 + Math.sin(t * 1.1 + 0.4) * 0.06 + e * 1.1, this.boat.position.z + 2.6);
-    this.camera.lookAt(0, (this.tall ? 29 : 21) - e * (this.tall ? 31 : 20.5), LETTERS_Z);
+    this.camera.lookAt(0, (this.tall ? 29 : lerp(15, 21, dark)) - e * (this.tall ? 31 : 20.5), LETTERS_Z);
     this.camera.rotateY(-this.mouse.x * 0.045);
     this.camera.rotateX(this.mouse.y * 0.02);
     this.camera.rotateZ(lean * 0.4);
@@ -223,7 +263,7 @@ export class NightScene {
     let sum = 0;
     this.lanterns.forEach((l, i) => {
       const age = Math.max(0, this.lit - l.delay);
-      const on = this.lit < 0 ? 0 : smooth(clamp01(age / 1.4));
+      const on = this.lit < 0 ? 0 : smooth(clamp01(age / 1.4)) * evening;
       sum += on;
       const { p } = this;
       if (l.floats) p.set(l.home.x + Math.sin(t * 0.13 + l.seed) * 0.9, 0.02 + Math.sin(t * 1.2 + l.seed) * 0.05, l.home.z + Math.sin(t * 0.1 + l.seed * 2) * 0.8);
@@ -245,21 +285,24 @@ export class NightScene {
     const all = sum / this.lanterns.length;
     this.shore.forEach((l, i) => (l.intensity = 34 * all * (1 + 0.05 * Math.sin(t * 3 + i * 2))));
     this.near.position.set(1.9, 1.2, -1.6);
-    this.near.intensity = 16 * clamp01(this.lit / 1.5) * (1 + 0.08 * Math.sin(t * 8));
-    for (const l of (this.tall ? this.stacked : this.wide).letters) l.face.emissiveIntensity = smooth(clamp01((this.lit - 2 - l.order * 0.16) / 1.6)) * (0.34 + 0.03 * Math.sin(t * 1.6 + l.order));
+    this.near.intensity = 16 * evening * clamp01(this.lit / 1.5) * (1 + 0.08 * Math.sin(t * 8));
+    for (const l of (this.tall ? this.stacked : this.wide).letters) l.face.emissiveIntensity = smooth(clamp01((this.lit - 2 - l.order * 0.16) / 1.6)) * (0.34 + 0.03 * Math.sin(t * 1.6 + l.order)) * evening;
 
     this.water.material.uniforms.time.value = t * 0.4;
-    this.finish.render(t);
-
+    /* Slow device: draw fewer pixels. Done before drawing, because resizing wipes the canvas; and it only ever
+       goes down, so the picture never hunts between two sharpnesses. */
     this.frameAvg += (Math.min(raw, 0.2) * 1000 - this.frameAvg) * 0.05;
-    if (t > 2 && t - this.lastResCheck > 1.5) {
+    if (t > 3 && t - this.lastResCheck > 2.5) {
       this.lastResCheck = t;
-      const next = this.frameAvg > 21 ? Math.max(this.phone ? 0.5 : 0.75, this.res * 0.86) : this.frameAvg < 13 ? Math.min(this.cap, this.res * 1.1) : this.res;
-      if (Math.abs(next - this.res) > 0.04) {
+      const next = this.frameAvg > 24 ? Math.max(this.phone ? 0.5 : 0.7, this.res * 0.85) : this.res;
+      if (this.res - next > 0.04) {
         this.res = next;
+        lowerDrawScale(next / Math.min(window.devicePixelRatio || 1, this.phone ? 1.25 : 1.5));
         this.onResize();
       }
     }
+
+    this.finish.render(t);
   };
 
   dispose() {

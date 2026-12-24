@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { MERCH } from '../../data';
 import { glowTexture, worldUV } from '../intro/TombScene';
 import { Finish } from '../finish';
-import { HALL_BAY, HALL_TOP, buildHall } from '../river/hall';
+import { batchStatic, warmUp } from '../../lib/batch';
+import { drawScale, lowerDrawScale } from '../../lib/quality';
+import { HALL_BAY, HALL_TOP, buildHall, torchWeights } from '../river/hall';
 import { buildBoat, buildWater } from '../river/props';
 import { carvedPartner } from './carving';
 import { SEAL_Y, SealedDoor, buildJackal } from './sealedDoor';
@@ -28,7 +30,6 @@ const HALL_H = 6.4;
 const DOOR_W = 3.2;
 const DOOR_H = 4.6;
 const ISLAND_H = 6.2;
-const FLAME_LIGHTS = 2;
 /** Stops on the map the light hops between (map viewBox coordinates). */
 const PLACES = [[396.6, 241.5], [384.4, 310.1], [341.8, 439.2], [305.2, 347], [444.3, 177], [320.5, 67.4]];
 
@@ -42,6 +43,7 @@ export class JourneyScene {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
   private raf = 0;
+  private loading = new THREE.LoadingManager();
   private running = false;
   private disposed = false;
   private clock = new THREE.Clock(false);
@@ -59,7 +61,8 @@ export class JourneyScene {
   private water!: ReturnType<typeof buildWater>;
   private boat!: THREE.Group;
   private dawnlight = new THREE.DirectionalLight(0xff9a56, 0);
-  private frames = 0;
+  private warm = false;
+  private primed = false;
   private door!: SealedDoor;
   /** Seconds since the seal was pressed, or -1. */
   private pressed = -1;
@@ -91,11 +94,15 @@ export class JourneyScene {
   ) {
     const dpr = window.devicePixelRatio || 1;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
-    this.res = Math.min(dpr, 1.5);
+    this.res = Math.min(dpr, 1.5) * drawScale();
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.scene.background = new THREE.Color(0x07060b);
     this.scene.fog = new THREE.FogExp2(0x07060b, 0.03);
     this.finish = new Finish(this.renderer, this.scene, this.camera, !this.phone, 0.3);
+    this.loading.onLoad = () => {
+      this.loading.onLoad = () => {};
+      void warmUp(this.renderer, this.scene, this.camera, this.phone, () => this.disposed).then(() => (this.warm = true));
+    };
     this.build();
     this.onResize();
     window.addEventListener('resize', this.onResize);
@@ -103,7 +110,7 @@ export class JourneyScene {
   }
 
   private build() {
-    const loader = new THREE.TextureLoader();
+    const loader = new THREE.TextureLoader(this.loading);
     loader.setCrossOrigin('anonymous');
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const tex = (file: string, color = true) => {
@@ -409,7 +416,7 @@ export class JourneyScene {
     add(new THREE.HemisphereLight(0x33406a, 0x140d08, 0.4));
     add(this.torch);
     add(this.ahead);
-    for (let i = 0; i < FLAME_LIGHTS; i++) this.flameLights.push(add(new THREE.PointLight(0xff9a48, 0, 13, 1.7)));
+    for (let i = 0; i < (this.phone ? 2 : 4); i++) this.flameLights.push(add(new THREE.PointLight(0xff9a48, 0, 13, 1.7)));
 
     /* ---------- dust, kept in a box around the camera ---------- */
     const n = this.phone ? 180 : 420;
@@ -418,6 +425,8 @@ export class JourneyScene {
     dg.setAttribute('position', new THREE.BufferAttribute(p, 3));
     this.dust = add(new THREE.Points(dg, new THREE.PointsMaterial({ map: glow, size: 0.05, color: 0xffd9a0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })));
     this.dust.frustumCulled = false;
+
+    batchStatic(this.scene, [this.door.group, this.boat, this.crown.crown, ...this.relics.map((r) => r.spin)], 14);
   }
 
   /* ---------- inputs ---------- */
@@ -490,9 +499,12 @@ export class JourneyScene {
 
     /* where we are: ease along the route itself, so fast scrolling never cuts through a wall */
     const { stop, hidden } = this.read();
-    // under the river: draw now and then, so everything is warm by the time it shows
-    if (hidden && this.frames++ % 24) return;
-    this.at = this.at < 0 ? stop : this.at + (stop - this.at) * (1 - Math.pow(0.004, dt));
+    // under the river: draw just once, when the shaders are ready, so the first real frame is not the slow one
+    if (hidden) {
+      if (!this.warm || this.primed) return;
+      this.primed = true;
+    }
+    this.at = this.at < 0 ? stop : this.at + (stop - this.at) * (1 - Math.pow(0.004, Math.min(0.2, raw)));
     const at = this.at;
     const i = Math.min(STOPS.length - 2, Math.floor(at));
     const f = at - i;
@@ -513,6 +525,12 @@ export class JourneyScene {
     if (!this.hasPointer) this.mouseTarget.set(Math.sin(t * 0.4) * 0.35, Math.sin(t * 0.27) * 0.2);
     this.mouse.lerp(this.mouseTarget, 1 - Math.pow(0.0015, dt));
 
+    // while the door is sealed there is nothing to see behind it, so do not draw those rooms
+    const depth = this.opened > 0 || at > AT_SEAL ? 120 : this.pos.z + 3;
+    if (Math.abs(depth - this.camera.far) > 0.5) {
+      this.camera.far = depth;
+      this.camera.updateProjectionMatrix();
+    }
     this.camera.position.copy(this.pos);
     this.camera.lookAt(this.look);
     this.camera.rotateY(-this.mouse.x * 0.07);
@@ -532,13 +550,14 @@ export class JourneyScene {
     /* flames: the two nearest to what we are looking at cast real light */
     const focus = this.ahead.position;
     const near = [...this.flames].sort((a, b) => a.pos.distanceToSquared(focus) - b.pos.distanceToSquared(focus));
+    const shine = torchWeights(near.slice(0, this.flameLights.length + 1).map((n) => n.pos.distanceTo(focus)), this.flameLights.length);
     for (const fl of this.flames) {
-      const k = 1 + 0.12 * Math.sin(t * 9 + fl.seed) + 0.08 * Math.sin(t * 17.3 + fl.seed * 2) + (Math.random() - 0.5) * 0.06;
+      const k = 1 + 0.12 * Math.sin(t * 9 + fl.seed) + 0.08 * Math.sin(t * 17.3 + fl.seed * 2);
       fl.sprite.scale.set(fl.size * (0.9 + 0.1 * k), fl.size * 1.25 * k, 1);
       const li = near.indexOf(fl);
-      if (li < FLAME_LIGHTS) {
+      if (li < this.flameLights.length) {
         this.flameLights[li].position.copy(fl.pos);
-        this.flameLights[li].intensity = fl.base * k * 1.3;
+        this.flameLights[li].intensity = fl.base * k * 1.3 * shine[li];
       }
     }
 
@@ -584,20 +603,21 @@ export class JourneyScene {
     }
     arr.needsUpdate = true;
 
-    this.finish.render(t);
-    this.onFrame(at);
-
-    // drop the render scale on slow devices, raise it again when there is headroom
+    /* Slow device: draw fewer pixels. Done before drawing, because resizing wipes the canvas; and it only ever
+       goes down, so the picture never hunts between two sharpnesses. */
     this.frameAvg += (Math.min(raw, 0.2) * 1000 - this.frameAvg) * 0.05;
-    if (t > 2 && t - this.lastResCheck > 1.5) {
+    if (t > 3 && t - this.lastResCheck > 2.5) {
       this.lastResCheck = t;
-      const cap = Math.min(window.devicePixelRatio || 1, 1.5);
-      const next = this.frameAvg > 21 ? Math.max(this.phone ? 0.5 : 0.75, this.res * 0.86) : this.frameAvg < 13 ? Math.min(cap, this.res * 1.1) : this.res;
-      if (Math.abs(next - this.res) > 0.04) {
+      const next = this.frameAvg > 24 ? Math.max(this.phone ? 0.5 : 0.7, this.res * 0.85) : this.res;
+      if (this.res - next > 0.04) {
         this.res = next;
+        lowerDrawScale(next / Math.min(window.devicePixelRatio || 1, this.phone ? 1.25 : 1.5));
         this.onResize();
       }
     }
+
+    this.finish.render(t);
+    this.onFrame(at);
   };
 
   dispose() {

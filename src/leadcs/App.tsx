@@ -21,8 +21,7 @@ import PhotoSlideshow from './components/PhotoSlideshow';
 import TempleRoom, { TempleHall } from './components/TempleRoom';
 import VenueShowcase from './components/VenueShowcase';
 import Merch from './components/Merch';
-import Faq from './components/Faq';
-import Contact from './components/Contact';
+import Evening from './components/night/Evening';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -89,9 +88,8 @@ export default function App() {
             </>
           }
         />
-        <Faq />
       </main>
-      <Contact />
+      <Evening />
     </>
   );
 }

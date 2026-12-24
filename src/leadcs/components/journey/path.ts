@@ -100,6 +100,9 @@ export const AT_CROWN = add({ scroll: 80, pos: v(CROWN_X - 6, 2.3, TREASURY_Z), 
 export const AT_CROWN_END = add({ scroll: 70, pos: v(CROWN_X - 4.8, 2.3, TREASURY_Z), look: v(CROWN_X, 2.6, TREASURY_Z) });
 export const AT_LIGHT = add({ scroll: 50, pos: v(CROWN_X - 1.6, 1.9, TREASURY_Z), look: v(CROWN_X + 5, 3, TREASURY_Z) });
 
+/** In this last stretch the daylight clears and shows the river at sunset, which already waits underneath (.evening in leadcs.css). */
+export const AT_OUT = add({ scroll: 70, pos: v(CROWN_X - 1.6, 1.9, TREASURY_Z), look: v(CROWN_X + 5, 3, TREASURY_Z) });
+
 /** Length of the whole walk, in % of screen height. */
 export const WALK_LENGTH = STOPS.reduce((sum, s) => sum + s.scroll, 0);
 const starts: number[] = [];

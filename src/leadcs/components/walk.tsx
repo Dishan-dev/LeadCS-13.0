@@ -78,3 +78,35 @@ export function Marker({ id, route, from, to }: { id: string; route: { progressA
   };
   return <div id={id} aria-hidden="true" className="pointer-events-none absolute inset-x-0" style={style} />;
 }
+
+/**
+ * Watches one element coming on and off screen. A busy browser hands over several changes at once, oldest
+ * first, so only the last one says where things stand now.
+ */
+export const watchScreen = (fn: (visible: boolean) => void, rootMargin: string) => new IntersectionObserver((entries) => fn(entries[entries.length - 1].isIntersecting), { rootMargin });
+
+/**
+ * Dissolves a pinned stage into the scene waiting underneath it.
+ * The camera glides after the scroll, so a fast scroll leaves the section before the picture has caught up.
+ * The stage then stays pinned (its track is longer than the section) and fades out in place, instead of sliding away like a sheet.
+ */
+export function dissolver(section: HTMLElement, stage: HTMLElement) {
+  let left = 0;
+  let last = performance.now();
+  /** @param eased how far it has dissolved for the camera; @param scrolled the same for the scroll bar. Returns 0..1. */
+  return (eased: number, scrolled: number) => {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    const past = stage.offsetHeight - section.getBoundingClientRect().bottom;
+    left = past > 1 ? Math.min(1, left + dt / 0.55) : Math.max(0, left - dt / 0.3);
+    // on the way back up the scene underneath moves away again, so this one has to cover it in time
+    const gone = Math.min(Math.max(eased, left), past > 1 ? 1 : clamp01(scrolled / 0.15));
+    stage.style.opacity = String(1 - gone * gone * (3 - 2 * gone));
+    stage.style.visibility = gone === 1 ? 'hidden' : '';
+    return gone;
+  };
+}
+
+/** Has the visitor scrolled past this section while its stage is still fading out? */
+export const stillFading = (section: HTMLElement, stage: HTMLElement) => stage.style.visibility !== 'hidden' && section.getBoundingClientRect().bottom <= stage.offsetHeight;

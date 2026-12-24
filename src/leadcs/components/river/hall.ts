@@ -11,6 +11,20 @@ export const HALL_TOP = 12;
 export const HALL_BAY = 8;
 
 /**
+ * How strongly each of the nearest torches shines, given distances sorted from near to far. A torch fades out
+ * before its light is handed to another one, so the light never jumps.
+ */
+export function torchWeights(distances: number[], lights: number) {
+  const limit = distances[lights] ?? Infinity;
+  return Array.from({ length: lights }, (_, i) => {
+    if (distances[i] === undefined) return 0;
+    if (limit === Infinity) return 1;
+    const k = Math.min(1, Math.max(0, (limit - distances[i]) / (limit * 0.35)));
+    return k * k * (3 - 2 * k);
+  });
+}
+
+/**
  * Columns stand at z = 0, -HALL_BAY, ... with the water at y = 0; walls run from zNear to zFar.
  * Returns where the torches burn.
  */

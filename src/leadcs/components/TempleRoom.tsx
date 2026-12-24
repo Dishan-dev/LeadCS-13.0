@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { isFinePointer, prefersReducedMotion } from '../lib/motion';
+import { watchScreen } from './walk';
 
 /* ------------------------------------------------------------------
    A torch-lit temple room that wraps one or more page sections.
@@ -132,7 +133,7 @@ export default function TempleRoom({ children }: { children: ReactNode }) {
       if (on) gsap.ticker.add(tick);
       else gsap.ticker.remove(tick);
     };
-    const io = new IntersectionObserver(([entry]) => setRunning(entry.isIntersecting), { rootMargin: '10% 0px' });
+    const io = watchScreen(setRunning, '10% 0px');
     io.observe(el);
     if (fine) window.addEventListener('pointermove', onMove, { passive: true });
     return () => {

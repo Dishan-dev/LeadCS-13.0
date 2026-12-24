@@ -7,6 +7,9 @@ import { SITE } from '../data';
 let audio: HTMLAudioElement | null = null;
 
 const BASE_VOLUME = 0.45;
+/** Below 1 while the river is heard, so the music makes room for the water. */
+let duck = 1;
+const volume = () => BASE_VOLUME * duck;
 let fadeRaf = 0;
 /** Bumped on every fade request, so a slow `play()` can't override a newer fade. */
 let fadeToken = 0;
@@ -20,7 +23,7 @@ function get() {
   if (!audio) {
     audio = new Audio(SITE.ambientAudioSrc);
     audio.loop = true;
-    audio.volume = BASE_VOLUME;
+    audio.volume = volume();
     audio.addEventListener('play', () => emit(true));
     audio.addEventListener('pause', () => emit(false));
   }
@@ -50,7 +53,7 @@ export function playMusic() {
   cancelAnimationFrame(fadeRaf);
   fadeToken++;
   resumeAfterVideo = false;
-  a.volume = BASE_VOLUME;
+  a.volume = volume();
   return a.play().then(() => true).catch(() => false);
 }
 
@@ -84,9 +87,16 @@ export function fadeInAfterVideo(ms = 1600) {
   if (a.paused) a.volume = 0;
   a.play()
     .then(() => {
-      if (token === fadeToken) fadeTo(a, BASE_VOLUME, ms);
+      if (token === fadeToken) fadeTo(a, volume(), ms);
     })
     .catch(() => {
-      a.volume = BASE_VOLUME;
+      a.volume = volume();
     });
+}
+
+/** Lower the music (1 = normal) while another sound is in front. */
+export function duckMusic(to: number) {
+  if (Math.abs(to - duck) < 0.01) return;
+  duck = to;
+  if (audio && !audio.paused && !resumeAfterVideo) fadeTo(audio, volume(), 1200);
 }
