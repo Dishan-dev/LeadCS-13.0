@@ -98,9 +98,8 @@ export const TEAM_HERO = {
   eyebrow: 'Keepers of the kingdom',
   title: ['The Conference', 'Team'],
   lead: 'The people who plan every hour of LeadCS 13.0, and the people who walk beside you through it.',
-  image: '/assets/hero-egypt-watercolor.webp',
-  /** Wall painting that emerges from the dark beside the title: figures carrying offerings together. */
-  mural: '/assets/tomb/mural_544600.webp',
+  /** Wall painting across the top of the page: rows of people at work together. */
+  mural: '/assets/tomb/mural_548568.webp',
   facts: [
     { value: String(ocMembers.length), label: 'Organizers' },
     { value: String(OC_TEAMS.length).padStart(2, '0'), label: 'Functions' },
