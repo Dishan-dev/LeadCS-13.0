@@ -328,15 +328,11 @@ export class TombScene {
       d.rotation.y = sx * -Math.PI / 2;
       d.position.set(sx * 1.99, 0.45, midZ);
     }
-    // the zigzag ceiling, painted on plaster
-    const ceilMap = tex('mural_557737.webp');
-    ceilMap.repeat.set(1, len / 3.6);
-    const ceil = add(
-      new THREE.PlaneGeometry(4, len),
-      new THREE.MeshStandardMaterial({ map: ceilMap, normalMap: plasterNormal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.92, color: 0xcfc2ad }),
-    );
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(0, 5.19, midZ);
+    // heavy beams carry the roof
+    const beams = Math.floor((len - 2) / 4.2);
+    const beam = new THREE.InstancedMesh(worldUV(new THREE.BoxGeometry(4, 0.42, 0.6).translate(0, 5, 0), 1.6), frame, beams);
+    for (let i = 0; i < beams; i++) beam.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, 0, CORRIDOR_START - 2.4 - i * 4.2));
+    this.scene.add(beam);
 
     // the paintings
     // spread each wall's paintings evenly from startZ to endZ
@@ -809,12 +805,12 @@ export class TombScene {
 
     this.renderer.render(this.scene, this.camera);
 
-    // keep it smooth: drop the render scale on slow devices, raise it again when there is headroom
+    // Keep it smooth: drop the render scale on slow devices. A new size makes the browser wait for the graphics chip,
+    // which is seen as a pause, so it is done in one or two big steps, and never raised again.
     this.frameAvg += (dt * 1000 - this.frameAvg) * 0.05;
     if (t > 2 && t - this.lastResCheck > 1.5) {
       this.lastResCheck = t;
-      const cap = Math.min(window.devicePixelRatio || 1, 1.5);
-      const next = this.frameAvg > 30 ? Math.max(0.75, this.res * 0.85) : this.frameAvg < 18 ? Math.min(cap, this.res * 1.1) : this.res;
+      const next = this.frameAvg > 30 ? Math.max(0.75, this.res * 0.72) : this.res;
       if (Math.abs(next - this.res) > 0.04) {
         this.res = next;
         this.onResize();

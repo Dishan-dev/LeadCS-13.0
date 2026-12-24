@@ -381,6 +381,11 @@ html.is-autoplay {
     font-size: 17.5px;
   }
 }
+/* out of view: nothing moves, so nothing has to be worked out */
+.hero-gold[data-away],
+.hero-gold[data-away] * {
+  animation-play-state: paused;
+}
 @keyframes hero-gold-breathe {
   0%, 100% { filter: drop-shadow(0 14px 22px rgba(150, 90, 20, 0.45)) drop-shadow(0 0 18px rgba(240, 180, 60, 0.3)); }
   50% { filter: drop-shadow(0 14px 22px rgba(150, 90, 20, 0.45)) drop-shadow(0 0 30px rgba(255, 200, 80, 0.55)); }

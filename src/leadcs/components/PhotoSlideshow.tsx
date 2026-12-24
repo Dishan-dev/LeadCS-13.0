@@ -5,7 +5,7 @@ import { getLenis, isFinePointer, prefersReducedMotion } from '../lib/motion';
 import Portrait from './Portrait';
 import Viewer from './gallery/Viewer';
 
-type Stop = { kind: 'title'; label: string; z: number } | { kind: 'photo'; n: number; shape: 'landscape' | 'portrait'; label: string; side: -1 | 1; lift: number; z: number };
+type Stop = { kind: 'title'; label: string; z: number } | { kind: 'photo'; n: number; label: string; side: -1 | 1; lift: number; z: number };
 
 const STEP = 760; // px of depth between one thing and the next
 const FOG = 3000; // how far the light reaches down the hall
@@ -17,8 +17,8 @@ let turn = 0;
 for (const m of HALL) {
   STOPS.push({ kind: 'title', label: m.label, z: at });
   at += STEP * 0.8;
-  for (const { n, shape } of m.photos) {
-    STOPS.push({ kind: 'photo', n, shape, label: m.label, side: turn % 2 ? 1 : -1, lift: [-5, 4, 1, -3][turn % 4], z: at });
+  for (const n of m.photos.slice(0, 2)) {
+    STOPS.push({ kind: 'photo', n, label: m.label, side: turn % 2 ? 1 : -1, lift: [-5, 4, 1, -3][turn % 4], z: at });
     turn++;
     at += STEP;
   }
@@ -130,7 +130,7 @@ export default function PhotoSlideshow() {
                   key={i}
                   type="button"
                   data-stop
-                  className={`walk__photo walk__photo--${s.shape}`}
+                  className={`walk__photo walk__photo--landscape`}
                   onClick={(e) => setOpen({ n: s.n, from: e.currentTarget.getBoundingClientRect() })}
                   onFocus={(e) => e.currentTarget.matches(':focus-visible') && walkTo(s.z)}
                   aria-label={`Open photo: ${s.label}`}

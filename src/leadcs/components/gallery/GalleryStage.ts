@@ -448,15 +448,18 @@ export class GalleryStage extends Stage {
   private onUp = () => {
     if (this.down && this.down.moved > 6) this.yawTo += this.yawPush * 7; // a turn carries on a little
     this.lastMoved = this.down?.moved ?? 0;
+    if (this.down) this.restUntil = performance.now() + 2500;
     this.down = null;
   };
   /** Has the visitor found out that the tower turns? */
   turned = false;
-  /** A small swing that shows it does. */
-  sway = 0;
+  /** The tower turns by itself while the visitor stays on a floor, and waits while they use it. */
+  private drift = 0;
+  private restUntil = 0;
   turn(way: number) {
     this.yawTo += way * 0.62;
     this.turned = true;
+    this.restUntil = performance.now() + 2500;
   }
   /** How far the pointer travelled during the last press: a drag is not a click. */
   lastMoved = 0;
@@ -559,11 +562,16 @@ export class GalleryStage extends Stage {
     this.gather = Math.min(1, this.gather + dt / 2.6);
     const flick = 1 + 0.07 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1 + 1.7);
 
+    // by itself: never under a pressed finger, an open photo, a photo being pointed at, or while climbing
+    const free = m > 0.97 && end < 0.05 && !this.down && !this.held && !(this.inside && this.hot) && Math.abs(this.speed) < 0.35 && performance.now() > this.restUntil;
+    this.drift += ((free ? 1 : 0) - this.drift) * this.follow(free ? 1.4 : 5, dt);
+    this.yawTo += this.drift * 0.085 * dt;
+
     // the visitor
     this.yaw += (this.yawTo - this.yaw) * this.follow(7, dt);
     const look = this.fine ? 1 : 0.35;
     const settle = smooth(clamp(m * 1.2));
-    const yaw = settle * (this.turnAt(climb) + this.yaw + this.sway) + this.mouse.x * 0.1 * look * (0.3 + 0.7 * settle);
+    const yaw = settle * (this.turnAt(climb) + this.yaw) + this.mouse.x * 0.1 * look * (0.3 + 0.7 * settle);
     const back = THREE.MathUtils.lerp(7.1, this.tall ? 2.4 : 3.6, settle);
     const e = smooth(end);
     const y = EYE + climb * (TOP - EYE) + e * 5;

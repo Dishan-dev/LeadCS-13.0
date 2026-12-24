@@ -230,6 +230,9 @@ export function buildBirds(count: number, spread: number, y0: number, z: number)
   return mesh;
 }
 
+/** The photo of the dawn: the size of the original on computers, half of it on phones. */
+export const dawnSky = (phone: boolean) => `/assets/river/${phone ? 'dawn' : 'dawn-large'}.webp`;
+
 /**
  * A photographed sky on a dome. The picture covers the half in front and is mirrored behind.
  * Dawn: "The sky is on fire" by Greg Zaal; night: "Qwantani Night" by Greg Zaal and Jarod Guest. Poly Haven, CC0.
@@ -254,10 +257,9 @@ export function buildSky(map: THREE.Texture, sunAngle: number) {
         vec3 c = texture2D(map, at).rgb;
         float l = dot(c, vec3(0.3, 0.6, 0.1));
         // give the bright clouds back the light the photo clipped
-        c *= 0.75 + 2.1 * smoothstep(0.32, 1.0, l);
-        c.g *= 0.9;
-        // deepen the pale upper sky, and bring everything up out of the night
-        c *= mix(vec3(1.0), vec3(0.17, 0.17, 0.30), smoothstep(0.08, 0.7, up));
+        c *= 0.8 + 1.1 * smoothstep(0.45, 1.0, l);
+        // the pale violet upper sky becomes the deep blue it has before sunrise
+        c *= mix(vec3(1.0, 0.97, 0.9), vec3(0.30, 0.42, 0.56), smoothstep(0.04, 0.62, up));
         vec3 dark = l * mix(vec3(0.40, 0.17, 0.13), vec3(0.05, 0.07, 0.17), smoothstep(0.0, 0.3, up));
         float near = exp(-abs(side) * 5.0 - up * 5.0);
         c = mix(dark, c, clamp(day * 1.25 + near * 0.4, 0.0, 1.0));

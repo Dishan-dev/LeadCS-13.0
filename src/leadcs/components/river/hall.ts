@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { panel } from './carved';
 import { worldUV } from '../intro/TombScene';
 
 /* The flooded hall that joins the river to the temple. The river scene ends in it and the temple scene
@@ -28,8 +29,8 @@ export function torchWeights(distances: number[], lights: number) {
  * Columns stand at z = 0, -HALL_BAY, ... with the water at y = 0; walls run from zNear to zFar.
  * Returns where the torches burn.
  */
-export function buildHall(opts: { count: number; zNear: number; zFar: number; blocks: THREE.Material; stone: THREE.Material; gold: THREE.Material; murals: THREE.Material[] }) {
-  const { count, zNear, zFar, blocks, stone, gold, murals } = opts;
+export function buildHall(opts: { count: number; zNear: number; zFar: number; blocks: THREE.Material; stone: THREE.Material; gold: THREE.Material; murals: THREE.Material[]; frieze: THREE.Material }) {
+  const { count, zNear, zFar, blocks, stone, gold, murals, frieze } = opts;
   const group = new THREE.Group();
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material) => {
     const m = new THREE.Mesh(geo, mat);
@@ -71,6 +72,8 @@ export function buildHall(opts: { count: number; zNear: number; zFar: number; bl
     for (const s of [-1, 1]) {
       torches.push(new THREE.Vector3(s * (HALL_HALF - 0.45), 4.1, z));
       add(new THREE.CylinderGeometry(0.3, 0.12, 0.5, 14).translate(s * (HALL_HALF - 0.45), 3.7, z), gold);
+      // gods and kings along the top of the wall
+      add(panel('gods', HALL_BAY, 1.83, 0, 8.6, 0).rotateY((-s * Math.PI) / 2).translate(s * (HALL_HALF - 0.02), 0, z), frieze);
       if (!murals.length) continue;
       const m = add(new THREE.PlaneGeometry(5, 2.7), murals[(i * 2 + (s > 0 ? 1 : 0)) % murals.length]);
       m.position.set(s * (HALL_HALF - 0.02), 6.6, z);

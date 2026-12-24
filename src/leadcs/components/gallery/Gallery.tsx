@@ -55,7 +55,6 @@ export default function Gallery() {
       .catch(giveUp);
     let last = -2;
     let hot = false;
-    let next = Infinity;
     const tick = () => {
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
@@ -71,16 +70,9 @@ export default function Gallery() {
       fade(hint, up);
       const st = stage.current;
       if (st) {
-        const now = performance.now();
         hint.toggleAttribute('data-done', st.turned);
         const cursor = up > 0.5 && !st.turned ? 'drag' : hot ? 'link' : '';
         if (canvas.dataset.cursor !== cursor) canvas.dataset.cursor = cursor;
-        // the tower swings a little by itself, and again every now and then, until somebody takes over
-        if (up < 0.9 || st.turned) next = now + 700;
-        else if (now > next) {
-          next = now + 7500;
-          gsap.timeline().to(st, { sway: 0.3, duration: 1, ease: 'sine.inOut' }).to(st, { sway: -0.22, duration: 1.3, ease: 'sine.inOut' }).to(st, { sway: 0, duration: 1, ease: 'sine.inOut' });
-        }
       }
       fade(end, clamp((s - top - 0.4) / 0.35));
       fade(dark, clamp((s - SCREENS) / 0.5));

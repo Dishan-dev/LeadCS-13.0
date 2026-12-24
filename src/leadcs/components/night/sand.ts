@@ -65,12 +65,14 @@ export class Sand {
   private raf = 0;
   private last = 0;
   private watcher: ResizeObserver;
+  /** The untouched sand, drawn once: its soft shadow is too slow to draw again for every frame of the brushing. */
+  private cover = document.createElement('canvas');
 
   constructor(private canvas: HTMLCanvasElement, private hint: string, private seed: number) {
     this.k = canvas.getContext('2d')!;
     this.watcher = new ResizeObserver(() => this.resize());
     this.watcher.observe(canvas);
-    void document.fonts.ready.then(() => this.draw(0));
+    void document.fonts.ready.then(() => (this.heap(), this.draw(0)));
   }
 
   private resize() {
@@ -80,6 +82,7 @@ export class Sand {
     this.canvas.width = Math.max(1, Math.round(this.w * dpr));
     this.canvas.height = Math.max(1, Math.round(this.h * dpr));
     this.k.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.heap();
     this.plan(this.w * 0.5, this.h * 0.5);
     this.draw(0);
   }
@@ -130,40 +133,53 @@ export class Sand {
     this.raf = this.p !== this.goal || this.grains.length ? requestAnimationFrame(this.step) : 0;
   };
 
+  private heap() {
+    const { cover, canvas, w, h } = this;
+    if (!w || !h) return;
+    cover.width = canvas.width;
+    cover.height = canvas.height;
+    const k = cover.getContext('2d')!;
+    k.setTransform(this.k.getTransform());
+    // the drift, a little uneven along its edges
+    const edge = (t: number, n: number) => 5 + 3 * Math.sin(t * 0.031 + this.seed * n) + 2 * Math.sin(t * 0.083 + this.seed * 2.1 * n);
+    k.beginPath();
+    for (let x = 0; x <= w; x += 6) k.lineTo(x, edge(x, 1));
+    for (let y = 0; y <= h; y += 6) k.lineTo(w - edge(y, 2), y);
+    for (let x = w; x >= 0; x -= 6) k.lineTo(x, h - edge(x, 3));
+    for (let y = h; y >= 0; y -= 6) k.lineTo(edge(y, 4), y);
+    k.closePath();
+    k.save();
+    k.translate(-this.seed * 53, -this.seed * 31);
+    k.fillStyle = k.createPattern(sandTile(), 'repeat')!;
+    k.shadowColor = 'rgba(56,18,6,0.65)';
+    k.shadowBlur = 5;
+    k.shadowOffsetY = 3;
+    k.fill();
+    k.restore();
+    // heaped a little towards the bottom, as the wind left it
+    const g = k.createLinearGradient(0, 0, w * 0.3, h);
+    g.addColorStop(0, 'rgba(255,214,150,0.22)');
+    g.addColorStop(0.55, 'rgba(120,52,18,0)');
+    g.addColorStop(1, 'rgba(96,36,14,0.42)');
+    k.globalCompositeOperation = 'source-atop';
+    k.fillStyle = g;
+    k.fillRect(0, 0, w, h);
+    // written in the sand with a finger
+    k.font = `700 18px ${getComputedStyle(this.canvas).fontFamily}`;
+    k.textAlign = 'center';
+    k.textBaseline = 'middle';
+    k.fillStyle = 'rgba(255,226,176,0.45)';
+    k.fillText(this.hint, w / 2, h / 2 + 1);
+    k.fillStyle = '#421605';
+    k.fillText(this.hint, w / 2, h / 2);
+  }
+
   private draw(dt: number) {
     const { k, w, h, p } = this;
     if (!w || !h) return;
     k.clearRect(0, 0, w, h);
     if (p < 1) {
-      // the drift, a little uneven along its edges
-      const edge = (t: number, n: number) => 5 + 3 * Math.sin(t * 0.031 + this.seed * n) + 2 * Math.sin(t * 0.083 + this.seed * 2.1 * n);
-      k.beginPath();
-      for (let x = 0; x <= w; x += 6) k.lineTo(x, edge(x, 1));
-      for (let y = 0; y <= h; y += 6) k.lineTo(w - edge(y, 2), y);
-      for (let x = w; x >= 0; x -= 6) k.lineTo(x, h - edge(x, 3));
-      for (let y = h; y >= 0; y -= 6) k.lineTo(edge(y, 4), y);
-      k.closePath();
-      k.save();
-      k.translate(-this.seed * 53, -this.seed * 31);
-      k.fillStyle = k.createPattern(sandTile(), 'repeat')!;
-      k.fill();
-      k.restore();
-      // heaped a little towards the bottom, as the wind left it
-      const g = k.createLinearGradient(0, 0, w * 0.3, h);
-      g.addColorStop(0, 'rgba(255,214,150,0.22)');
-      g.addColorStop(0.55, 'rgba(120,52,18,0)');
-      g.addColorStop(1, 'rgba(96,36,14,0.42)');
-      k.globalCompositeOperation = 'source-atop';
-      k.fillStyle = g;
-      k.fillRect(0, 0, w, h);
-      // written in the sand with a finger
-      k.font = `700 18px ${getComputedStyle(this.canvas).fontFamily}`;
-      k.textAlign = 'center';
-      k.textBaseline = 'middle';
-      k.fillStyle = 'rgba(255,226,176,0.45)';
-      k.fillText(this.hint, w / 2, h / 2 + 1);
-      k.fillStyle = '#421605';
-      k.fillText(this.hint, w / 2, h / 2);
+      k.drawImage(this.cover, 0, 0, w, h);
       k.globalCompositeOperation = 'destination-out';
       const mark = brushMark();
       for (const b of this.blobs) {

@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { AGENDA, SITE } from '../../data';
 import { worldUV } from '../intro/TombScene';
-import { buildJackal } from '../journey/sealedDoor';
 import { UNMIRRORED, builder, clamp01, live, placed, ramp, rnd, smooth, type Models, type Steps } from '../world/kit';
 import { WorldScene, type Gear } from '../world/World';
 import { HALL_BAY, buildHall, torchWeights } from './hall';
-import { buildTitle, granite, type Title } from './letters';
+import { carvedStone, cornice, panel, roll, towerFace } from './carved';
+import { advance, buildTitle, granite, letterBody, letterFace, letterGold, type Title } from './letters';
 import { buildMonument, buildVeil, type Monument } from './monuments';
 import {
   AT_OBELISK, AT_TITLE, AT_VEIL, AT_VEIL_END, GATE_Z, LETTERS_Z, MONUMENT_X, OBELISKS, PAVILIONS, HALL_START, RIVER_STOPS, VEIL_Z, courseX, riverHalf, riverX, type RiverStop,
 } from './path';
 import {
-  buildBirds, buildBoat, buildRays, buildSky, buildWater, canvasTexture, cloth, lotusGeometry, palms, papyrus, pyramidStone,
+  buildBirds, buildBoat, buildRays, buildSky, buildWater, canvasTexture, dawnSky, lotusGeometry, palms, papyrus, pyramidStone,
 } from './props';
 
 /* ------------------------------------------------------------------
@@ -19,8 +19,6 @@ import {
    Designed and built by Dishan (github.com/Dishan-dev/LeadCS-13.0); rebuilt here on the shared world so it runs light.
    Stone is the same Poly Haven (CC0) stone as the temple.
 ------------------------------------------------------------------- */
-
-const DAWN = '/assets/river/dawn.webp';
 
 /** Height of the ground beside the river. */
 const bank = (x: number, z: number) => {
@@ -32,7 +30,7 @@ const bank = (x: number, z: number) => {
 
 export class RiverScene extends WorldScene {
   declare water: ReturnType<typeof buildWater>;
-  private hemi = new THREE.HemisphereLight(0x8fa0d0, 0x7a4526, 0.5);
+  private hemi = new THREE.HemisphereLight(0x9fb2dc, 0x7d5a42, 0.6);
   private rim = new THREE.DirectionalLight(0xff8a3a, 0);
   private rays = buildRays(720);
   private torchLights: THREE.PointLight[] = [];
@@ -43,7 +41,7 @@ export class RiverScene extends WorldScene {
   private shadowZ = NaN;
   private sky!: ReturnType<typeof buildSky>;
   private sunAngle = 0;
-  private sun = new THREE.DirectionalLight(0xffb87c, 0);
+  private sun = new THREE.DirectionalLight(0xffd2a8, 0);
   private wide?: Title;
   private stacked?: Title;
   private birds!: ReturnType<typeof buildBirds>;
@@ -51,7 +49,6 @@ export class RiverScene extends WorldScene {
   private boat!: THREE.Group;
   private hall!: THREE.Group;
   private monuments: Monument[] = [];
-  private banners: ReturnType<typeof cloth>[] = [];
   private veil!: ReturnType<typeof buildVeil>;
   /** The painting hangs closed in front of the visitor: it can be pressed. */
   private showing = false;
@@ -63,7 +60,6 @@ export class RiverScene extends WorldScene {
   constructor(gear: Gear) {
     super(gear);
     this.camera.near = 0.3;
-    this.bloom = 0.34;
     this.scene.fog = new THREE.FogExp2(0x8d6a78, 0.0032);
   }
 
@@ -75,13 +71,11 @@ export class RiverScene extends WorldScene {
     const { add, mesh, block, many } = builder(this.scene);
     const nature = yield* kit.models('nature');
     const ridges = yield* kit.models('letters');
-    const blocks = kit.pbr('sandstone_blocks_08', 0xe2bd8c);
+    const { cat } = yield* kit.models('bastet');
+    const blocks = kit.pbr('sandstone_blocks_08', 0xd9c4a6);
     const stone = kit.pbr('old_sandstone_02', 0xd6b080);
-    // dressed stone: the grain without the dark bands
-    const smoothStone = new THREE.MeshStandardMaterial({ normalMap: stone.normalMap, roughness: 0.85, color: 0xa9713f });
-    const tan = blocks.clone();
-    tan.color.set(0xc08a5c);
-    const gold = new THREE.MeshStandardMaterial({ color: 0xe0a640, metalness: 0.5, roughness: 0.32, emissive: 0x4a2606 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe6b777, metalness: 0.9, roughness: 0.32, emissive: 0x2a1708 });
+    const carved = carvedStone(kit);
     const hide = <T extends THREE.Object3D>(o: T) => (o.traverse((c) => c.layers.set(UNMIRRORED)), o);
 
     /* ---------- LEAD CS 13.0 ---------- */
@@ -115,7 +109,7 @@ export class RiverScene extends WorldScene {
       c.far = 260;
       c.updateProjectionMatrix();
     }
-    this.sky = add(buildSky(kit.tex(DAWN), sunAngle));
+    this.sky = add(buildSky(kit.tex(dawnSky(kit.phone)), sunAngle));
     this.rays.position.set(Math.sin(sunAngle) * 365, 14, -Math.cos(sunAngle) * 365);
     this.rays.renderOrder = 1;
     hide(add(this.rays));
@@ -162,8 +156,11 @@ export class RiverScene extends WorldScene {
     }
 
     /* ---------- the skyline ---------- */
-    const old = pyramidStone(kit, 0xb0b2b8);
-    for (const [x, z, h, turn] of [[-92, -272, 68, 0.12], [64, -322, 54, 1.69], [128, -335, 36, 3.26], [-168, -300, 40, 0.12]]) {
+    const old = pyramidStone(kit, 0x9db0b4);
+    const pyramids = [[-92, -272, 68, 0.12], [64, -322, 54, 1.69], [128, -335, 36, 3.26], [-168, -300, 40, 0.12]];
+    /** Is this spot under a pyramid? */
+    const buried = (x: number, z: number) => pyramids.some(([px, pz, h]) => Math.max(Math.abs(x - px), Math.abs(z - pz)) < h * 0.9 + 3);
+    for (const [x, z, h, turn] of pyramids) {
       const p = mesh(nature.pyramid, old);
       p.scale.set(h, h, h);
       p.position.set(x, -1, z);
@@ -197,12 +194,16 @@ export class RiverScene extends WorldScene {
       const out = rnd(6, 24);
       return Array.from({ length: Math.round(rnd(2, 6)) }, () => {
         const tz = z + rnd(-6, 6);
-        const x = riverX(tz) + side * (riverHalf(tz) + Math.max(4, out + rnd(-6, 6)));
-        return placed(x, bank(x, tz) - 0.12, tz, 0, rnd(0.8, 1.55));
+        return [riverX(tz) + side * (riverHalf(tz) + Math.max(4, out + rnd(-6, 6))), tz];
       });
-    }).flat();
+    })
+      .flat()
+      .filter(([x, z]) => !buried(x, z))
+      .map(([x, z]) => placed(x, bank(x, z) - 0.12, z, 0, rnd(0.8, 1.55)));
     grow(trees, groves);
-    grow(reeds, scatter(phone ? 110 : 260, -1.1, 1.6, [0.45, 1.05])).forEach(hide);
+    // nothing grows in front of the day stones, so they can be read from the boat
+    const clear = (m: THREE.Matrix4) => PAVILIONS.every((o) => Math.sign(m.elements[12] - riverX(o.z)) !== o.side || m.elements[14] < o.z - 4 || m.elements[14] > o.z + 18);
+    grow(reeds, scatter(phone ? 110 : 260, -1.1, 1.6, [0.45, 1.05]).filter(clear)).forEach(hide);
     yield;
     // lotus in the shallows, and a few drifting further out
     const [pad, flower] = lotusGeometry();
@@ -248,43 +249,44 @@ export class RiverScene extends WorldScene {
       yield;
     }
 
-    /* ---------- the pavilions of day one and day two ---------- */
-    const column = new THREE.LatheGeometry([[0.5, 0], [0.5, 0.25], [0.34, 0.35], [0.36, 1.6], [0.28, 4.1], [0.33, 4.4], [0.62, 5], [0.62, 5.1], [0.3, 5.12]].map(([x, y]) => new THREE.Vector2(x, y)), 18);
+    /* ---------- the kiosks of day one and day two: the day stands in gold on a stone between the columns ---------- */
+    const column = new THREE.LatheGeometry([[0.56, 0], [0.56, 0.25], [0.36, 0.34], [0.42, 1], [0.4, 2.2], [0.31, 3.9], [0.33, 4.1], [0.4, 4.4], [0.62, 4.86], [0.64, 4.96], [0.3, 5]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
+    const turns = column.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < turns.count; i++) turns.setXY(i, turns.getX(i), turns.getY(i) * 2);
+    const letters = letterGold(stone.normalMap);
+    letters.emissiveIntensity = 0.12;
     for (const [i, o] of PAVILIONS.entries()) {
       const g = add(new THREE.Group());
       g.position.set(riverX(o.z) + o.side * (riverHalf(o.z) + 1.5), 0, o.z);
       g.rotation.y = -o.side * 0.62;
-      block(9.4, 3, 7, 0, -1.8, 0, blocks, g);
-      block(5, 2.2, 2, 0, -1.8, 4.2, blocks, g);
-      for (const x of [-3.7, 3.7]) for (const z of [-2.5, 2.5]) mesh(column, smoothStone, g).position.set(x, 1.2, z);
-      block(9, 0.7, 6.6, 0, 6.3, 0, smoothStone, g);
-      block(9.8, 0.55, 7.4, 0, 7, 0, smoothStone, g);
-      mesh(new THREE.BoxGeometry(9.1, 0.12, 0.05).translate(0, 6.65, 3.33), gold, g);
-      const banner = cloth(5.2, 3.9);
-      const map = canvasTexture(640, 480, (k) => {
-        k.fillStyle = i ? '#1c4e63' : '#8a2c1a';
-        k.fillRect(0, 0, 640, 480);
-        k.strokeStyle = '#e8b243';
-        k.lineWidth = 9;
-        k.strokeRect(24, 24, 592, 432);
-        k.fillStyle = '#f7e2b0';
-        k.textAlign = 'center';
-        k.font = '800 138px Cinzel, serif';
-        k.fillText(AGENDA[i].day.toUpperCase(), 320, 240);
-        k.fillStyle = '#e8b243';
-        k.font = '700 84px Cinzel, serif';
-        k.fillText(AGENDA[i].date, 320, 375);
-      });
-      const b = mesh(banner.geo, new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.25 }), g);
-      b.position.set(0, 4.3, 2.5);
-      b.userData.keep = true;
-      this.banners.push(banner);
+      block(9.8, 3, 7.4, 0, -1.8, 0, blocks, g);
+      block(5, 2.2, 2, 0, -1.8, 4.4, blocks, g);
+      for (const x of [-3.9, 3.9]) for (const z of [-2.6, 2.6]) mesh(column, carved.lime, g).position.set(x, 1.2, z);
+      for (const z of [-2.6, 2.6]) block(9.1, 1.25, 1.2, 0, 6.2, z, carved.lime, g, 4);
+      for (const x of [-3.95, 3.95]) block(1.2, 1.25, 4, x, 6.2, 0, carved.lime, g, 4);
+      mesh(panel('row', 9.1, 1.25, 0, 6.2, 3.21), carved.portal, g);
+      mesh(roll([-4.6, 7.5, 3.25], [4.6, 7.5, 3.25], 0.13), carved.lime, g);
+      mesh(cornice(9.2, 1.5, 6.5, 0, 7.55, 0), carved.portal, g);
+      // the stone of the day
+      block(6.6, 4.5, 0.55, 0, 1.2, 2.4, dark, g, 4);
+      block(6.9, 0.32, 0.85, 0, 5.62, 2.4, carved.lime, g, 4);
+      let y = 1.62;
+      for (const text of [AGENDA[i].date, AGENDA[i].day].map((w) => w.toUpperCase())) {
+        const size = Math.min(2.5, 5.3 / advance(text));
+        let x = (-advance(text) * size) / 2;
+        mesh(letterBody(text, size, 0.12, x, 2.68).translate(0, y, 0), dark, g);
+        for (const ch of text) {
+          if (ch !== ' ') mesh(letterFace(ridges, ch, size, x, 2.84, 0.8).translate(0, y, 0), letters, g);
+          x += advance(ch) * size;
+        }
+        y += size * 0.7 + 0.42;
+      }
       yield;
     }
 
     /* ---------- the veil of last year ---------- */
     kit.tex(SITE.aftermovieCover);
-    this.veil = buildVeil({ stone: smoothStone, blocks, gold });
+    this.veil = buildVeil({ carved, blocks, gold });
     this.veil.group.position.set(riverX(VEIL_Z), 0, VEIL_Z);
     add(this.veil.group);
     yield;
@@ -298,29 +300,37 @@ export class RiverScene extends WorldScene {
       sprite.position.copy(p);
       this.torches.push({ at: p.clone().add(gate.position).add(parent === gate ? new THREE.Vector3() : parent.position), sprite });
     };
-    const dogStone = new THREE.MeshStandardMaterial({ color: 0x3f3632, roughness: 0.35, metalness: 0.35 });
+    const onyx = new THREE.MeshStandardMaterial({ color: 0x2c2624, roughness: 0.3, metalness: 0.4 });
+    // two leaning towers, carved from the foot to the cornice
+    const [FOOT, HEAD, Y0, Y1]: [[number, number], [number, number], number, number] = [[7.6, 36], [8.8, 31.6], -2, 27.5];
     for (const s of [-1, 1]) {
-      const tower = new THREE.Shape([[7, -2], [38, -2], [33, 25], [8.6, 25]].map(([x, y]) => new THREE.Vector2(s * x, y)));
+      const tower = new THREE.Shape([[FOOT[0], Y0], [FOOT[1], Y0], [HEAD[1], Y1], [HEAD[0], Y1]].map(([x, y]) => new THREE.Vector2(s * x, y)));
       mesh(worldUV(new THREE.ExtrudeGeometry(tower, { depth: 9, bevelEnabled: false }).translate(0, 0, -9), 4), blocks, gate);
-      block(26.6, 1.8, 10.4, s * 20.8, 25, -4.5, smoothStone, gate);
-      block(2, 11, 3, s * 6.6, -2, 0.6, smoothStone, gate);
-      block(6, 3, 7, s * 11.2, -2, 4, blocks, gate);
-      const dog = add(buildJackal(dogStone), gate);
-      dog.scale.setScalar(2);
-      dog.position.set(s * 11.4, 1, 4.4);
-      dog.rotation.y = s > 0 ? Math.PI : 0;
-      torch(new THREE.Vector3(s * 6.6, 9.9, 2.1), 3.4);
+      mesh(towerFace(s, FOOT, HEAD, Y0, Y1, 0.03), carved.tower, gate);
+      for (const k of [0, 1]) mesh(roll([s * FOOT[k], Y0, 0.05], [s * HEAD[k], Y1, 0.05], 0.36), carved.lime, gate);
+      const middle = (HEAD[0] + HEAD[1]) / 2;
+      const wide = HEAD[1] - HEAD[0];
+      mesh(roll([s * HEAD[0], Y1, 0.1], [s * HEAD[1], Y1, 0.1], 0.4), carved.lime, gate);
+      mesh(cornice(wide, 3, 9, s * middle, Y1 + 0.2, -4.5), carved.portal, gate);
+      // the door posts
+      block(2.4, 11.2, 11, s * 6.8, -2, -3.4, blocks, gate);
+      mesh(panel('jamb', 2.3, 9.2, s * 6.8, 0, 2.13, s > 0), carved.portal, gate);
+      block(3.8, 3, 5, s * 11.2, -2, 4, blocks, gate);
+      const guard = mesh(cat, onyx, gate);
+      guard.scale.setScalar(4.8);
+      guard.position.set(s * 11.2, 1, 4);
+      guard.rotation.y = -s * 0.3;
+      torch(new THREE.Vector3(s * 8.6, 6.4, 3), 3.4);
     }
-    block(16, 6, 9, 0, 9, -4.5, blocks, gate);
-    block(17.4, 1.5, 10.4, 0, 15, -4.5, smoothStone, gate);
-    mesh(new THREE.BoxGeometry(12, 0.25, 0.1).translate(0, 9.8, 0.05), gold, gate);
-    // a winged sun over the opening
-    mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.3, 40).rotateX(Math.PI / 2).translate(0, 12.4, 0.1), gold, gate);
-    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) mesh(new THREE.BoxGeometry(5 - k * 1.2, 0.34, 0.16).translate(s * (3.6 - k * 0.6), 12.75 - k * 0.45, 0.06), gold, gate);
+    block(16, 4, 11, 0, 9.2, -3.4, blocks, gate);
+    mesh(panel('gods', 16, 3.78, 0, 9.3, 2.13), carved.portal, gate);
+    mesh(roll([-8, 13.3, 2.15], [8, 13.3, 2.15], 0.26), carved.lime, gate);
+    mesh(cornice(16, 3.2, 11, 0, 13.45, -3.4), carved.portal, gate);
+    mesh(new THREE.SphereGeometry(0.86, 28, 16).scale(1, 1, 0.4).translate(0, 14.95, 2.5), gold, gate);
     yield;
     // the flooded hall inside, where the temple scene takes over
     const paint = ['mural_545140', 'mural_548576'].map((m) => new THREE.MeshStandardMaterial({ map: kit.tex(`/assets/tomb/${m}.webp`), roughness: 0.9, color: 0xe6d6bd }));
-    const hall = buildHall({ count: 9, zNear: 10 - 0.4, zFar: -8 * HALL_BAY, blocks: tan, stone: smoothStone, gold, murals: paint });
+    const hall = buildHall({ count: 9, zNear: 10 - 0.4, zFar: -8 * HALL_BAY, blocks, stone, gold, murals: paint, frieze: carved.portal });
     this.hall = add(live(hall.group), gate);
     this.hall.position.z = -HALL_START;
     for (const t of hall.torches) torch(t.setY(4.5), 1.7, this.hall);
@@ -338,7 +348,7 @@ export class RiverScene extends WorldScene {
     this.veil.paint(kit.picture(SITE.aftermovieCover, 1280, 720));
     // the gold and the stone take their colour from this sky
     const studio = new THREE.Scene();
-    const dome = buildSky(kit.tex(DAWN), this.sunAngle);
+    const dome = buildSky(kit.tex(dawnSky(kit.phone)), this.sunAngle);
     dome.material.uniforms.day.value = 0.9;
     studio.add(dome);
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -361,6 +371,7 @@ export class RiverScene extends WorldScene {
   resize(aspect: number) {
     super.resize(aspect);
     this.camera.fov = this.tall ? 62 : 50;
+    this.bloom = this.tall ? 0.18 : 0.34;
     this.veil?.group.scale.setScalar(this.tall ? 0.66 : 1);
     if (!this.wide && !this.stacked) return; // still building
     if (!(this.tall ? this.stacked : this.wide)) {
@@ -530,7 +541,6 @@ export class RiverScene extends WorldScene {
       m.group.visible = at < AT_OBELISK[i] + 1.6;
       if (m.group.visible) m.wake(clamp01((at - AT_OBELISK[i] + 0.8) / 0.72), t);
     });
-    if (at > 3 && at < AT_VEIL + 1) this.banners.forEach((b, i) => b.blow(0.25 + 0.12 * Math.sin(t * 0.9 + i), t));
 
     /* the veil: dawn shines through the painting, then it parts for the boat */
     this.veil.group.visible = at > AT_VEIL - 4.5 && at < AT_VEIL_END + 1;
@@ -538,7 +548,7 @@ export class RiverScene extends WorldScene {
     if (this.veil.group.visible) {
       const open = clamp01((at - AT_VEIL_END - 0.02) / 0.32);
       this.showing = at > AT_VEIL - 0.45 && open < 0.05;
-      this.veil.move(open, 0.12 + 0.5 * ramp(at, AT_VEIL - 0.9, AT_VEIL - 0.1), t);
+      this.veil.move(open, 0.06 + 0.24 * ramp(at, AT_VEIL - 0.9, AT_VEIL - 0.1), t);
     }
 
     /* torches: the nearest ones cast real light */

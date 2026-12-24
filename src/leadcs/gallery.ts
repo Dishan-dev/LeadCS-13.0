@@ -13,19 +13,21 @@ export const CHAPTERS: Chapter[] = [
   { label: 'Arrival', from: 1 },
   { label: 'Opening', from: 23 },
   { label: 'Sessions', from: 44 },
-  { label: 'The beach', from: 66 },
+  { label: 'OBT games', from: 66 },
   { label: 'Theme party', from: 88 },
   { label: 'Day two', from: 110 },
   { label: 'Closing', from: 131 },
 ];
 
-/** The few that hang in the photo hall on the home page. */
-export const HALL: { label: string; photos: { n: number; shape: 'landscape' | 'portrait' }[] }[] = [
-  { label: 'Arrival', photos: [{ n: 16, shape: 'landscape' }] },
-  { label: 'Sessions', photos: [{ n: 45, shape: 'landscape' }, { n: 62, shape: 'landscape' }] },
-  { label: 'The beach', photos: [{ n: 80, shape: 'landscape' }, { n: 87, shape: 'landscape' }] },
-  { label: 'Theme party', photos: [{ n: 92, shape: 'landscape' }, { n: 108, shape: 'portrait' }] },
-  { label: 'Closing', photos: [{ n: 140, shape: 'landscape' }, { n: 147, shape: 'landscape' }] },
+/** The ones that hang in the photo hall on the home page, three at every stop: the large one first. All are landscape. */
+export const HALL: { label: string; note?: string; photos: [number, number, number] }[] = [
+  { label: 'Arrival', photos: [16, 1, 9] },
+  { label: 'Opening', photos: [27, 33, 42] },
+  { label: 'Sessions', photos: [45, 56, 63] },
+  { label: 'OBT games', photos: [69, 80, 75] },
+  { label: 'One team', note: 'OBT games, LeadCS 12.0', photos: [81, 76, 74] },
+  { label: 'Theme party', photos: [93, 101, 104] },
+  { label: 'Closing', photos: [136, 140, 149] },
 ];
 
 const num = (n: number) => String(n).padStart(3, '0');

@@ -64,7 +64,7 @@ export default function Journey({ onFail }: { onFail: () => void }) {
         last = e.clientX;
         return;
       }
-      const over = free(e) ? (s!.photoAt(...spot(e)) >= 0 ? 'view' : s!.canTurn(...spot(e)) ? 'drag' : '') : '';
+      const over = free(e) ? (s!.photoAt(...spot(e)) ? 'view' : s!.canTurn(...spot(e)) ? 'drag' : '') : '';
       if (over) st.dataset.cursor = over;
       else delete st.dataset.cursor;
     };
@@ -80,8 +80,8 @@ export default function Journey({ onFail }: { onFail: () => void }) {
       scene.current?.letGo();
     };
     const onClick = (e: MouseEvent) => {
-      const hit = free(e) ? scene.current!.photoAt(...spot(e)) : -1;
-      if (hit >= 0) setPhoto(WALK[hit].n);
+      const hit = free(e) ? scene.current!.photoAt(...spot(e)) : 0;
+      if (hit) setPhoto(hit);
     };
     st.addEventListener('pointermove', onMove, { passive: true });
     st.addEventListener('pointerdown', onDown);
@@ -128,7 +128,7 @@ export default function Journey({ onFail }: { onFail: () => void }) {
                 <h2 className="section-title">
                   <span className="metal-gold">{p.label}</span>
                 </h2>
-                <p>LeadCS 12.0</p>
+                <p>{p.note ?? 'LeadCS 12.0'}</p>
               </Caption>
             ))}
             <Caption from={AT_PHOTO[0]} to={AT_PHOTO[AT_PHOTO.length - 1]} className="voyage__more">

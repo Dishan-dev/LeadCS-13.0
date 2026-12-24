@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildTitle, type Title } from '../river/letters';
-import { buildBoat, buildEveningSky, buildWater, palms, pyramidStone } from '../river/props';
+import { buildBoat, buildEveningSky, dawnSky, buildWater, palms, pyramidStone } from '../river/props';
 import { UNMIRRORED, builder, clamp01, live, placed, rnd, smooth, type Models, type Steps } from '../world/kit';
 import { WorldScene, type Gear } from '../world/World';
 
@@ -59,7 +59,7 @@ export class NightScene extends WorldScene {
     const nature = yield* kit.models('nature');
     this.stones = [blocks, relief, yield* kit.models('letters')];
 
-    this.sky = add(buildEveningSky(kit.tex('/assets/river/dawn.webp'), kit.tex('/assets/river/night.webp')));
+    this.sky = add(buildEveningSky(kit.tex(dawnSky(kit.phone)), kit.tex('/assets/river/night.webp')));
     add(this.ambient);
     add(this.moon).position.set(-40, 50, 30);
     // low behind the letters, so they stand dark against it with burning edges

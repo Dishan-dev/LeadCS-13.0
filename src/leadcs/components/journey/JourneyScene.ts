@@ -8,10 +8,11 @@ import { UNMIRRORED, builder, clamp01, live, placed, smooth, type Steps } from '
 import { WorldScene, type Gear } from '../world/World';
 import { carvedPartner } from './carving';
 import { buildCrown, buildIsland, buildRelic } from './relics';
-import { SEAL_Y, SealedDoor, buildJackal } from './sealedDoor';
+import { carvedStone } from '../river/carved';
+import { SEAL_Y, SealedDoor } from './sealedDoor';
 import {
   AT_CROWN, AT_CROWN_END, AT_MAP, AT_RELIC, AT_SEAL, BAY, CHAMBER_BACK, CROWN_X, GALLERY_END, HALL_Z, MOORED_Z, WATER_Y,
-  PILLARS, PILLAR_X, STOPS, TREASURY_END, TREASURY_X, TREASURY_Z, WALK, bayZ, relicX, rowZ, sideOf,
+  AT_PHOTO, PILLARS, PILLAR_X, STOPS, TREASURY_END, TREASURY_X, TREASURY_Z, WALK, bayZ, relicX, rowZ, sideOf,
 } from './path';
 
 /* ------------------------------------------------------------------
@@ -127,7 +128,7 @@ export class JourneyScene extends WorldScene {
     this.water = add(buildWater(this.gear, this.scene, this.camera, { sunColor: 0x000000, color: 0x0a1a1c, w: 15, d: 64, distortion: 1.5 }));
     this.water.position.set(0, WATER_Y, 39);
     yield;
-    const hall = buildHall({ count: 6, zNear: 14, zFar: 6.8 - HALL_Z, blocks, stone, gold, murals: [muralMat(MURALS[7][0]), muralMat(MURALS[6][0])] });
+    const hall = buildHall({ count: 6, zNear: 14, zFar: 6.8 - HALL_Z, blocks, stone, gold, murals: [muralMat(MURALS[7][0]), muralMat(MURALS[6][0])], frieze: carvedStone(kit).portal });
     hall.group.position.set(0, WATER_Y, HALL_Z);
     add(hall.group);
     for (const p of hall.torches) flame(p.x, p.y + WATER_Y, p.z + HALL_Z, 26, 1.7);
@@ -136,19 +137,20 @@ export class JourneyScene extends WorldScene {
     add(this.dawnlight.target);
     yield;
     for (let i = 0; i < STEPS; i++) wall(-3.1, 3.1, -STEPS * RISE, -i * RISE - (i ? 0 : 0.001), 7 + (i + 1) * 0.72, 6.9, blocks, 2.2);
-    const jackal = new THREE.MeshStandardMaterial({ color: 0x6a5d54, roughness: 0.32, metalness: 0.35 });
+    const { cat } = yield* kit.models('bastet');
+    const onyx = new THREE.MeshStandardMaterial({ color: 0x4a403a, roughness: 0.3, metalness: 0.4 });
     for (const s of [-1, 1]) {
       // the terrace either side of the steps
       wall(s > 0 ? 3.1 : -26, s > 0 ? 26 : -3.1, -STEPS * RISE, 0, 7, 6.6, blocks, 2.2);
       for (let i = 0; i < 3; i++) {
         const z = 8.6 + i * 2.9;
         const top = -0.35 - i * 0.62;
-        wall(s * 4.5 - 1.45, s * 4.5 + 1.45, -STEPS * RISE, top, z + 0.55, z - 0.55, stone, 1.6);
-        mesh(new THREE.BoxGeometry(2.96, 0.07, 1.16).translate(s * 4.5, top - 0.12, z), gold);
-        const dog = add(buildJackal(jackal));
-        dog.position.set(s * 4.5, top, z);
-        dog.rotation.y = s > 0 ? Math.PI : 0;
-        mesh(new THREE.TorusGeometry(0.2, 0.045, 8, 24).rotateX(Math.PI / 2 - 0.3).translate(s * (4.5 - 0.46), top + 0.98, z), gold);
+        wall(s * 4.5 - 0.75, s * 4.5 + 0.75, -STEPS * RISE, top, z + 0.55, z - 0.55, stone, 1.6);
+        mesh(new THREE.BoxGeometry(1.56, 0.07, 1.16).translate(s * 4.5, top - 0.12, z), gold);
+        const guard = mesh(cat, onyx);
+        guard.scale.setScalar(1.6);
+        guard.position.set(s * 4.5, top, z);
+        guard.rotation.y = -s * 0.35;
         yield;
       }
     }
@@ -169,16 +171,19 @@ export class JourneyScene extends WorldScene {
 
     /* ---------- the gallery ---------- */
     for (const s of [-1, 1]) wall(s > 0 ? HALL_W : -HALL_W - 0.4, s > 0 ? HALL_W + 0.4 : -HALL_W, 0, HALL_H, 1, GALLERY_END);
-    const stars = starTexture();
-    const sky = new THREE.MeshStandardMaterial({ map: stars, roughness: 0.9, emissive: 0xffffff, emissiveMap: stars, emissiveIntensity: 0.12 });
     const tiled = (geo: THREE.BufferGeometry, u: number, v: number) => {
       const uv = geo.attributes.uv as THREE.BufferAttribute;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
       return geo;
     };
-    const ceiling = (x0: number, x1: number, y: number, z0: number, z1: number) =>
-      mesh(tiled(new THREE.PlaneGeometry(x1 - x0, z0 - z1), (x1 - x0) / 2.4, (z0 - z1) / 2.4).rotateX(Math.PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2), sky);
+    // roofs of cut stone, a little darker than the walls, carried by heavy beams
+    const roof = blocks.clone();
+    roof.color.set(0xa08b74);
+    const ceiling = (x0: number, x1: number, y: number, z0: number, z1: number) => wall(x0, x1, y, y + 0.3, z0, z1, roof, 2.2);
+    const beam = (x0: number, x1: number, y: number, z0: number, z1: number) => wall(x0, x1, y - 0.42, y + 0.01, z0, z1, stone, 1.6);
     ceiling(-HALL_W, HALL_W, HALL_H, 1, GALLERY_END);
+    for (const z of [...WALK.map((_, i) => bayZ(i) + BAY / 2), bayZ(WALK.length) + BAY / 2, ...Array.from({ length: Math.ceil(PILLARS.length / 2) }, (_, r) => rowZ(r))]) beam(-HALL_W, HALL_W, HALL_H, z + 0.36, z - 0.36);
+    for (const s of [-1, 1]) beam(s * 3.75 - 0.36, s * 3.75 + 0.36, HALL_H - 0.02, 1, GALLERY_END);
 
     // papyrus columns between the bays
     const P = (pts: number[][]) => pts.map(([r, y]) => new THREE.Vector2(r, y));
@@ -190,26 +195,34 @@ export class JourneyScene extends WorldScene {
     many(new THREE.CylinderGeometry(0.44, 0.45, 0.07, 22).translate(0, 4.35, 0), gold, spots, 14);
     yield;
 
-    // the photos, on standing slabs turned to meet the visitor; a tomb painting faces each one
-    for (const [i, photo] of WALK.entries()) {
+    // the photos, on standing slabs turned to meet the visitor: a large one over two small ones; a tomb painting faces each slab
+    const W = 3.5;
+    const H = 2.3;
+    const GAP = 0.13;
+    const w2 = (W - GAP) / 2;
+    const h2 = w2 / (W / H);
+    for (const [i, { photos }] of WALK.entries()) {
       const s = sideOf(i);
       const z = bayZ(i);
-      const w = photo.shape === 'landscape' ? 3.5 : 2.5;
-      const h = photo.shape === 'landscape' ? 2.35 : 2.9;
       const g = add(new THREE.Group());
       g.position.set(s * 2.95, 0, z);
       g.rotation.y = -s * 0.66;
-      const y = 0.75 + h / 2;
       const block = (bw: number, bh: number, bd: number, by: number) => mesh(worldUV(new THREE.BoxGeometry(bw, bh, bd).translate(0, by, 0), 1.6), stone, g);
-      block(w + 0.44, h + 0.44, 0.3, y);
-      block(w + 0.8, 0.5, 0.8, 0.25);
-      mesh(new THREE.BoxGeometry(w + 0.1, h + 0.1, 0.04).translate(0, y, 0.16), gold, g);
-      const map = kit.tex(thumbSrc(photo.n));
-      // readable even away from the torch
-      const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.75 })), g);
-      m.position.set(0, y, 0.19);
-      m.userData = { index: i, keep: true };
-      this.photos.push(m);
+      const foot = 0.66;
+      const tall = H + GAP + h2;
+      block(W + 0.44, tall + 0.44, 0.3, foot + tall / 2);
+      block(W + 0.8, 0.44, 0.8, 0.22);
+      const hang = (n: number, w: number, h: number, x: number, y: number) => {
+        mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.04).translate(x, y, 0.16), gold, g);
+        const map = kit.tex(thumbSrc(n));
+        // readable even away from the torch
+        const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissiveMap: map, color: 0x6e6862, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 1 })), g);
+        m.position.set(x, y, 0.19);
+        m.userData = { photo: n, keep: true };
+        this.photos.push(m);
+      };
+      hang(photos[0], W, H, 0, foot + h2 + GAP + H / 2);
+      for (const k of [0, 1]) hang(photos[k + 1], w2, h2, (k ? 1 : -1) * ((w2 + GAP) / 2), foot + h2 / 2);
       flame(s * 3.1, 3.55, z + BAY / 2, 13, 0.95);
       mural(MURALS[i % MURALS.length], 2.7, -s * (HALL_W - 0.02), 2.6, z, (s * Math.PI) / 2);
       yield;
@@ -253,12 +266,13 @@ export class JourneyScene extends WorldScene {
     wall(C, C + 0.4, 0, CH, tz1, CHAMBER_BACK);
     wall(C, C + 0.4, DOOR_H, CH, tz0, tz1);
     ceiling(-C, C, CH, GALLERY_END, CHAMBER_BACK);
+    for (let z = GALLERY_END - 2.4; z > CHAMBER_BACK + 1; z -= 3) beam(-C, C, CH, z + 0.4, z - 0.4);
     mural(MURALS[4], 3.6, -C + 0.03, 3.4, TREASURY_Z, Math.PI / 2, 7);
     // gilded surround on the way to the treasury
     for (const z of [tz0, tz1]) mesh(new THREE.BoxGeometry(0.12, DOOR_H, 0.12).translate(C - 0.03, DOOR_H / 2, z), gold);
     mesh(new THREE.BoxGeometry(0.12, 0.14, tz0 - tz1).translate(C - 0.03, DOOR_H, TREASURY_Z), gold);
-    // a disc of night sky behind the island, so the gold stands out
-    mesh(tiled(new THREE.CircleGeometry(3.72, 72), 3, 3).translate(ISLAND_AT.x, ISLAND_AT.y, CHAMBER_BACK + 0.04), new THREE.MeshStandardMaterial({ map: stars, color: 0x8f9bb0, roughness: 0.9 }));
+    // a disc of dark blue stone behind the island, so the gold stands out
+    mesh(tiled(new THREE.CircleGeometry(3.72, 72), 3, 3).translate(ISLAND_AT.x, ISLAND_AT.y, CHAMBER_BACK + 0.04), new THREE.MeshStandardMaterial({ color: 0x16304a, normalMap: stone.normalMap, roughness: 0.8 }));
     const sun = (r: number, t: number) => mesh(new THREE.TorusGeometry(r, t, 12, 90).translate(ISLAND_AT.x, ISLAND_AT.y, CHAMBER_BACK + 0.06), gold);
     sun(3.75, 0.07);
     sun(3.95, 0.025);
@@ -281,6 +295,7 @@ export class JourneyScene extends WorldScene {
     for (const s of [-1, 1]) wall(X0, X0 + 0.1, 0, TH, TREASURY_Z + (s > 0 ? T : -1.9), TREASURY_Z + (s > 0 ? 1.9 : -T));
     wall(X0, X0 + 0.1, DOOR_H, TH, TREASURY_Z + 1.9, TREASURY_Z - 1.9);
     ceiling(X0, TREASURY_END, TH, TREASURY_Z + T, TREASURY_Z - T);
+    for (let x = X0 + 2.2; x < TREASURY_END - 1; x += 3) beam(x - 0.36, x + 0.36, TH, TREASURY_Z + T, TREASURY_Z - T);
     // the way out: a tall doorway full of daylight
     for (const s of [-1, 1]) wall(TREASURY_END, TREASURY_END + 0.5, 0, TH, TREASURY_Z + (s > 0 ? T : -1.7), TREASURY_Z + (s > 0 ? 1.7 : -T));
     wall(TREASURY_END, TREASURY_END + 0.5, 5, TH, TREASURY_Z + 1.7, TREASURY_Z - 1.7);
@@ -377,7 +392,7 @@ export class JourneyScene extends WorldScene {
     this.ray.setFromCamera(this.point.set(x, y), this.camera);
     this.ray.far = 11;
     const hit = this.ray.intersectObjects(this.photos)[0];
-    return hit ? (hit.object.userData.index as number) : -1;
+    return hit ? (hit.object.userData.photo as number) : 0;
   }
   /** What can be turned under this point of the screen, near enough to take hold of. */
   private under(x: number, y: number): Hand | null {
@@ -468,7 +483,9 @@ export class JourneyScene extends WorldScene {
     this.torch.position.copy(pos).addScaledVector(this.dir, 2.8);
     this.torch.intensity = 11 * (1 + 0.09 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1.7) + 0.05 * Math.sin(t * 23.7));
     camera.getWorldDirection(this.dir);
-    const focus = this.ahead.position.copy(pos).addScaledVector(this.dir, 7 + aboard * 7);
+    // on the photo walk it stays back, or it would burn a white spot into the picture in front
+    const photos = smooth(clamp01(at - AT_PHOTO[0] + 1.2)) * (1 - smooth(clamp01(at - AT_PHOTO[WALK.length - 1] - 0.3)));
+    const focus = this.ahead.position.copy(pos).addScaledVector(this.dir, 7 + aboard * 7 - photos * 3.4);
     focus.y = 3.8;
     this.ahead.intensity = 26 + aboard * 34;
     this.ahead.distance = 26 + aboard * 20;
@@ -581,27 +598,6 @@ const painted = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => vo
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };
-
-/** Gold stars on a night-blue ceiling, as in the royal tombs. */
-const starTexture = () =>
-  painted(256, 256, (g) => {
-    g.fillStyle = '#14304f';
-    g.fillRect(0, 0, 256, 256);
-    g.fillStyle = '#e8b243';
-    for (let r = 0; r < 4; r++) {
-      for (let q = 0; q < 4; q++) {
-        const x = q * 64 + (r % 2 ? 48 : 16);
-        const y = r * 64 + 32;
-        g.beginPath();
-        for (let k = 0; k < 10; k++) {
-          const a = (k * Math.PI) / 5 - Math.PI / 2;
-          const rad = k % 2 ? 4 : 13;
-          g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
-        }
-        g.fill();
-      }
-    }
-  });
 
 /** Daylight through the way out: white-hot in the middle, gold toward the frame. */
 const daylightTexture = () =>

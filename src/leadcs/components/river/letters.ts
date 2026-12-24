@@ -21,7 +21,7 @@ export const letterFace = (ridges: Models, ch: string, size: number, x: number, 
 export const granite = (relief: THREE.Texture | null) =>
   new THREE.MeshStandardMaterial({ color: 0x2e2622, roughness: 0.36, metalness: 0.25, normalMap: relief, normalScale: new THREE.Vector2(0.16, 0.16) });
 export const letterGold = (relief: THREE.Texture | null) =>
-  new THREE.MeshStandardMaterial({ color: 0xf2a840, metalness: 1, roughness: 0.24, normalMap: relief, normalScale: new THREE.Vector2(0.07, 0.07), emissive: 0xff7a18, emissiveIntensity: 0 });
+  new THREE.MeshStandardMaterial({ color: 0xf0c48e, metalness: 1, roughness: 0.3, normalMap: relief, normalScale: new THREE.Vector2(0.07, 0.07), emissive: 0xff7a18, emissiveIntensity: 0 });
 
 export type Letter = { rise: THREE.Group; face: THREE.MeshStandardMaterial; order: number };
 export type Title = {
@@ -36,7 +36,9 @@ export function* buildTitle(stacked: boolean, blocks: THREE.Material, relief: TH
   const letters: Letter[] = [];
   const stone = granite(relief);
   const gold = letterGold(relief);
-  const trim = new THREE.MeshStandardMaterial({ color: 0xffb53c, metalness: 1, roughness: 0.3, emissive: 0x3a1c04 });
+  // on phones the letters are small against the brightest part of the sky, so their gold is deeper
+  if (stacked) gold.color.set(0xcb8a40);
+  const trim = new THREE.MeshStandardMaterial({ color: 0xeec08a, metalness: 1, roughness: 0.34, emissive: 0x1c0f06 });
 
   const block = (w: number, h: number, d: number, x: number, y: number, mat: THREE.Material, uv = 3) => {
     const m = new THREE.Mesh(worldUV(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, 0), uv), mat);
@@ -74,7 +76,7 @@ export function* buildTitle(stacked: boolean, blocks: THREE.Material, relief: TH
       const signs = [...'𓋹𓇳𓂀𓆣𓊽𓅓𓆓𓋴𓊹𓌀𓃭𓈖'];
       for (let i = 0; i < n; i++) k.fillText(signs[(i * 5) % signs.length], ((i + 0.5) / n) * 2048, 66);
     });
-    const band = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.6, 0.78), new THREE.MeshStandardMaterial({ alphaMap: map, transparent: true, color: 0xffc04a, metalness: 0.8, roughness: 0.35, emissive: 0xb8651a, emissiveIntensity: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.6, 0.78), new THREE.MeshStandardMaterial({ alphaMap: map, transparent: true, color: 0xf0c48e, metalness: 0.9, roughness: 0.35, emissive: 0x9a6034, emissiveIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -2 }));
     band.position.set(x, 0.68, 2.63);
     group.add(band);
   };

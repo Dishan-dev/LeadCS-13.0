@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { worldUV } from '../intro/TombScene';
+import { cornice, panel, roll, type Carved } from './carved';
 import { clamp01, live, smooth, type Models } from '../world/kit';
 import { advance, letterBody, letterFace, letterGold } from './letters';
 import { canvasTexture } from './props';
@@ -178,7 +179,7 @@ function paintLinen(picture: CanvasImageSource & { width: number; height: number
 }
 
 /** Two halves of linen between painted columns. The boat passes where they part. */
-export function buildVeil(m: { stone: THREE.Material; blocks: THREE.Material; gold: THREE.Material }) {
+export function buildVeil(m: { carved: Carved; blocks: THREE.Material; gold: THREE.Material }) {
   const group = live(new THREE.Group());
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material) => {
     const o = new THREE.Mesh(geo, mat);
@@ -187,18 +188,21 @@ export function buildVeil(m: { stone: THREE.Material; blocks: THREE.Material; go
   };
   const TOP = 9.3;
   const shaft = new THREE.LatheGeometry([[0.95, 0.6], [0.95, 1], [0.66, 1.12], [0.72, 2.2], [0.6, 8.2], [0.66, 8.6], [1.15, 9.7], [1.17, 9.85], [0.6, 9.9]].map(([x, y]) => new THREE.Vector2(x, y)), 22);
+  const turns = shaft.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < turns.count; i++) turns.setXY(i, turns.getX(i) * 2, turns.getY(i) * 4);
   for (const s of [-1, 1]) {
     const x = s * (VEIL_W / 2 + 1.1);
     add(worldUV(new THREE.BoxGeometry(3.4, 2.6, 3.4).translate(x, -0.7, 0), 3), m.blocks);
-    const c = add(shaft.clone().translate(x, 0, 0), (m.stone as THREE.MeshStandardMaterial).clone());
-    (c.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
-    for (const y of [2.4, 7.7, 8]) add(new THREE.CylinderGeometry(0.72, 0.73, 0.1, 24).translate(x, y, 0), m.gold);
+    add(shaft.clone().translate(x, 0, 0), m.carved.lime);
+    for (const y of [7.75, 8.05]) add(new THREE.CylinderGeometry(0.72, 0.73, 0.1, 24).translate(x, y, 0), m.gold);
   }
-  add(worldUV(new THREE.BoxGeometry(VEIL_W + 6, 1.1, 1.9).translate(0, 10.45, 0), 3), m.blocks);
-  add(worldUV(new THREE.BoxGeometry(VEIL_W + 7, 0.5, 2.5).translate(0, 11.25, 0), 3), m.stone);
-  add(new THREE.BoxGeometry(VEIL_W + 6.05, 0.1, 1.95).translate(0, 9.98, 0), m.gold);
+  const wide = VEIL_W + 5.4;
+  add(worldUV(new THREE.BoxGeometry(wide, 1.9, 2.1).translate(0, 10.85, 0), 4), m.carved.lime);
+  add(panel('row', wide, 1.9, 0, 9.9, 1.07), m.carved.portal);
+  add(roll([-wide / 2, 11.9, 1.05], [wide / 2, 11.9, 1.05], 0.17), m.carved.lime);
+  add(cornice(wide, 2.1, 2.1, 0, 12, 0), m.carved.portal);
+  add(new THREE.SphereGeometry(0.58, 24, 14).scale(1, 1, 0.4).translate(0, 13, 1.32), m.gold);
   add(new THREE.CylinderGeometry(0.09, 0.09, VEIL_W + 0.8, 10).rotateZ(Math.PI / 2).translate(0, TOP, 0.35), m.gold);
-  add(new THREE.CylinderGeometry(0.62, 0.62, 0.2, 40).rotateX(Math.PI / 2).translate(0, 10.45, 1), m.gold);
 
   const linen = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.95, emissive: 0xffc890, emissiveIntensity: 0 });
   const halves = [-1, 1].map((s) => {

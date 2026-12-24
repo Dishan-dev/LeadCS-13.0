@@ -10,8 +10,8 @@ import { makeRoute } from '../world/route';
                 -> treasury (+x) -> crown -> light
 ------------------------------------------------------------------- */
 
-/** The photos on the walk: one for each part of LeadCS 12.0. The rest are in the gallery. */
-export const WALK = HALL.map(({ label, photos }) => ({ label, ...photos[0] }));
+/** The stops of the walk: the parts of LeadCS 12.0, three photos each. The rest are in the gallery. */
+export const WALK = HALL;
 
 export const BAY = 6.2;
 export const bayZ = (i: number) => -7 - i * BAY;

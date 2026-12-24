@@ -31,13 +31,14 @@ function Tablet({ item, index, open, onToggle }: { item: FaqItem; index: number;
 
   return (
     <motion.li
-      initial={{ opacity: 0, y: 70 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      // never transparent: browsers only paint what can be seen, so all the tablets would be painted at once as they fade in, and stutter
+      initial={{ y: 70 }}
+      whileInView={{ y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 1.1, delay: (index % 3) * 0.1, ease: [0.16, 1, 0.3, 1] }}
-      className="tablet-shadow"
+      className={`tablet-shadow tablet--${(index % 3) + 1}`}
     >
-      <div className={`tablet tablet--${(index % 3) + 1}`}>
+      <div className="tablet">
         <h3>
           <button type="button" aria-expanded={open} aria-controls={`faq-answer-${index}`} onClick={press} className="tablet__question">
             <span aria-hidden="true" className="tablet__sign">{SIGNS[index % SIGNS.length]}</span>

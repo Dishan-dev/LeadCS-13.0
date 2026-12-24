@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { worldUV } from '../intro/TombScene';
 import { clamp01, live, smooth } from '../world/kit';
 
@@ -9,17 +8,6 @@ const phase = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 
 /** Where the stone cracks: x offsets from the middle, bottom to top. */
 const CRACK = [0.1, -0.16, 0.12, -0.06, 0.2, -0.02, 0.05, -0.2, 0.14, -0.08, 0.1];
-
-/** A recumbent jackal guarding the steps, in profile, looking along +x. About 2.6 long and 1.7 tall. */
-const JACKAL =
-  'M20 168 L20 150 Q26 118 58 108 Q96 98 132 100 Q150 92 156 72 L160 44 L166 12 L176 34 L184 10 L192 42 Q200 48 214 52 L236 60 Q240 66 234 70 L206 76 Q198 96 196 116 L200 146 L262 152 Q270 160 262 168 Z';
-
-export function buildJackal(material: THREE.Material) {
-  const { paths } = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${JACKAL}"/></svg>`);
-  const geo = new THREE.ExtrudeGeometry(paths.flatMap((p) => SVGLoader.createShapes(p)), { depth: 30, bevelEnabled: true, bevelSize: 5, bevelThickness: 14, bevelOffset: -4, bevelSegments: 5, curveSegments: 10 });
-  geo.translate(-140, -168, -15).rotateX(Math.PI).scale(0.0108, 0.0108, 0.0108);
-  return new THREE.Mesh(geo, material);
-}
 
 /**
  * The door to the inner temple. One number drives it, 0 sealed to 1 open, so pressing the seal

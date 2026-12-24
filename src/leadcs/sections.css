@@ -218,7 +218,7 @@ button.nav-stone:hover {
 /* ---------- Last year: a hall of pictures you walk through ---------- */
 .walk {
   position: relative;
-  height: 720svh;
+  height: 1040svh;
   background: var(--color-night);
 }
 .walk__stage {
@@ -2061,18 +2061,27 @@ button.nav-stone:hover {
   }
 }
 .tablet-shadow {
+  will-change: transform;
   position: relative;
   display: flex;
-  filter: drop-shadow(0 3px 0 #5b2d18);
+  isolation: isolate;
 }
-/* the soft shadow as a box shadow: a blurred drop-shadow this large froze the page the first time it was drawn */
+/* thickness, shadow and the light on the edges are plain gradients: cheaper to paint than blurred shadows */
+.tablet-shadow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #5b2d18;
+  clip-path: var(--chip);
+  transform: translateY(3px);
+}
 .tablet-shadow::before {
   content: '';
   position: absolute;
-  inset: 12px;
+  inset: 8px -38px -48px;
   z-index: -1;
-  border-radius: 16px;
-  box-shadow: 0 22px 44px 8px rgba(20, 4, 6, 0.44);
+  background: radial-gradient(closest-side, rgba(20, 4, 6, 0.62) 58%, rgba(20, 4, 6, 0.3) 80%, transparent);
 }
 .tablet {
   position: relative;
@@ -2081,15 +2090,19 @@ button.nav-stone:hover {
   width: 100%;
   color: #32150a;
   text-shadow: 0 1px 0 rgba(255, 214, 158, 0.6);
+  clip-path: var(--chip);
   background:
+    linear-gradient(180deg, rgba(255, 226, 176, 0.75) 2px, transparent 5px),
+    linear-gradient(90deg, rgba(255, 210, 150, 0.25), transparent 8px),
+    linear-gradient(0deg, rgba(60, 20, 8, 0.5), rgba(60, 20, 8, 0.2) 10px, transparent 20px),
+    linear-gradient(270deg, rgba(60, 20, 8, 0.4), transparent 14px),
     linear-gradient(165deg, rgba(255, 196, 122, 0.5), rgba(196, 98, 46, 0.3) 55%, rgba(92, 34, 20, 0.5)),
-    url('/assets/tomb/old_sandstone_02_diff.webp') center / 520px;
-  box-shadow: inset 0 3px 2px rgba(255, 226, 176, 0.75), inset 4px 0 5px rgba(255, 210, 150, 0.25), inset -5px -9px 14px rgba(60, 20, 8, 0.5);
+    url('/assets/tomb/tablet.webp') center / 520px;
 }
 /* chipped by time, each in its own way */
-.tablet--1 { clip-path: polygon(0 14px, 9px 4px, 26px 0, 62% 0, 64% 5px, 67% 1px, calc(100% - 16px) 0, 100% 12px, 100% 58%, calc(100% - 6px) 61%, 100% 65%, 100% calc(100% - 26px), calc(100% - 12px) calc(100% - 9px), calc(100% - 34px) 100%, 14px 100%, 0 calc(100% - 10px), 0 36%, 5px 33%, 0 30%); }
-.tablet--2 { clip-path: polygon(0 8px, 12px 0, 28% 0, 30% 6px, 33% 0, calc(100% - 38px) 0, calc(100% - 20px) 9px, 100% 30px, 100% calc(100% - 12px), calc(100% - 10px) 100%, 58% 100%, 56% calc(100% - 6px), 53% 100%, 28px 100%, 8px calc(100% - 7px), 0 calc(100% - 24px), 0 70%, 6px 67%, 0 64%); }
-.tablet--3 { clip-path: polygon(0 28px, 10px 10px, 32px 0, calc(100% - 12px) 0, 100% 10px, 100% 34%, calc(100% - 7px) 37%, 100% 41%, 100% calc(100% - 14px), calc(100% - 14px) 100%, 36% 100%, 34% calc(100% - 5px), 30% 100%, 12px 100%, 0 calc(100% - 16px)); }
+.tablet--1 { --chip: polygon(0 14px, 9px 4px, 26px 0, 62% 0, 64% 5px, 67% 1px, calc(100% - 16px) 0, 100% 12px, 100% 58%, calc(100% - 6px) 61%, 100% 65%, 100% calc(100% - 26px), calc(100% - 12px) calc(100% - 9px), calc(100% - 34px) 100%, 14px 100%, 0 calc(100% - 10px), 0 36%, 5px 33%, 0 30%); }
+.tablet--2 { --chip: polygon(0 8px, 12px 0, 28% 0, 30% 6px, 33% 0, calc(100% - 38px) 0, calc(100% - 20px) 9px, 100% 30px, 100% calc(100% - 12px), calc(100% - 10px) 100%, 58% 100%, 56% calc(100% - 6px), 53% 100%, 28px 100%, 8px calc(100% - 7px), 0 calc(100% - 24px), 0 70%, 6px 67%, 0 64%); }
+.tablet--3 { --chip: polygon(0 28px, 10px 10px, 32px 0, calc(100% - 12px) 0, 100% 10px, 100% 34%, calc(100% - 7px) 37%, 100% 41%, 100% calc(100% - 14px), calc(100% - 14px) 100%, 36% 100%, 34% calc(100% - 5px), 30% 100%, 12px 100%, 0 calc(100% - 16px)); }
 .tablet h3 {
   flex: 1;
 }
@@ -2142,8 +2155,12 @@ button.nav-stone:hover {
   min-height: 118px;
   margin: 0 18px 20px;
   border-radius: 5px;
-  background: rgba(255, 216, 156, 0.4);
-  box-shadow: inset 0 5px 9px rgba(50, 16, 6, 0.6), inset 0 -1px 0 rgba(255, 224, 176, 0.65);
+  background:
+    linear-gradient(180deg, rgba(50, 16, 6, 0.6), rgba(50, 16, 6, 0.22) 6px, transparent 13px),
+    linear-gradient(90deg, rgba(50, 16, 6, 0.4), transparent 8px),
+    linear-gradient(270deg, rgba(50, 16, 6, 0.4), transparent 8px),
+    rgba(255, 216, 156, 0.4);
+  box-shadow: 0 1px 0 rgba(255, 224, 176, 0.65);
 }
 .tablet__niche p {
   padding: clamp(10px, 1.7svh, 18px) 18px;
@@ -2164,15 +2181,10 @@ button.nav-stone:hover {
   height: calc(100% + 14px);
   font-family: var(--font-monument);
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px rgba(56, 18, 6, 0.65));
-  transition: filter 0.4s ease;
 }
 @media (hover: hover) {
   .tablet:hover .tablet__question[aria-expanded='false'] {
     color: #6d1f08;
-  }
-  .tablet:hover .tablet__sand {
-    filter: drop-shadow(0 2px 2px rgba(56, 18, 6, 0.65)) brightness(1.08);
   }
 }
 /* the 3D letters carry the name; the invitation stands beneath them */
@@ -2235,6 +2247,9 @@ button.nav-stone:hover {
 }
 .voyage__spin svg {
   animation: spin-hint 1.8s ease-in-out infinite;
+}
+.voyage__spin[style*='hidden'] svg {
+  animation: none;
 }
 @keyframes spin-hint {
   0%,
