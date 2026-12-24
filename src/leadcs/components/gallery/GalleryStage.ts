@@ -448,7 +448,7 @@ export class GalleryStage extends Stage {
   private onUp = () => {
     if (this.down && this.down.moved > 6) this.yawTo += this.yawPush * 7; // a turn carries on a little
     this.lastMoved = this.down?.moved ?? 0;
-    if (this.down) this.restUntil = performance.now() + 2500;
+    if (this.down) this.restUntil = performance.now() + 1200;
     this.down = null;
   };
   /** Has the visitor found out that the tower turns? */
@@ -459,7 +459,7 @@ export class GalleryStage extends Stage {
   turn(way: number) {
     this.yawTo += way * 0.62;
     this.turned = true;
-    this.restUntil = performance.now() + 2500;
+    this.restUntil = performance.now() + 1200;
   }
   /** How far the pointer travelled during the last press: a drag is not a click. */
   lastMoved = 0;
@@ -562,8 +562,8 @@ export class GalleryStage extends Stage {
     this.gather = Math.min(1, this.gather + dt / 2.6);
     const flick = 1 + 0.07 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1 + 1.7);
 
-    // by itself: never under a pressed finger, an open photo, a photo being pointed at, or while climbing
-    const free = m > 0.97 && end < 0.05 && !this.down && !this.held && !(this.inside && this.hot) && Math.abs(this.speed) < 0.35 && performance.now() > this.restUntil;
+    // by itself, also with the pointer on a photo: only a pressed finger, an open photo or climbing holds it
+    const free = m > 0.97 && end < 0.05 && !this.down && !this.held && Math.abs(this.speed) < 0.35 && performance.now() > this.restUntil;
     this.drift += ((free ? 1 : 0) - this.drift) * this.follow(free ? 1.4 : 5, dt);
     this.yawTo += this.drift * 0.085 * dt;
 
