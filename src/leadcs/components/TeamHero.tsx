@@ -67,14 +67,6 @@ export default function TeamHero() {
         <p data-hero-fade className="mt-4 max-w-2xl font-editorial text-[clamp(1.25rem,1.7vw,1.55rem)] italic leading-[1.35] text-papyrus/90">
           {TEAM_HERO.lead}
         </p>
-        <dl data-hero-fade className="mt-7 grid grid-cols-2 gap-x-12 gap-y-5 sm:flex sm:gap-x-14">
-          {TEAM_HERO.facts.map((f) => (
-            <div key={f.label} className="flex flex-col-reverse">
-              <dt className="mt-1 font-nav text-[10.5px] uppercase tracking-[0.2em] text-papyrus/70">{f.label}</dt>
-              <dd className="tabular font-monument text-[1.3rem] font-semibold text-gold">{f.value}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
     </header>
   );
