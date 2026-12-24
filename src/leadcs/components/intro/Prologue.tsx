@@ -55,6 +55,7 @@ export default function Prologue() {
     const line2 = $('[data-night-line="2"]');
     const cue = $('[data-night-cue]');
     const presents = $('[data-presents]');
+    const skipBtn = $('[data-skip]');
     const nav = document.querySelector<HTMLElement>('[data-site-nav]');
     // the page behind the prologue: pulled up under it by a negative margin until the prologue leaves
 
@@ -120,6 +121,24 @@ export default function Prologue() {
       ScrollTrigger.refresh();
     };
 
+    /** Skipped: dissolve into the hero from here, at the gate or in the corridor. */
+    const skip = () => {
+      if (auto) return;
+      if (reduce) return retire();
+      lockScroll(true);
+      auto = gsap.timeline({ onComplete: retire });
+      const end = el.offsetTop + el.offsetHeight - stage.offsetHeight;
+      const lenis = getLenis();
+      if (lenis) lenis.scrollTo(end, { immediate: true, force: true });
+      else window.scrollTo(0, end);
+      auto
+        .to([line1, line2, cue, skipBtn], { autoAlpha: 0, duration: 0.3 }, 0)
+        .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut', onStart: () => void window.dispatchEvent(new Event('leadcs:landed')) }, 0.1)
+        .add(() => setNav(true), 0.7);
+    };
+    offs.push(on('skip', skip));
+    skipBtn.addEventListener('click', skip);
+
     /** The corridor is done: pause scrolling, glide into the chamber, let the light swell, then "presents", then the hero. */
     const startAuto = () => {
       if (auto) return;
@@ -132,6 +151,7 @@ export default function Prologue() {
       fade(line1, 0);
       fade(line2, 0);
       fade(cue, 0);
+      fade(skipBtn, 0);
       const f = { t: 0 };
       auto
         .to(f, { t: 1, duration: FINALE_SECONDS, ease: 'power2.inOut', onUpdate: () => scene?.finale(f.t) })
@@ -150,6 +170,7 @@ export default function Prologue() {
       fade(cue, entered ? 1 - win(p, T.cueOut) : 0);
       fade(line1, entered ? 1 - win(p, T.line1Out) : 0, -24 * win(p, T.line1Out));
       fade(line2, win(p, T.line2In) * (1 - win(p, T.line2Out)), 18 * (1 - win(p, T.line2In)) - 24 * win(p, T.line2Out));
+      fade(skipBtn, entered ? 1 : 0);
       setNav(false);
     };
 
@@ -177,12 +198,13 @@ export default function Prologue() {
 
     const onEnter = () => {
       entered = true;
-      gsap.fromTo([line1, cue], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 2, ease: 'power3.out', stagger: 0.6, onComplete: () => render(lastP) });
+      gsap.fromTo([line1, cue, skipBtn], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 2, ease: 'power3.out', stagger: 0.6, onComplete: () => render(lastP) });
     };
     window.addEventListener('leadcs:enter', onEnter, { once: true });
 
     return () => {
       offs.forEach((o) => o());
+      skipBtn.removeEventListener('click', skip);
       st?.kill();
       auto?.kill();
       scene?.dispose();
@@ -217,6 +239,10 @@ export default function Prologue() {
             <p className="mt-4 font-monument text-[clamp(1rem,1.8vw,1.5rem)] italic tracking-[0.3em] text-[#8c5214]">presents</p>
           </div>
         </div>
+
+        <button type="button" data-skip className="skip skip--corner opacity-0">
+          Skip the intro
+        </button>
 
         <div data-night-cue className="pointer-events-none absolute inset-x-0 bottom-[calc(100lvh-100svh+max(5svh,26px))] flex flex-col items-center gap-2.5 opacity-0">
           <span className="font-monument text-[11px] uppercase tracking-[0.4em] text-papyrus/80">Scroll to walk in</span>

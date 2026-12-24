@@ -1,6 +1,7 @@
 /**
  * A tiny channel between the Enter gate (a DOM overlay) and the 3D temple behind it (rendered by the prologue).
  *   gate -> scene: 'progress' (0..100), 'hot' (button hovered), 'open' (visitor pressed Enter)
+ *   gate -> prologue: 'skip' (leave the intro out)
  *   scene -> gate: 'loaded' (0..1 of its files), 'opened' (doors open, camera at the threshold)
  *   3D world -> loading screen: 'built' ({ part, share: 0..1 }); back: 'calm' (the screen has lifted, take it easy)
  * plus sceneReady, which resolves once the temple's textures are loaded (the gate waits for it).

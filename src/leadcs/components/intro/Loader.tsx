@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { INTRO, SITE } from '../../data';
+import { GoldFace } from '../GoldButton';
 import { PARTS, canRun3D } from '../world/can';
 import { playMusic } from '../../lib/audio';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
@@ -230,6 +231,16 @@ export default function Loader() {
     emit('open');
   };
 
+  /** Straight to the river: the prologue dissolves from wherever it is (see there), and the words with it. */
+  const skip = () => {
+    if (!ready) return;
+    void playMusic();
+    document.documentElement.classList.remove('is-locked');
+    emit('hot', false);
+    emit('skip');
+    gsap.to(root.current, { opacity: 0, duration: prefersReducedMotion() ? 0 : 0.6, ease: 'power2.out', onComplete: () => setGone(true) });
+  };
+
   if (gone) return null;
 
   return (
@@ -256,19 +267,23 @@ export default function Loader() {
           {SITE.name} <span className="text-gold">{SITE.edition}</span>
         </p>
 
-        <div data-gate-rise className="pointer-events-auto mt-8 flex h-[56px] items-center">
+        <div data-gate-rise className="pointer-events-auto mt-8">
           <button
             type="button"
             disabled={!ready}
             onClick={() => enter(true)}
             onPointerEnter={() => emit('hot', true)}
             onPointerLeave={() => emit('hot', false)}
-            className="gate-btn"
+            className="hero-gold"
           >
-            Enter the temple
+            <GoldFace>Enter the temple</GoldFace>
           </button>
         </div>
       </div>
+
+      <button type="button" data-gate-rise disabled={!ready} onClick={skip} className="skip skip--corner">
+        Skip the intro
+      </button>
     </div>
   );
 }

@@ -1,16 +1,12 @@
 import { SITE } from '../data';
 
-/** AIESEC in CS logo. Uses SITE.logoSrc when provided, otherwise a clean wordmark placeholder. */
+/** The AIESEC logo and the AIESEC in CS logo, a straight line between them. */
 export default function Logo({ className = '' }: { className?: string }) {
-  if (SITE.logoSrc) {
-    return <img src={SITE.logoSrc} alt={SITE.org} className={`h-7 w-auto md:h-8 ${className}`} />;
-  }
   return (
-    <span className={`inline-flex items-baseline gap-1.5 whitespace-nowrap leading-none transition-colors duration-300 ${className}`} aria-label={SITE.org}>
-      <span className="font-body text-[19px] font-bold tracking-tight md:text-[21px]">aiesec</span>
-      <span className={`font-nav text-[11px] uppercase tracking-[0.18em] transition-colors duration-300 md:text-[12px] text-gold`}>
-        in CS
-      </span>
+    <span className={`logos ${className}`}>
+      {SITE.logos.map((l) => (
+        <img key={l.src} src={l.src} alt={l.alt} width={l.width} height={l.height} style={{ '--tall': l.tall } as React.CSSProperties} />
+      ))}
     </span>
   );
 }

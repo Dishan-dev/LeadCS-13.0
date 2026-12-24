@@ -10,8 +10,11 @@ export const SITE = {
   dates: 'Feb 13 & 14',
   tagline: 'Not one shall wear the crown alone',
 
-  /** [INSERT_LOGO_PATH], e.g. '/assets/aiesec-in-cs-logo.svg'. Empty = built-in wordmark. */
-  logoSrc: '',
+  /** Shown side by side with a line between them. `tall`: height on screen, 1 = the usual logo height. */
+  logos: [
+    { src: '/assets/logos/aiesec.webp', alt: 'AIESEC', width: 590, height: 84, tall: 0.62 },
+    { src: '/assets/logos/aiesec-in-cs.webp', alt: 'AIESEC in CS', width: 121, height: 132, tall: 1 },
+  ],
 
   /** Where every Register CTA points. Swap for your Tally / Google Form link. */
   registerUrl: '#contact',
@@ -26,6 +29,11 @@ export const SITE = {
   /** Its cover, saved from YouTube. Replace together with the ID. */
   aftermovieCover: '/assets/aftermovie-12.webp',
 
+  /** The people to ask, shown on the last screen. */
+  contacts: [
+    { name: 'Methmi', role: 'OCVP Delegate Experience', phone: '076 488 0834', email: 'methmi.weerasekara@aiesec.net' },
+    { name: 'Aaqilah', role: 'OCVP Delegate Experience', phone: '077 220 4709', email: 'aaqilahismail@aiesec.net' },
+  ],
   email: 'hello@leadcs.example',
   socials: [
     { label: 'Instagram', href: '#' },
@@ -201,8 +209,7 @@ export const FAQS: FaqItem[] = [
     a: 'Yes, both are taken care of. Accommodation comes with your registration, and transport is organised for all delegates for a small additional fee.',
   },
   {
-    // Add phone numbers here once the committee is happy to publish them.
     q: 'Who do I contact with questions?',
-    a: 'Reach out to our Organizing Committee President, Kavindu Jayalath, or our OCVPs for Delegate Experience, Methmi and Aaqilah. They are happy to help.',
+    a: 'Reach out to our Organizing Committee President, Kavindu Jayalath, or our OCVPs for Delegate Experience, Methmi and Aaqilah. Their numbers and emails are on the last screen, just below.',
   },
 ];

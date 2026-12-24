@@ -78,11 +78,10 @@ function SineWave({ active }: { active: boolean }) {
 }
 
 /**
- * Lusion-inspired fixed-position floating header:
- * - Left: AIESEC in CS logo
- * - Everything is cut from one material: dark polished stone with a hairline of gold (.nav-stone)
- * - Right: [ Sine-Wave Audio ] + the section links laid out in a bar (desktop) or a [ MENU •• ] pill (smaller screens)
- * - Dropdown: Floating rounded menu card with sliding hover pill, right arrow reveal, and active dot.
+ * The header stands open in the sky, with only a soft shadow behind it.
+ * - Left: the two logos
+ * - Right: the section links on a thin gold horizon. A small sun rises on it under the link you are on or point at.
+ *   Then the sound, or a [ MENU ] button on smaller screens that opens a card with the same links.
  */
 export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' | 'team' | 'gallery' }) {
   const [active, setActive] = useState<string>(currentPage);
@@ -185,37 +184,18 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
   };
 
   return (
-    <header data-site-nav className="pointer-events-none fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
-      <nav aria-label="Primary" className="flex h-20 w-full items-center justify-between px-3.5 sm:px-5 md:h-24 md:px-10 lg:px-12">
-        {/* Brand Logo */}
+    <header data-site-nav className="pointer-events-none site-nav fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
+      <nav aria-label="Primary" className="relative flex h-20 w-full items-center justify-between px-3.5 sm:px-5 md:h-24 md:px-10 lg:px-12">
         <a
           href={hrefFor('home')}
           onClick={go('home')}
-          className="nav-stone pointer-events-auto inline-flex h-12 items-center rounded-full px-5 md:h-[52px]"
+          className="nav-home pointer-events-auto"
         >
           <Logo />
         </a>
 
-        {/* Fixed-position Lusion Pill Cluster + Floating Menu Card */}
         <div ref={clusterRef} className="pointer-events-auto relative flex items-center gap-1.5 sm:gap-3 md:gap-3.5">
-          {/* Lusion-style circular music toggle button (real-time Canvas sine wave) */}
-          <button
-            type="button"
-            onClick={toggleMusic}
-            aria-pressed={musicOn}
-            aria-label="Sound"
-            title={musicOn ? 'Turn the sound off' : 'Turn the sound on'}
-            data-sound=""
-            className="nav-stone hidden h-12 w-12 place-items-center rounded-full sm:grid active:scale-95 md:h-[52px] md:w-[52px]"
-          >
-            <SineWave active={musicOn} />
-          </button>
-
-          {/* Desktop: every section laid out in the bar, a pill sliding to the hovered link and resting on the current one */}
-          <div
-            className="nav-stone hidden items-center rounded-full p-1.5 lg:flex"
-            onPointerLeave={() => setHovered(null)}
-          >
+          <div className="horizon hidden lg:flex" onPointerLeave={() => setHovered(null)}>
             {NAV.map(({ id, label }) => {
               const lit = hovered ? hovered === id : active === id;
               return (
@@ -227,31 +207,36 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                   onPointerEnter={() => setHovered(id)}
                   onFocus={() => setHovered(id)}
                   onBlur={() => setHovered(null)}
-                  className="relative inline-flex h-10 items-center rounded-full px-4 font-nav text-[12.5px] font-bold uppercase tracking-[0.12em] outline-none xl:px-5 xl:text-[13px]"
                   data-lit={lit || undefined}
                 >
-                  {lit && (
-                    <motion.span
-                      layoutId="nav-bar-pill"
-                      className="nav-stone__lit absolute inset-0 rounded-full"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    />
-                  )}
-                  <span className="relative z-10 whitespace-nowrap">{id === 'team' ? 'Team' : label}</span>
+                  {id === 'team' ? 'Team' : label}
+                  {lit && <motion.span aria-hidden="true" layoutId="nav-sun" className="horizon__sun" transition={{ type: 'spring', stiffness: 260, damping: 28 }} />}
                 </a>
               );
             })}
           </div>
 
-          {/* MENU / CLOSE Pill with vertical text roll & rotating 2-dot glyph */}
+          <button
+            type="button"
+            onClick={toggleMusic}
+            aria-pressed={musicOn}
+            aria-label="Sound"
+            title={musicOn ? 'Turn the sound off' : 'Turn the sound on'}
+            data-sound=""
+            className="nav-bare hidden w-12 justify-center sm:inline-flex"
+          >
+            <SineWave active={musicOn} />
+          </button>
+
+          {/* MENU / CLOSE with vertical text roll & rotating 2-dot glyph */}
           <button
             ref={menuBtnRef}
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            aria-controls="lusion-nav-menu"
+            aria-controls="nav-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}
-            className="nav-stone group relative inline-flex h-12 items-center gap-2.5 rounded-full px-4 font-nav text-[13px] font-bold uppercase tracking-[0.14em] active:scale-95 sm:gap-3.5 sm:px-6 md:h-[52px] md:px-7 md:text-[14px] lg:hidden"
+            className="nav-bare group inline-flex gap-3 font-nav text-[14px] font-bold uppercase tracking-[0.14em] lg:hidden"
           >
             <span className="relative block h-[1.15em] w-[4.2em] overflow-hidden text-left leading-[1.15]">
               <span
@@ -281,11 +266,10 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             </span>
           </button>
 
-          {/* Floating Lusion Dropdown Menu Card */}
           <AnimatePresence>
             {open && (
               <motion.div
-                id="lusion-nav-menu"
+                id="nav-menu"
                 role="dialog"
                 aria-label="Site navigation"
                 initial={{ opacity: 0, y: -12, scale: 0.95 }}
@@ -293,7 +277,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                 exit={{ opacity: 0, y: -10, scale: 0.96 }}
                 transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                 onPointerLeave={() => setHovered(null)}
-                className="nav-stone nav-stone--menu absolute right-0 top-[calc(100%+12px)] w-[min(88vw,330px)] max-h-[calc(100svh-104px)] origin-top-right overflow-y-auto overscroll-contain rounded-[26px] p-2.5"
+                className="nav-card absolute right-0 top-[calc(100%+12px)] w-[min(88vw,330px)] max-h-[calc(100svh-104px)] origin-top-right overflow-y-auto overscroll-contain rounded-[14px] p-2.5"
                 data-lenis-prevent=""
               >
                 <ul className="flex flex-col gap-0.5">
@@ -313,16 +297,8 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                           aria-current={isActive ? 'true' : undefined}
                           onPointerEnter={() => setHovered(id)}
                           onFocus={() => setHovered(id)}
-                          className="group/item relative flex h-12 items-center justify-between rounded-full px-5 font-nav text-[15px] font-semibold uppercase tracking-[0.08em]"
+                          className="group/item relative flex h-12 items-center justify-between px-5 font-nav text-[15px] font-semibold uppercase tracking-[0.08em]"
                         >
-                          {isHovered && (
-                            <motion.span
-                              layoutId="lusion-menu-pill"
-                              className="nav-stone__lit absolute inset-0 rounded-full"
-                              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                            />
-                          )}
-
                           <span
                             className={`relative z-10 transition-transform duration-300 ease-[var(--ease-expo)] ${
                               isHovered ? 'translate-x-1' : 'translate-x-0'
@@ -358,7 +334,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                       onClick={toggleMusic}
                       aria-pressed={musicOn}
                       data-sound=""
-                      className="flex h-12 w-full items-center justify-between rounded-full px-5 font-nav text-[15px] font-semibold uppercase tracking-[0.08em]"
+                      className="flex h-12 w-full items-center justify-between px-5 font-nav text-[15px] font-semibold uppercase tracking-[0.08em]"
                     >
                       Sound {musicOn ? 'on' : 'off'}
                       <SineWave active={musicOn} />

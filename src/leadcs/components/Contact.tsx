@@ -84,13 +84,28 @@ export default function Contact({ shared = false }: { shared?: boolean }) {
             <h2 className="section-title">
               Claim your place <span className="metal-gold">in the crown</span>
             </h2>
-            {isSet(SITE.registerFormUrl) ? (
-              <GoldButton href={SITE.registerFormUrl} target="_blank" rel="noreferrer">
-                Register now
-              </GoldButton>
-            ) : (
-              <GoldButton>Registration opens soon</GoldButton>
-            )}
+            <div className="ask">
+              {isSet(SITE.registerFormUrl) ? (
+                <GoldButton href={SITE.registerFormUrl} target="_blank" rel="noreferrer">
+                  Register now
+                </GoldButton>
+              ) : (
+                <GoldButton>Registration opens soon</GoldButton>
+              )}
+              {SITE.contacts.map((c) => (
+                <address key={c.email}>
+                  <b>{c.name}</b>
+                  <span>{c.role}</span>
+                  <a href={`tel:+94${c.phone.replace(/\D/g, '').slice(1)}`}>{c.phone}</a>
+                  <a href={`mailto:${c.email}`}>
+                    <span>
+                      {c.email.split('@')[0]}
+                      <wbr />@{c.email.split('@')[1]}
+                    </span>
+                  </a>
+                </address>
+              ))}
+            </div>
           </div>
           <div data-crown-base className="ending__base">
             <Logo className="text-papyrus" />
