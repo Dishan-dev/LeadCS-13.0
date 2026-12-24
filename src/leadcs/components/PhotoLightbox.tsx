@@ -5,7 +5,7 @@ export default function PhotoLightbox({ photo, onClose }: { photo: Photo; onClos
   return (
     <div className="showcase-lightbox" role="dialog" aria-modal="true" aria-label={photo.caption} onClick={onClose}>
       <button type="button" className="showcase-lightbox__close" onClick={onClose} aria-label="Close photo">
-        Close · Esc
+        Close<span className="max-md:hidden"> · Esc</span>
       </button>
       <figure className="showcase-lightbox__figure" onClick={(e) => e.stopPropagation()}>
         <img src={photo.src || '/assets/prophecy-crowd.jpg'} alt={photo.caption} className="showcase-lightbox__img" />

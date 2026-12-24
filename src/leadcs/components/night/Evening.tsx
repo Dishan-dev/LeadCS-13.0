@@ -27,10 +27,10 @@ export default function Evening() {
   }
   return (
     <div data-dark-room="" className="evening relative bg-[#3a1522]">
-      <Suspense fallback={<div className="h-[100svh]" />}>
+      <Suspense fallback={<div className="h-[100lvh]" />}>
         <LanternNight onFail={fail} />
       </Suspense>
-      <div className="relative -mt-[100svh]">
+      <div className="relative -mt-[100lvh]">
         <FaqTablets />
         <Contact scenery="shared" />
       </div>

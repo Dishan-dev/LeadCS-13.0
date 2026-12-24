@@ -7,8 +7,8 @@ export function Day({ day }: { day: AgendaDay }) {
   return (
     <>
       <p className={EYEBROW}>{day.date}</p>
-      <h2 className={`mt-3 ${TITLE}`}>{day.day}</h2>
-      <div className="mt-5 grid grid-cols-2 gap-6 border-t border-papyrus/30 pt-4">
+      <h2 className={`mt-3 short:mt-1 ${TITLE}`}>{day.day}</h2>
+      <div className="mt-5 grid grid-cols-2 gap-6 border-t border-papyrus/30 pt-4 short:mt-3 short:pt-3">
         <div>
           <h3 className="font-monument text-[15px] font-semibold text-gold">Agenda</h3>
           {day.sessions.length ? (

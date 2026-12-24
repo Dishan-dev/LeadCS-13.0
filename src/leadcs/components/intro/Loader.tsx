@@ -188,9 +188,9 @@ export default function Loader() {
       {/* night over the tower tops, so the words read */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[40vh] bg-gradient-to-b from-[#07060b]/90 via-[#07060b]/50 to-transparent" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-[9vh] flex flex-col items-center px-6 text-center max-md:top-[8vh]">
-        <p data-gate-rise className="font-monument text-[11px] font-semibold uppercase tracking-[0.42em] text-gold/90 md:text-[13px]">
-          <span className="pl-[0.42em]">{INTRO.presenter}</span>
+      <div className="pointer-events-none absolute inset-x-0 top-[9vh] flex flex-col items-center px-6 text-center max-md:top-[max(8vh,72px)]">
+        <p data-gate-rise className="font-monument text-[12px] font-semibold uppercase tracking-[0.42em] text-gold/90 max-md:tracking-[0.08em] max-[359px]:text-[11px] md:text-[13px]">
+          <span className="md:pl-[0.42em]">{INTRO.presenter}</span>
         </p>
         <p
           data-gate-rise
@@ -199,7 +199,7 @@ export default function Loader() {
           {SITE.name} <span className="text-gold">{SITE.edition}</span>
         </p>
 
-        <div data-gate-rise className="pointer-events-auto mt-8 flex h-[56px] items-center">
+        <div data-gate-rise className="pointer-events-auto mt-8 short:mt-3 flex h-[56px] items-center">
           {ready && (
             <button
               type="button"

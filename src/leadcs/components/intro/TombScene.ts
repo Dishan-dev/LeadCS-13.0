@@ -449,9 +449,14 @@ export class TombScene {
 
   /* ---------- inputs ---------- */
 
+  private size = '';
   private onResize = () => {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
+    // phones report a resize whenever the address bar moves; redoing the same size would blank the picture for a moment
+    const size = `${w} ${h} ${this.res}`;
+    if (size === this.size) return;
+    this.size = size;
     this.renderer.setPixelRatio(this.res);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;

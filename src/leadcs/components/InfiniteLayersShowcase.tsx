@@ -102,9 +102,10 @@ class InfiniteGrid {
 
     window.addEventListener('resize', this.onResize);
     window.addEventListener('wheel', this.onWheel, { passive: false });
-    window.addEventListener('mousemove', this.onMouseMove);
-    this.$container.addEventListener('mousedown', this.onMouseDown);
-    window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('pointermove', this.onMouseMove);
+    this.$container.addEventListener('pointerdown', this.onMouseDown);
+    window.addEventListener('pointerup', this.onMouseUp);
+    window.addEventListener('pointercancel', this.onMouseUp);
 
     this.observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -147,12 +148,16 @@ class InfiniteGrid {
   }
 
   onResize() {
-    this.winW = window.innerWidth;
     this.winH = window.innerHeight;
+    // only the height changed (a phone's address bar): the layout stays as it is
+    if (this.winW === window.innerWidth) return;
+    this.winW = window.innerWidth;
+    // on a phone the wall is larger than the screen, so the photos keep a good size and the captions fit
+    const width = Math.max(this.winW, 900);
 
     this.tileSize = {
-      w: this.winW,
-      h: this.winW * (this.originalSize.h / this.originalSize.w),
+      w: width,
+      h: width * (this.originalSize.h / this.originalSize.w),
     };
 
     this.scroll.current = { x: 0, y: 0 };
@@ -259,7 +264,7 @@ class InfiniteGrid {
     this.scroll.target.y -= e.deltaY * factor;
   }
 
-  onMouseDown(e: MouseEvent) {
+  onMouseDown(e: PointerEvent) {
     e.preventDefault();
     this.isDragging = true;
     this.movedDist = 0;
@@ -277,9 +282,11 @@ class InfiniteGrid {
     this.mouse.press.t = 0;
   }
 
-  onMouseMove(e: MouseEvent) {
-    this.mouse.x.t = e.clientX / this.winW;
-    this.mouse.y.t = e.clientY / this.winH;
+  onMouseMove(e: PointerEvent) {
+    if (e.pointerType !== 'touch') {
+      this.mouse.x.t = e.clientX / this.winW;
+      this.mouse.y.t = e.clientY / this.winH;
+    }
 
     if (this.isDragging) {
       const dx = e.clientX - this.drag.startX;
@@ -342,9 +349,10 @@ class InfiniteGrid {
     document.documentElement.classList.remove('dragging');
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('wheel', this.onWheel);
-    window.removeEventListener('mousemove', this.onMouseMove);
-    this.$container.removeEventListener('mousedown', this.onMouseDown);
-    window.removeEventListener('mouseup', this.onMouseUp);
+    window.removeEventListener('pointermove', this.onMouseMove);
+    this.$container.removeEventListener('pointerdown', this.onMouseDown);
+    window.removeEventListener('pointerup', this.onMouseUp);
+    window.removeEventListener('pointercancel', this.onMouseUp);
     this.observer.disconnect();
   }
 }
@@ -390,7 +398,7 @@ export default function InfiniteLayersShowcase({ photos, onClose, onSelectPhoto 
         </div>
         <button type="button" className="ilg-frame__close" onClick={onClose} aria-label="Close full showcase">
           <X size={14} />
-          <span>Close · Esc</span>
+          <span>Close<span className="max-md:hidden"> · Esc</span></span>
         </button>
       </div>
       <div id="ilg-images" ref={imagesRef} />

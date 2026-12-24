@@ -5,8 +5,29 @@ import { prefersReducedMotion } from '../lib/motion';
 
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
-export const EYEBROW = 'font-nav text-[12px] font-semibold uppercase tracking-[0.28em] text-gold';
-export const TITLE = 'font-display text-[clamp(2.4rem,6vw,5rem)] uppercase leading-[1] tracking-[0.04em] text-papyrus';
+export const EYEBROW = 'font-nav text-[12px] font-semibold uppercase tracking-[0.28em] text-gold max-md:tracking-[0.2em] max-md:text-[#ffd27a]';
+export const TITLE = 'font-display text-[clamp(2.4rem,6vw,5rem)] uppercase leading-[1] tracking-[0.04em] text-papyrus max-[359px]:text-[2rem] short:text-[1.8rem]';
+
+/**
+ * A stage and its picture are as tall as the screen without the phone's address bar, so nothing is resized while
+ * that bar slides in and out. The words sit in a [data-view] box that is always fully visible, and since the
+ * sections are measured in the same unit (svh), scroll positions are counted with its height.
+ */
+export const viewHeight = (stage: HTMLElement) => stage.querySelector<HTMLElement>('[data-view]')!.offsetHeight;
+
+/** The cursor, or a sideways drag on a touch screen, tilts the camera. Scrolling with a finger does not. */
+export function followPointer(target: { set: (x: number, y: number) => unknown }) {
+  const move = (e: PointerEvent) => target.set((e.clientX / window.innerWidth) * 2 - 1, e.pointerType === 'touch' ? 0 : -((e.clientY / window.innerHeight) * 2 - 1));
+  const release = (e: PointerEvent) => e.pointerType === 'touch' && target.set(0, 0);
+  window.addEventListener('pointermove', move, { passive: true });
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  return () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', release);
+    window.removeEventListener('pointercancel', release);
+  };
+}
 
 let webgl: boolean | undefined;
 /** False without WebGL or when the visitor prefers reduced motion: show the ordinary sections instead. */
@@ -98,7 +119,7 @@ export function dissolver(section: HTMLElement, stage: HTMLElement) {
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const past = stage.offsetHeight - section.getBoundingClientRect().bottom;
+    const past = viewHeight(stage) - section.getBoundingClientRect().bottom;
     left = past > 1 ? Math.min(1, left + dt / 0.55) : Math.max(0, left - dt / 0.3);
     // on the way back up the scene underneath moves away again, so this one has to cover it in time
     const gone = Math.min(Math.max(eased, left), past > 1 ? 1 : clamp01(scrolled / 0.15));
@@ -109,4 +130,4 @@ export function dissolver(section: HTMLElement, stage: HTMLElement) {
 }
 
 /** Has the visitor scrolled past this section while its stage is still fading out? */
-export const stillFading = (section: HTMLElement, stage: HTMLElement) => stage.style.visibility !== 'hidden' && section.getBoundingClientRect().bottom <= stage.offsetHeight;
+export const stillFading = (section: HTMLElement, stage: HTMLElement) => stage.style.visibility !== 'hidden' && section.getBoundingClientRect().bottom <= viewHeight(stage);

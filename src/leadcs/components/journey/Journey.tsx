@@ -8,13 +8,13 @@ import InfiniteLayersShowcase from '../InfiniteLayersShowcase';
 import { PartnerNames } from '../Partners';
 import PhotoLightbox from '../PhotoLightbox';
 import { JourneyScene } from './JourneyScene';
-import { Caption, EYEBROW, Marker, TITLE, canRun3D, captionsIn, clamp01, dissolver, stillFading, watchScreen } from '../walk';
+import { Caption, EYEBROW, Marker, TITLE, canRun3D, captionsIn, clamp01, dissolver, stillFading, viewHeight, watchScreen } from '../walk';
 import RoyalCard from './RoyalCard';
 import {
   ALL_PHOTOS, AT_CROWN, AT_CROWN_END, AT_LIGHT, AT_MAP, AT_MAP_END, AT_OUT, AT_PARTNERS, AT_PHOTO, AT_RELIC, AT_SEAL, AT_STEPS, GALLERY, WALK_LENGTH, progressAt, stopAt,
 } from './path';
 
-const LOWER = 'bottom-[max(7vh,40px)] left-5 right-5 md:left-10 md:right-auto md:max-w-[560px]';
+const LOWER = 'bottom-[max(7vh,40px)] left-5 right-5 short:bottom-5 md:left-10 md:right-auto md:max-w-[560px]';
 
 /**
  * The walk deeper into the temple: showcase, venue and merch as places in one 3D scene.
@@ -47,7 +47,7 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
 
     const read = () => {
       const r = el.getBoundingClientRect();
-      const h = st.offsetHeight;
+      const h = viewHeight(st);
       const stop = stopAt(clamp01(-r.top / (r.height - h)));
       // under the river, or already dissolved into the sunset
       const over = st.style.visibility === 'hidden' && stop > AT_OUT - 0.01;
@@ -163,19 +163,19 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
 
         {/* longer than the section, so the stage stays pinned while it finishes dissolving after a fast scroll */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+200svh)]">
-        <div ref={stage} className="journey-stage pointer-events-auto sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b] text-papyrus">
+        <div ref={stage} className="journey-stage pointer-events-auto sticky top-0 h-[100lvh] w-full overflow-hidden bg-[#07060b] text-papyrus">
           <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#07060b]/80 to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#07060b]/80 to-transparent max-md:h-[62%] max-md:from-[#07060b]/90 max-md:via-[#07060b]/60 short:h-[78%]" />
 
-          <div className="pointer-events-none absolute inset-0">
-            <Caption from={AT_STEPS} className="inset-x-5 bottom-[max(8vh,44px)] text-center">
+          <div data-view className="pointer-events-none absolute inset-x-0 top-0 h-[100svh]">
+            <Caption from={AT_STEPS} className="inset-x-5 bottom-[max(8vh,44px)] text-center short:bottom-4">
               <p className={EYEBROW}>The temple goes deeper</p>
               <h2 className="mx-auto mt-3 max-w-[24ch] font-monument md:max-w-[44ch] text-[clamp(1.35rem,2.9vw,2.4rem)] font-medium leading-tight">
                 Those who walked here before you left their story on the walls.
               </h2>
-              <p className="mt-5 font-nav text-[11px] uppercase tracking-[0.36em] text-papyrus/75">Scroll to climb the steps</p>
+              <p className="mt-5 font-nav text-[12px] uppercase tracking-[0.3em] text-papyrus/85 short:mt-2">Scroll to climb the steps</p>
             </Caption>
-            <Caption from={AT_SEAL} className="inset-x-5 bottom-[max(8vh,44px)] text-center">
+            <Caption from={AT_SEAL} className="inset-x-5 bottom-[max(8vh,44px)] text-center short:bottom-4">
               <h2 className="font-display text-[clamp(1.9rem,4.4vw,3.6rem)] uppercase leading-none tracking-[0.04em]">{doorOpen ? 'The way is open' : 'Press the seal'}</h2>
               <p className="mt-3 text-[15px] text-papyrus/90">{doorOpen ? 'Scroll to walk in.' : 'Or keep scrolling to walk in.'}</p>
             </Caption>
@@ -184,7 +184,7 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
               const mine = AT_PHOTO.filter((_, i) => GALLERY[i].moment === m.id);
               if (!mine.length) return null;
               return (
-                <Caption key={m.id} from={mine[0]} to={mine[mine.length - 1]} className={`${LOWER} pb-[4.5rem]`}>
+                <Caption key={m.id} from={mine[0]} to={mine[mine.length - 1]} className={`${LOWER} pb-[4.5rem] short:pb-14`}>
                   <p className={EYEBROW}>
                     LeadCS 12.0 · {String(g + 1).padStart(2, '0')} / {String(MOMENTS.length).padStart(2, '0')}
                   </p>
@@ -198,7 +198,7 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
                 <p className="mt-1 text-[14px] text-papyrus/80">{p.detail}</p>
               </Caption>
             ))}
-            <Caption from={AT_PHOTO[0]} to={AT_PHOTO[AT_PHOTO.length - 1]} className="right-3 top-[84px] md:bottom-[max(7vh,40px)] md:right-10 md:top-auto">
+            <Caption from={AT_PHOTO[0]} to={AT_PHOTO[AT_PHOTO.length - 1]} className="right-3 top-[84px] short:top-auto short:bottom-5 md:bottom-[max(7vh,40px)] md:right-10 md:top-auto">
               <button type="button" onClick={() => setShowAll(true)} className="sticky-showcase__button pointer-events-auto">
                 View full showcase <ArrowUpRight size={16} aria-hidden="true" />
               </button>
@@ -209,21 +209,21 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
               <PartnerNames />
             </Caption>
 
-            <Caption from={AT_MAP} to={AT_MAP_END} className="bottom-[max(6vh,36px)] left-5 right-5 md:bottom-auto md:left-10 md:right-auto md:top-1/2 md:w-[40%] md:max-w-[520px] md:-mt-[210px]">
+            <Caption from={AT_MAP} to={AT_MAP_END} className="bottom-[max(6vh,36px)] left-5 right-5 md:left-10 md:right-10 md:landscape:bottom-auto md:landscape:right-auto md:landscape:top-1/2 md:landscape:w-[40%] md:landscape:max-w-[520px] md:landscape:-mt-[210px] short:top-auto! short:bottom-5! short:right-auto! short:mt-0! short:w-[44%]!">
               <p className={EYEBROW}>{VENUE.eyebrow}</p>
-              <h2 className="mt-3 font-display text-[clamp(2rem,4.4vw,3.9rem)] uppercase leading-[1.02] tracking-[0.03em]">{VENUE.name}</h2>
-              <p className="mt-4 text-[15px] leading-relaxed text-papyrus/90 md:text-[17px]">{VENUE.summary}</p>
-              <dl className="mt-6 hidden grid-cols-2 gap-x-6 gap-y-4 border-t border-papyrus/25 pt-5 sm:grid">
+              <h2 className="mt-3 font-display text-[clamp(2rem,4.4vw,3.9rem)] uppercase leading-[1.02] tracking-[0.03em] max-[359px]:text-[1.7rem] short:text-[1.6rem]">{VENUE.name}</h2>
+              <p className="mt-4 text-[15px] leading-relaxed text-papyrus/90 max-[359px]:mt-3 max-[359px]:leading-normal md:text-[17px] short:mt-2 short:text-[15px] short:leading-normal">{VENUE.summary}</p>
+              <dl className="mt-6 hidden grid-cols-2 gap-x-6 gap-y-4 border-t border-papyrus/25 pt-5 sm:grid short:hidden">
                 {VENUE.highlights.map((h) => (
                   <div key={h.label}>
-                    <dt className="font-nav text-[11px] uppercase tracking-[0.18em] text-gold">{h.label}</dt>
+                    <dt className="font-nav text-[12px] uppercase tracking-[0.16em] text-gold">{h.label}</dt>
                     <dd className="mt-1 font-monument text-[15px] font-semibold">{h.value}</dd>
                   </div>
                 ))}
               </dl>
             </Caption>
 
-            <Caption from={AT_RELIC[0]} to={AT_RELIC[AT_RELIC.length - 1]} className="right-5 top-[104px] text-right md:right-10 md:top-[120px]">
+            <Caption from={AT_RELIC[0]} to={AT_RELIC[AT_RELIC.length - 1]} className="right-5 top-[104px] short:top-[80px] text-right md:right-10 md:top-[120px]">
               <p className={EYEBROW}>Sacred relics</p>
               <h2 className="mt-2 font-display text-[clamp(1.5rem,3vw,2.6rem)] uppercase leading-none tracking-[0.04em]">Wear the prophecy</h2>
             </Caption>
@@ -235,17 +235,17 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
                 <a
                   href={SITE.registerUrl}
                   onClick={reserve}
-                  className="pointer-events-auto mt-5 inline-flex h-12 items-center rounded-full border border-gold/70 bg-night/70 px-9 font-nav text-[13px] font-semibold uppercase tracking-[0.18em] transition-colors duration-300 hover:bg-gold hover:text-night"
+                  className="pointer-events-auto mt-5 short:mt-3 inline-flex h-12 items-center rounded-full border border-gold/70 bg-night/70 px-9 font-nav text-[13px] font-semibold uppercase tracking-[0.18em] transition-colors duration-300 hover:bg-gold hover:text-night"
                 >
                   Reserve
                 </a>
               </Caption>
             ))}
 
-            <Caption from={AT_CROWN} to={AT_CROWN_END} className="inset-x-5 bottom-[max(9vh,48px)] text-center">
-              <p className={EYEBROW}>Thirteen pieces, one crown</p>
-              <h2 className="mx-auto mt-3 max-w-[18ch] font-display text-[clamp(2rem,5vw,4.2rem)] uppercase leading-[1.02] tracking-[0.04em]">{SITE.tagline}</h2>
-              <RoyalCard className="pointer-events-auto mt-5" />
+            <Caption from={AT_CROWN} to={AT_CROWN_END} className="inset-x-5 bottom-[max(9vh,48px)] text-center short:bottom-4">
+              <p className={`${EYEBROW} short:hidden`}>Thirteen pieces, one crown</p>
+              <h2 className="mx-auto mt-3 max-w-[18ch] font-display text-[clamp(2rem,5vw,4.2rem)] uppercase leading-[1.02] tracking-[0.04em] max-[359px]:text-[1.7rem] short:max-w-none short:text-[1.6rem]">{SITE.tagline}</h2>
+              <RoyalCard className="pointer-events-auto mt-5 short:mt-3" />
             </Caption>
           </div>
 

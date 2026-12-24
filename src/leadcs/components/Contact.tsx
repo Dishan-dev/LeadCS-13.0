@@ -36,15 +36,15 @@ export default function Contact({ scenery = 'own' }: { scenery?: 'own' | 'shared
     </a>
   );
   const links = (
-    <div className="grid gap-12 md:grid-cols-3">
+    <div className="grid gap-9 md:grid-cols-2 md:gap-12 lg:grid-cols-3">
       <div>
-        <p className="font-nav text-[12px] uppercase tracking-[0.24em] text-papyrus/75">Write to us</p>
-        <a href={`mailto:${SITE.email}`} className="mt-3 inline-flex items-center gap-2 font-monument text-xl font-bold hover:text-gold md:text-2xl">
-          <Mail size={20} /> {SITE.email}
+        <p className="font-nav text-[12px] uppercase tracking-[0.24em] text-papyrus/90">Write to us</p>
+        <a href={`mailto:${SITE.email}`} className="mt-1 inline-flex min-h-11 max-w-full items-center gap-2 break-all font-monument text-[clamp(1.05rem,5vw,1.25rem)] font-bold hover:text-gold md:text-2xl">
+          <Mail size={20} className="shrink-0" /> {SITE.email}
         </a>
       </div>
       <div>
-        <p className="font-nav text-[12px] uppercase tracking-[0.24em] text-papyrus/75">Follow the journey</p>
+        <p className="font-nav text-[12px] uppercase tracking-[0.24em] text-papyrus/90">Follow the journey</p>
         <ul className="mt-3 flex flex-wrap gap-2">
           {SITE.socials.map((s) => (
             <li key={s.label}>
@@ -56,8 +56,8 @@ export default function Contact({ scenery = 'own' }: { scenery?: 'own' | 'shared
         </ul>
       </div>
       <nav aria-label="Footer">
-        <p className="font-nav text-[12px] uppercase tracking-[0.24em] text-papyrus/75">Explore</p>
-        <ul className="mt-3 grid grid-cols-2 gap-y-2">
+        <p className="font-nav text-[12px] uppercase tracking-[0.24em] text-papyrus/90">Explore</p>
+        <ul className="mt-1 grid grid-cols-2 gap-x-4">
           {NAV.map((n) => {
             const isTeamPage = typeof window !== 'undefined' && window.location.pathname.includes('team');
             const href = n.id === 'team' ? '/team.html' : isTeamPage ? (n.id === 'home' ? '/' : `/#${n.id}`) : `#${n.id}`;
@@ -70,7 +70,7 @@ export default function Contact({ scenery = 'own' }: { scenery?: 'own' | 'shared
                     e.preventDefault();
                     scrollToTarget(`#${n.id}`);
                   }}
-                  className="font-nav text-[14px] uppercase tracking-[0.12em] text-papyrus/80 hover:text-gold"
+                  className="inline-flex min-h-11 items-center font-nav text-[14px] uppercase tracking-[0.12em] text-papyrus/90 hover:text-gold lg:min-h-9"
                 >
                   {n.label}
                 </a>
@@ -94,7 +94,7 @@ export default function Contact({ scenery = 'own' }: { scenery?: 'own' | 'shared
       <footer id="contact" className={`relative text-papyrus ${scenery === 'own' ? '-mt-px bg-[#070b1a]' : ''}`}>
         {scenery === 'own' && (
           <>
-            <Suspense fallback={<div className="h-[100svh]" />}>
+            <Suspense fallback={<div className="h-[100lvh]" />}>
               <LanternNight onFail={noNight} />
             </Suspense>
             {/* night rises over the papyrus of the section above */}
@@ -104,14 +104,14 @@ export default function Contact({ scenery = 'own' }: { scenery?: 'own' | 'shared
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[24svh] bg-gradient-to-b from-[#070b1a] to-transparent" />
           </>
         )}
-        <div className={`river-text pointer-events-none relative ${scenery === 'own' ? '-mt-[100svh]' : ''}`}>
-          <div className="flex min-h-[100svh] flex-col items-center px-5 pt-[max(15svh,110px)] text-center [&_a]:pointer-events-auto">
+        <div className={`river-text pointer-events-none relative ${scenery === 'own' ? '-mt-[100lvh]' : ''}`}>
+          <div className="flex min-h-[100svh] flex-col items-center px-5 pt-[max(15svh,110px)] short:pt-20 text-center [&_a]:pointer-events-auto">
             <SectionHeading tone="light" align="center" eyebrow="The journey continues" title="Claim your place in the kingdom" />
             <div className="mt-8">{register}</div>
           </div>
-          <div className="bg-gradient-to-t from-[#04060f] via-[#04060f]/80 to-transparent pt-[34svh]">
+          <div className="bg-gradient-to-t from-[#04060f] via-[#04060f]/80 to-transparent pt-[34svh] max-lg:from-[#04060f]/95 max-lg:via-[#04060f]/80">
             <div className="pointer-events-auto mx-auto max-w-[1440px] px-5 md:px-10">{links}</div>
-            <div className="mx-auto mt-14 flex max-w-[1440px] flex-col items-center justify-between gap-3 border-t border-papyrus/15 px-5 py-6 text-[13px] text-papyrus/75 md:flex-row md:px-10">{legal}</div>
+            <div className="mx-auto mt-14 max-md:mt-8 flex max-w-[1440px] flex-col items-center justify-between gap-3 border-t border-papyrus/15 px-5 py-6 text-[13px] text-papyrus/75 md:flex-row md:px-10">{legal}</div>
           </div>
         </div>
       </footer>
@@ -164,7 +164,7 @@ export default function Contact({ scenery = 'own' }: { scenery?: 'own' | 'shared
             <path d={ridge([[-100, 412], [300, 402], [800, 442], [1300, 398], [1700, 412]], 560)} />
           </g>
         </svg>
-        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 px-5 pb-6 text-[13px] text-papyrus/60 md:flex-row md:px-10">
+        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 px-5 pb-6 text-[13px] text-papyrus/60 max-md:bg-gradient-to-t max-md:from-night max-md:via-night/85 max-md:to-transparent max-md:pt-14 max-md:text-papyrus/85 md:flex-row md:px-10">
           {legal}
         </div>
       </div>

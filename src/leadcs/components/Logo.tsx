@@ -8,7 +8,7 @@ export default function Logo({ className = '', onLight = false }: { className?: 
   return (
     <span className={`inline-flex items-baseline gap-1.5 whitespace-nowrap leading-none transition-colors duration-300 ${className}`} aria-label={SITE.org}>
       <span className="font-body text-[19px] font-bold tracking-tight md:text-[21px]">aiesec</span>
-      <span className={`font-nav text-[11px] uppercase tracking-[0.18em] transition-colors duration-300 md:text-[12px] ${onLight ? 'text-gold-deep' : 'text-gold'}`}>
+      <span className={`font-nav text-[12px] uppercase tracking-[0.12em] transition-colors duration-300 max-[359px]:hidden md:tracking-[0.18em] ${onLight ? 'text-gold-deep' : 'text-gold'}`}>
         in CS
       </span>
     </span>

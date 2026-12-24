@@ -139,7 +139,7 @@ export default function Prologue() {
     /** The corridor is done: pause scrolling, glide into the chamber, let the light swell, then "presents", then the hero. */
     const startAuto = () => {
       if (auto) return;
-      const end = el.offsetTop + el.offsetHeight - window.innerHeight;
+      const end = el.offsetTop + el.offsetHeight - stage.offsetHeight;
       auto = gsap.timeline({ onComplete: retire });
       lockScroll(true);
       const lenis = getLenis();
@@ -224,12 +224,12 @@ export default function Prologue() {
 
   return (
     <section id="intro" ref={root} aria-label={`${INTRO.presenter} presents`} className="prologue relative z-10">
-      <div data-stage className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b]">
+      <div data-stage className="sticky top-0 h-[100lvh] w-full overflow-hidden bg-[#07060b]">
         <canvas data-tomb className="absolute inset-0 h-full w-full" aria-hidden="true" />
         {/* the light at the end, same #F4E8D2 as the top of the hero's sky */}
         <div data-cream aria-hidden="true" className="absolute inset-0 bg-[#F4E8D2] opacity-0" />
 
-        <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
+        <div className="pointer-events-none absolute inset-x-0 top-0 grid h-[100svh] place-items-center px-6 text-center">
           {INTRO.narration.map((line, i) => (
             <p key={i} data-night-line={i + 1} className="night-line col-start-1 row-start-1 max-w-[22ch] opacity-0 md:max-w-[34ch]">
               {line}
@@ -245,8 +245,8 @@ export default function Prologue() {
 
         <SkipIntro inert={!walking} />
 
-        <div data-night-cue className="pointer-events-none absolute inset-x-0 bottom-[max(5vh,26px)] flex flex-col items-center gap-2.5 opacity-0">
-          <span className="font-monument text-[11px] uppercase tracking-[0.4em] text-papyrus/80">Scroll to walk in</span>
+        <div data-night-cue className="pointer-events-none absolute inset-x-0 bottom-[calc(100lvh-100svh+max(5vh,26px))] flex flex-col items-center gap-2.5 opacity-0">
+          <span className="font-monument text-[12px] uppercase tracking-[0.4em] text-papyrus/80">Scroll to walk in</span>
           <span className="h-10 w-px overflow-hidden bg-papyrus/20">
             <span className="block h-1/2 w-full animate-[cue-drop_1.8s_ease-in-out_infinite] bg-gold" />
           </span>

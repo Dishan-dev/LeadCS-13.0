@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AGENDA, SITE } from '../../data';
 import { glowTexture, worldUV } from '../intro/TombScene';
 import { buildJackal } from '../journey/sealedDoor';
-import { clamp01 } from '../walk';
+import { clamp01, followPointer } from '../walk';
 import { Finish } from '../finish';
 import { affordable, batchStatic, lateGuests, prepareScene } from '../../lib/batch';
 import { drawScale, lowerDrawScale } from '../../lib/quality';
@@ -69,6 +69,7 @@ export class RiverScene {
 
   private mouse = new THREE.Vector2();
   private mouseTarget = new THREE.Vector2();
+  private unfollow: () => void;
   private ray = new THREE.Raycaster();
   private at = -1;
   /** Seconds since the mist began to lift, or -1 while the intro still covers the river. */
@@ -98,7 +99,7 @@ export class RiverScene {
     this.build();
     this.onResize();
     window.addEventListener('resize', this.onResize);
-    window.addEventListener('pointermove', this.onPointer, { passive: true });
+    this.unfollow = followPointer(this.mouseTarget);
     this.place(0, 0);
   }
 
@@ -433,9 +434,14 @@ export class RiverScene {
 
   /* ---------- inputs ---------- */
 
+  private size = '';
   private onResize = () => {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
+    // phones report a resize whenever the address bar moves; redoing the same size would blank the picture for a moment
+    const size = `${w} ${h} ${this.res}`;
+    if (size === this.size) return;
+    this.size = size;
     this.tall = w / h < 0.8;
     this.finish.setSize(w, h, this.res);
     this.camera.aspect = w / h;
@@ -444,11 +450,6 @@ export class RiverScene {
     this.wide.group.visible = !this.tall;
     this.stacked.group.visible = this.tall;
     this.veil.group.scale.setScalar(this.tall ? 0.66 : 1);
-  };
-
-  /** The cursor, or a sideways drag on touch screens, leans the boat. */
-  private onPointer = (e: PointerEvent) => {
-    this.mouseTarget.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
   };
 
   /** The intro is dissolving: lift the mist and let the sun up. */
@@ -661,7 +662,7 @@ export class RiverScene {
     this.setRunning(false);
     this.disposed = true;
     window.removeEventListener('resize', this.onResize);
-    window.removeEventListener('pointermove', this.onPointer);
+    this.unfollow();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();

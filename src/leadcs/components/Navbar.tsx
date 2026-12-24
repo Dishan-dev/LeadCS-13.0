@@ -224,7 +224,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
 
   return (
     <header data-site-nav className="pointer-events-none fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
-      <nav aria-label="Primary" className="flex h-20 w-full items-center justify-between px-3.5 sm:px-5 md:h-24 md:px-10 lg:px-12">
+      <nav aria-label="Primary" className="flex h-20 w-full items-center justify-between px-3.5 sm:px-5 md:h-24 md:px-10 short:h-[72px] lg:px-12">
         {/* Brand Logo */}
         <a
           href={hrefFor('home')}
@@ -293,7 +293,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
               </span>
               <span
                 aria-hidden="true"
-                className="ml-3 h-1.5 w-1.5 rounded-full bg-gold transition-[transform,opacity] duration-400 ease-[var(--ease-expo)] group-hover:scale-0 group-hover:opacity-0"
+                className="ml-3 max-[374px]:hidden h-1.5 w-1.5 rounded-full bg-gold transition-[transform,opacity] duration-400 ease-[var(--ease-expo)] group-hover:scale-0 group-hover:opacity-0"
               />
             </a>
           </div>
@@ -327,7 +327,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
 
             <span
               aria-hidden="true"
-              className={`relative flex h-4 w-4 items-center justify-between transition-transform duration-500 ease-[var(--ease-expo)] ${
+              className={`relative flex max-[374px]:hidden h-4 w-4 items-center justify-between transition-transform duration-500 ease-[var(--ease-expo)] ${
                 open ? 'rotate-90' : 'rotate-0 group-hover:rotate-[55deg]'
               }`}
             >
@@ -342,15 +342,16 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
               <motion.div
                 id="lusion-nav-menu"
                 role="dialog"
+                data-lenis-prevent
                 aria-label="Site navigation"
                 initial={{ opacity: 0, y: -12, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -10, scale: 0.96 }}
                 transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                 onPointerLeave={() => setHovered(null)}
-                className="absolute right-0 top-[calc(100%+12px)] w-[min(88vw,330px)] origin-top-right overflow-hidden rounded-[28px] border border-ink/10 bg-[#FAF4E8] p-2.5 text-ink shadow-[0_28px_70px_-12px_rgba(18,12,8,0.5)]"
+                className="absolute right-0 top-[calc(100%+12px)] max-h-[calc(100dvh-88px)] w-[min(88vw,330px)] origin-top-right overflow-x-hidden overflow-y-auto overscroll-contain rounded-[28px] short:w-[min(88vw,520px)] border border-ink/10 bg-[#FAF4E8] p-2.5 text-ink shadow-[0_28px_70px_-12px_rgba(18,12,8,0.5)]"
               >
-                <ul className="flex flex-col gap-0.5">
+                <ul className="flex flex-col gap-0.5 short:grid short:grid-cols-2">
                   {NAV.map(({ id, label }, idx) => {
                     const isActive = active === id;
                     const isHovered = hovered === id;
@@ -405,6 +406,18 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                       </motion.li>
                     );
                   })}
+                  {/* the round sound button does not fit next to the pills on a phone */}
+                  <li className="sm:hidden">
+                    <button
+                      type="button"
+                      onClick={toggleMusic}
+                      aria-pressed={musicOn}
+                      className="flex h-12 w-full items-center justify-between rounded-full border border-ink/15 px-5 font-nav text-[15px] font-semibold uppercase tracking-[0.08em] text-ink"
+                    >
+                      Sound {musicOn ? 'on' : 'off'}
+                      <SineWave active={musicOn} />
+                    </button>
+                  </li>
                 </ul>
               </motion.div>
             )}

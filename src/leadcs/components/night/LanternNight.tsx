@@ -59,5 +59,5 @@ export default function LanternNight({ onFail }: { onFail: () => void }) {
     };
   }, [onFail]);
 
-  return <canvas ref={canvas} aria-hidden="true" className="sticky top-0 block h-[100svh] w-full" />;
+  return <canvas ref={canvas} aria-hidden="true" className="sticky top-0 block h-[100lvh] w-full" />;
 }

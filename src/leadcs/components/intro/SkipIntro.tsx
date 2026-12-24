@@ -8,7 +8,7 @@ export default function SkipIntro({ inert = false }: { inert?: boolean }) {
       type="button"
       inert={inert}
       onClick={() => window.dispatchEvent(new Event(SKIP_INTRO))}
-      className="pointer-events-auto fixed right-3 top-3 z-20 inline-flex h-11 items-center rounded-full border border-gold/45 bg-[#0e0906]/75 px-5 font-nav text-[11px] font-semibold uppercase tracking-[0.2em] text-papyrus/90 transition-colors duration-300 hover:border-gold hover:text-gold md:bottom-6 md:right-8 md:top-auto"
+      className="pointer-events-auto fixed right-3 top-3 z-20 inline-flex h-11 items-center rounded-full border border-gold/45 bg-[#0e0906]/75 px-5 font-nav text-[12px] font-semibold uppercase tracking-[0.2em] text-papyrus/90 transition-colors duration-300 hover:border-gold hover:text-gold md:bottom-6 md:right-8 md:top-auto"
     >
       Skip intro
     </button>

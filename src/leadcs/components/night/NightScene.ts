@@ -5,7 +5,7 @@ import { affordable, batchStatic, prepareScene } from '../../lib/batch';
 import { drawScale, lowerDrawScale } from '../../lib/quality';
 import { buildTitle, type Title } from '../river/letters';
 import { buildBoat, buildEveningSky, buildWater, palmGeometry, frondTexture, pyramidGeometry } from '../river/props';
-import { clamp01 } from '../walk';
+import { clamp01, followPointer } from '../walk';
 
 /* ------------------------------------------------------------------
    Evening: the last scene. Sunset behind the questions, then lantern night. The same river, the same boat and the
@@ -59,6 +59,7 @@ export class NightScene {
   private fog = new THREE.FogExp2(0x141430, 0.0042);
   private mouse = new THREE.Vector2();
   private mouseTarget = new THREE.Vector2();
+  private unfollow: () => void;
 
   private wide!: Title;
   private stacked!: Title;
@@ -82,7 +83,7 @@ export class NightScene {
     this.build();
     this.onResize();
     window.addEventListener('resize', this.onResize);
-    window.addEventListener('pointermove', this.onPointer, { passive: true });
+    this.unfollow = followPointer(this.mouseTarget);
   }
 
   private get cap() {
@@ -204,9 +205,14 @@ export class NightScene {
     batchStatic(this.scene, [this.boat, this.wide.group, this.stacked.group]);
   }
 
+  private size = '';
   private onResize = () => {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
+    // phones report a resize whenever the address bar moves; redoing the same size would blank the picture for a moment
+    const size = `${w} ${h} ${this.res}`;
+    if (size === this.size) return;
+    this.size = size;
     this.tall = w / h < 0.8;
     this.finish.setSize(w, h, this.res);
     this.camera.aspect = w / h;
@@ -215,10 +221,6 @@ export class NightScene {
     this.glows.material.uniforms.scale.value = (h * this.res) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
     this.wide.group.visible = !this.tall;
     this.stacked.group.visible = this.tall;
-  };
-
-  private onPointer = (e: PointerEvent) => {
-    this.mouseTarget.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
   };
 
   setRunning(on: boolean) {
@@ -327,7 +329,7 @@ export class NightScene {
     this.setRunning(false);
     this.disposed = true;
     window.removeEventListener('resize', this.onResize);
-    window.removeEventListener('pointermove', this.onPointer);
+    this.unfollow();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();

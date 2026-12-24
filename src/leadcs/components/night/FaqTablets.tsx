@@ -47,13 +47,13 @@ function Tablet({ item, index, open, onToggle }: { item: FaqItem; index: number;
             aria-expanded={open}
             aria-controls={`faq-answer-${index}`}
             onClick={press}
-            className="tablet__question flex h-full w-full items-center gap-4 px-6 pb-4 pt-7 text-left md:px-8 md:pt-8"
+            className="tablet__question flex h-full w-full items-center gap-4 px-5 pb-4 pt-6 text-left md:px-8 md:pt-8"
           >
             <span aria-hidden="true" className="tablet__sign">{SIGNS[index % SIGNS.length]}</span>
             <span className="font-monument text-[19px] font-bold leading-snug md:text-[22px]">{item.q}</span>
           </button>
         </h3>
-        <div className="tablet__niche relative mx-4 mb-5 grid min-h-[150px] items-center md:mx-6 md:mb-6">
+        <div className="tablet__niche relative mx-4 mb-5 grid min-h-[124px] md:min-h-[150px] items-center md:mx-6 md:mb-6">
           <p id={`faq-answer-${index}`} className={`px-5 py-5 text-[16px] font-semibold leading-relaxed md:px-6 ${open ? 'visible' : 'invisible transition-[visibility] delay-1000'}`}>
             {item.a}
           </p>
@@ -94,7 +94,7 @@ export default function FaqTablets() {
     });
 
   return (
-    <section id="faq" className="evening-questions river-text relative px-5 pb-[70svh] pt-[max(20svh,130px)] text-papyrus md:px-10">
+    <section id="faq" className="evening-questions river-text relative px-5 pb-[70svh] pt-[max(20svh,130px)] short:pt-24 text-papyrus md:px-10">
       <SectionHeading tone="light" align="center" eyebrow="Questions" title="Frequently Asked" />
       <p className="mx-auto mt-5 max-w-[46ch] text-center text-[17px] leading-relaxed text-papyrus">
         Everything you need to know before arriving for Day 01 check-in. Press a tablet to brush the sand away.

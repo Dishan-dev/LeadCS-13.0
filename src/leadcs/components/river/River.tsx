@@ -7,11 +7,11 @@ import { prepareRiverSound, setRiver } from '../../lib/riverSound';
 import { FACTS, STATEMENT } from '../About';
 import AftermovieModal from '../AftermovieModal';
 import { Day } from '../Agenda';
-import { Caption, EYEBROW, Marker, TITLE, canRun3D, captionsIn, clamp01, dissolver, stillFading, watchScreen } from '../walk';
+import { Caption, EYEBROW, Marker, TITLE, canRun3D, captionsIn, clamp01, dissolver, stillFading, viewHeight, watchScreen } from '../walk';
 import { RiverScene } from './RiverScene';
 import { AT_ABOUT, AT_DAY, AT_OBELISK, AT_VEIL, AT_VEIL_END, AT_GATE, AT_HALL, AT_INSIDE, AT_TITLE, RIVER } from './path';
 
-const LOW = 'bottom-[max(7vh,40px)] left-5 right-5';
+const LOW = 'bottom-[max(7vh,40px)] left-5 right-5 short:bottom-5';
 const LOWER = `${LOW} md:left-10 md:right-auto md:max-w-[560px]`;
 
 /**
@@ -47,7 +47,7 @@ export default function River({ fallback }: { fallback: ReactNode }) {
 
     const read = () => {
       const r = el.getBoundingClientRect();
-      return RIVER.stopAt(clamp01(-r.top / (r.height - st.offsetHeight)));
+      return RIVER.stopAt(clamp01(-r.top / (r.height - viewHeight(st))));
     };
     const onFrame = (at: number) => {
       showCaptions(at);
@@ -145,33 +145,33 @@ export default function River({ fallback }: { fallback: ReactNode }) {
 
         {/* longer than the section, so the stage stays pinned while it finishes dissolving after a fast scroll */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+200svh)]">
-        <div ref={stage} className="river-stage pointer-events-auto sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b] text-papyrus">
+        <div ref={stage} className="river-stage pointer-events-auto sticky top-0 h-[100lvh] w-full overflow-hidden bg-[#07060b] text-papyrus">
           <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0b0a10]/80 to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0b0a10]/80 to-transparent max-md:h-[62%] max-md:from-[#0b0a10]/90 max-md:via-[#0b0a10]/55 short:h-[78%]" />
           {/* the light at the end of the corridor turns out to be mist on the river */}
           <div aria-hidden="true" className={`pointer-events-none absolute inset-0 bg-[#F4E8D2] transition-opacity duration-[2600ms] ease-out ${landed && ready ? 'opacity-0' : ''}`} />
 
-          <div className="pointer-events-none absolute inset-0">
+          <div data-view className="pointer-events-none absolute inset-x-0 top-0 h-[100svh]">
             <Caption from={AT_TITLE} className="inset-x-5 bottom-[max(5vh,20px)] flex flex-col items-center text-center">
               {/* the giant letters say this in 3D; until they are ready, plain text does */}
               <h1 className={ready ? 'sr-only' : 'mb-4 font-display text-[clamp(3rem,8.4vw,7rem)] uppercase leading-none tracking-[0.06em] text-ink [text-shadow:none]'}>
                 Lead CS {SITE.edition}
               </h1>
               <p className={`font-monument text-[clamp(1.05rem,2vw,1.7rem)] font-semibold transition-colors duration-[1600ms] ${landed && ready ? 'text-papyrus' : 'text-ink [text-shadow:none]'}`}>{SITE.tagline}</p>
-              <div className="pointer-events-auto mt-5 flex flex-wrap justify-center gap-3">
-                <a href={SITE.registerUrl} onClick={jump(SITE.registerUrl)} className="inline-flex h-[52px] items-center rounded-full bg-gold px-9 font-nav text-[14px] font-bold uppercase tracking-[0.14em] text-night transition-colors duration-300 [text-shadow:none] hover:bg-papyrus">
+              <div className="pointer-events-auto mt-5 flex flex-wrap justify-center gap-3 max-[359px]:gap-2 short:mt-3">
+                <a href={SITE.registerUrl} onClick={jump(SITE.registerUrl)} className="inline-flex h-[52px] items-center rounded-full bg-gold px-9 max-[359px]:px-5 short:h-11 font-nav text-[14px] font-bold uppercase tracking-[0.14em] text-night transition-colors duration-300 [text-shadow:none] hover:bg-papyrus">
                   Register
                 </a>
-                <a href="#merch" onClick={jump('#merch')} className="inline-flex h-[52px] items-center rounded-full border border-papyrus/60 bg-night/75 px-9 font-nav text-[14px] font-bold uppercase tracking-[0.14em] text-papyrus transition-colors duration-300 hover:border-gold hover:text-gold">
+                <a href="#merch" onClick={jump('#merch')} className="inline-flex h-[52px] items-center rounded-full border border-papyrus/60 bg-night/75 px-9 max-[359px]:px-5 short:h-11 font-nav text-[14px] font-bold uppercase tracking-[0.14em] text-papyrus transition-colors duration-300 hover:border-gold hover:text-gold">
                   Merch
                 </a>
               </div>
-              <p className={`mt-5 text-[14px] [@media(max-height:480px)]:hidden transition-colors duration-[1600ms] ${landed && ready ? 'text-papyrus/85' : 'text-ink/80 [text-shadow:none]'}`}>Scroll to set sail</p>
+              <p className={`mt-5 text-[14px] [@media(max-height:600px)]:hidden transition-colors duration-[1600ms] ${landed && ready ? 'text-papyrus/85' : 'text-ink/80 [text-shadow:none]'}`}>Scroll to set sail</p>
             </Caption>
 
             <Caption from={AT_ABOUT} className={`${LOW} md:left-10 md:right-auto md:max-w-[680px]`}>
               <h2 className={TITLE}>One Kingdom, Rising Together</h2>
-              <p className="mt-4 text-[16px] leading-relaxed text-papyrus/95 md:text-[18px]">{STATEMENT}</p>
+              <p className="mt-4 text-[16px] leading-relaxed text-papyrus/95 max-[359px]:text-[15px] max-[359px]:leading-normal md:text-[18px] short:mt-2 short:text-[15px] short:leading-normal">{STATEMENT}</p>
             </Caption>
 
             {/* the monuments show these in gold; here they are for screen readers and search engines */}
@@ -187,7 +187,7 @@ export default function River({ fallback }: { fallback: ReactNode }) {
               </Caption>
             ))}
 
-            <Caption from={AT_VEIL} to={AT_VEIL_END - 0.3} className="inset-x-5 bottom-[max(6vh,34px)] text-center">
+            <Caption from={AT_VEIL} to={AT_VEIL_END - 0.3} className="inset-x-5 bottom-[max(6vh,34px)] text-center short:bottom-4">
               <h2 className="font-display text-[clamp(1.7rem,3.6vw,3rem)] uppercase leading-none tracking-[0.04em]">Remember LeadCS 12.0</h2>
               <p className="mt-3 text-[15px] text-papyrus/90">Press the sun to watch the aftermovie, or sail on through the veil.</p>
             </Caption>

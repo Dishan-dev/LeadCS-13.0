@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A phone held sideways: wide, but with very little height */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
+
 @theme {
   --color-night: #120c08;
   --color-dusk-1: #1d110a;
@@ -47,6 +50,12 @@ html {
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none;
+}
+a,
+button {
+  /* no wait for a possible double tap, and no grey flash */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 body {
   margin: 0;
@@ -525,6 +534,22 @@ html.dragging #ilg-hero {
   gap: 1.25rem;
 }
 
+@media (max-width: 768px) {
+  .ilg-frame {
+    padding: 0.75rem 1rem;
+    background: rgba(255, 255, 255, 0.9);
+  }
+  .ilg-frame__left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+  }
+  .ilg-frame__close {
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+}
+
 .ilg-frame__title {
   font-weight: 600;
   color: #000;
@@ -560,6 +585,7 @@ html.dragging #ilg-hero {
 }
 
 #ilg-images {
+  touch-action: none;
   width: 100%;
   height: 100%;
   display: inline-block;
@@ -698,6 +724,11 @@ html.dragging #ilg-hero {
   cursor: pointer;
 }
 
+@media (pointer: coarse) {
+  .showcase-lightbox__close {
+    min-height: 44px;
+  }
+}
 .showcase-lightbox__close {
   position: fixed;
   top: 1.5rem;
@@ -778,7 +809,7 @@ html.is-autoplay {
   height: 540vh;
   /* Cream behind the stage everywhere except its last screen, where the hero waits underneath:
      while the hero rises into place during the dissolve, the space above it stays cream. */
-  background: linear-gradient(#f4e8d2 calc(100% - 100svh), transparent 0);
+  background: linear-gradient(#f4e8d2 calc(100% - 100lvh), transparent 0);
 }
 @media (prefers-reduced-motion: reduce) {
   .prologue {
@@ -788,7 +819,7 @@ html.is-autoplay {
 @media (prefers-reduced-motion: no-preference) {
   /* Tuck the hero under the prologue's last screen, so the prologue dissolves straight into it. */
   .hero-under-prologue {
-    margin-top: -100svh;
+    margin-top: -100lvh;
   }
 }
 .night-line {

@@ -86,11 +86,11 @@ export default function ScrollProgress() {
       onPointerCancel={() => {
         dragging.current = false;
       }}
-      className="fixed right-1.5 top-1/2 z-[60] flex h-[172px] w-6 -translate-y-1/2 select-none items-center justify-center md:right-3 md:h-[216px]"
+      className="fixed right-0 top-1/2 z-[60] flex h-[150px] w-3 -translate-y-1/2 pointer-coarse:pointer-events-none short:h-[110px] md:w-6 select-none items-center justify-center md:right-3 md:h-[216px]"
     >
       <div
         ref={trackRef}
-        className="relative h-full w-[6px] overflow-hidden rounded-full transition-colors duration-300 md:w-[7px]"
+        className="relative h-full w-[4px] overflow-hidden rounded-full transition-colors duration-300 md:w-[7px]"
         style={{
           backgroundColor: onLight ? 'rgba(30, 20, 13, 0.14)' : 'rgba(242, 230, 204, 0.16)',
         }}
