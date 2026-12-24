@@ -37,14 +37,16 @@ export const SITE = {
   aftermovieSrc: '/assets/prophecy-intro-10s.mp4',
   aftermoviePoster: '',
 
-  email: 'hello@leadcs.example',
-  socials: [
-    { label: 'Instagram', href: '#' },
-    { label: 'Facebook', href: '#' },
-    { label: 'LinkedIn', href: '#' },
-    { label: 'TikTok', href: '#' },
-  ],
+  /** PLACEHOLDER: the LeadCS Instagram profile, e.g. 'https://www.instagram.com/your_handle'. Our only social account. */
+  instagramUrl: '#',
 };
+
+/** Who delegates write to, shown in the footer and the FAQ. PLACEHOLDER emails: replace with the real addresses. */
+export const CONTACTS = [
+  { name: 'Kavindu', role: 'Organizing Committee President', email: 'ocp@leadcs.example' },
+  { name: 'Aaqilah', role: 'OCVP · Delegates', email: 'aaqilah@leadcs.example' },
+  { name: 'Methmi', role: 'OCVP · Delegates', email: 'methmi@leadcs.example' },
+];
 
 /**
  * Primary navigation, in display order.
@@ -137,7 +139,8 @@ export const VENUE = {
   ],
 };
 
-export type FaqItem = { q: string; a: string };
+/** contacts: list the people in CONTACTS under the answer. */
+export type FaqItem = { q: string; a: string; contacts?: boolean };
 
 export const FAQS: FaqItem[] = [
   {
@@ -161,8 +164,8 @@ export const FAQS: FaqItem[] = [
     a: 'Yes, both are taken care of. Accommodation comes with your registration, and transport is organised for all delegates for a small additional fee.',
   },
   {
-    // PLACEHOLDER contact details: replace with the real OCP / OCVP names and numbers.
     q: 'Who do I contact with questions?',
-    a: 'Reach out to our Organizing Committee President, Kasun Perera (+94 77 000 0001), or our OCVP for Delegate Experience, Nethmi Fernando (+94 77 000 0002). They are happy to help.',
+    a: 'Write to our Organizing Committee President or to either of our OCVPs for Delegates. They are happy to help.',
+    contacts: true,
   },
 ];

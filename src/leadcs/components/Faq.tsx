@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Minus } from 'lucide-react';
-import { FAQS } from '../data';
+import { CONTACTS, FAQS } from '../data';
 
 export default function Faq() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -40,9 +40,22 @@ export default function Faq() {
                     </span>
                   </button>
                   {isOpen && (
-                    <p className="pb-6 pr-12 text-[15px] leading-relaxed text-ink-muted md:text-[16px]">
-                      {item.a}
-                    </p>
+                    <div className="pb-6 pr-12 text-[15px] leading-relaxed text-ink-muted md:text-[16px]">
+                      <p>{item.a}</p>
+                      {item.contacts && (
+                        <ul className="mt-5 grid gap-5 sm:grid-cols-2">
+                          {CONTACTS.map((c) => (
+                            <li key={c.email}>
+                              <p className="font-monument font-semibold text-ink">{c.name}</p>
+                              <p className="text-[14px]">{c.role}</p>
+                              <a href={`mailto:${c.email}`} className="break-words font-semibold text-terracotta underline-offset-4 hover:underline">
+                                {c.email}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   )}
                 </div>
               );
