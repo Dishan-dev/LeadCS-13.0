@@ -89,7 +89,7 @@ const HOME_SECTIONS: NavId[] = ['venue', 'merch', 'faq', 'contact'];
  */
 export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId }) {
   const [active, setActive] = useState<NavId>(currentPage);
-  const [onLight, setOnLight] = useState(currentPage === 'team');
+  const [onLight, setOnLight] = useState(false);
   const [overHero, setOverHero] = useState(false);
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState<NavId | null>(null);
@@ -126,7 +126,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
       const y = 48;
       if (currentPage !== 'home') {
         const tone = toneAt(y);
-        setOnLight(tone ? tone === 'light' : currentPage === 'team');
+        setOnLight(tone === 'light');
         setOverHero(false);
         return;
       }
@@ -345,7 +345,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: PageId 
             aria-label={open ? 'Close menu' : 'Open menu'}
             className="group relative inline-flex h-10 items-center gap-2 rounded-full border border-ink/10 bg-[#FAF4E8] px-3.5 font-nav text-[11px] font-bold uppercase tracking-[0.14em] text-ink shadow-[0_8px_22px_-6px_rgba(18,12,8,0.26)] transition-[background-color,transform] duration-300 ease-[var(--ease-expo)] hover:bg-white active:scale-95 lg:hidden"
           >
-            <span className="relative block h-[1.15em] w-[3.9em] overflow-hidden text-left leading-[1.15]">
+            <span className="relative block h-[1.15em] w-[3.9em] overflow-hidden text-left max-[479px]:hidden leading-[1.15]">
               <span
                 className={`block transition-transform duration-500 ease-[var(--ease-expo)] ${
                   open ? '-translate-y-full' : 'translate-y-0'

@@ -1070,6 +1070,30 @@ html.is-autoplay {
   opacity: 0;
 }
 
+/* OCVPs: the surround is gilded and carries a gold plate. Members: a smaller, thinner surround. */
+.niche--gilded {
+  background: linear-gradient(155deg, #f3d692, #bd8c36 32%, #e3b95e 55%, #8f6527);
+}
+.niche--small {
+  padding: clamp(5px, 0.6vw, 8px);
+}
+.niche__badge {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 2;
+  padding: 0.45em 1.1em 0.4em 1.34em;
+  transform: translate(-50%, 50%);
+  border: 1px solid #c9973a;
+  border-radius: 999px;
+  background: #1a110a;
+  color: #f0bd55;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  line-height: 1.4;
+}
+
 /* Merch: each piece is a relic on a stone tablet. It tilts toward the pointer, catches the light,
    and turns over in real 3D to show its back. */
 .relic {
