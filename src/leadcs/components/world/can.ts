@@ -1,5 +1,5 @@
 /* What the page needs to know about the 3D world before three.js has arrived. Nothing here may import three. */
-import { sceneReady } from '../../lib/sceneBus';
+import { emit } from '../../lib/sceneBus';
 import type { Part } from './World';
 
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -20,20 +20,28 @@ export function canRun3D() {
   return webgl;
 }
 
-/** Settles once the visitor has arrived behind the gate, or the gate has loaded and there is time to build ahead. */
-let arrived: () => void;
-const landed = new Promise<void>((r) => (arrived = r));
-const quiet = sceneReady.then(() => document.fonts.ready).then(() => new Promise((r) => setTimeout(r, 400)));
+/** The parts of the world, and how much of the loading screen each one is worth. */
+export const PARTS: Record<string, number> = { river: 0.36, journey: 0.4, night: 0.24 };
 
-/** Take part in the world as soon as it has loaded; behind the gate (`wait`), only once the gate itself is done loading. Returns how to leave it again. */
-export function joinWorld(part: Part, wait = true) {
+/** The letters that get carved into stone and painted on banners; never kept waiting for long. */
+const letters = () =>
+  Promise.race([
+    Promise.all(['700 20px Cinzel', '600 20px Cairo'].map((f) => document.fonts.load(f)).concat(document.fonts.load('400 20px "Noto Sans Egyptian Hieroglyphs"', '𓂀'))),
+    new Promise((r) => setTimeout(r, 4000)),
+  ]).catch(() => undefined);
+
+/** Take part in the world as soon as it has loaded. Returns how to leave it again. */
+export function joinWorld(part: Part) {
   let gone = false;
   let leave: (() => void) | undefined;
-  void Promise.all([import('./World'), wait ? Promise.race([quiet, landed]) : null]).then(
+  void Promise.all([import('./World'), letters()]).then(
     ([{ world }]) => {
       if (!gone) leave = world.join(part);
     },
-    () => !gone && part.onFail?.(),
+    () => {
+      emit('built', { part: part.name, share: 1 });
+      if (!gone) part.onFail?.();
+    },
   );
   return () => {
     gone = true;
@@ -42,6 +50,5 @@ export function joinWorld(part: Part, wait = true) {
 }
 /** The visitor is here already: build as fast as possible. */
 export const rushWorld = () => {
-  arrived();
   void import('./World').then(({ world }) => world.rush(), () => undefined);
 };

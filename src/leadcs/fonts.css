@@ -1,0 +1,26 @@
+/* The site's own copies of its fonts, so nothing waits for another website. All: SIL Open Font License, see public/assets/fonts/LICENSE.txt */
+@font-face {
+  font-family: 'Cairo';
+  src: url('/assets/fonts/cairo.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cinzel';
+  src: url('/assets/fonts/cinzel.woff2') format('woff2');
+  font-weight: 500 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Caesar Dressing';
+  src: url('/assets/fonts/caesar-dressing.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+/* only the signs the site uses */
+@font-face {
+  font-family: 'Noto Sans Egyptian Hieroglyphs';
+  src: url('/assets/fonts/hieroglyphs.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}

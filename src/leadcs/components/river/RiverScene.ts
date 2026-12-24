@@ -2,21 +2,22 @@ import * as THREE from 'three';
 import { AGENDA, SITE } from '../../data';
 import { worldUV } from '../intro/TombScene';
 import { buildJackal } from '../journey/sealedDoor';
-import { UNMIRRORED, builder, clamp01, live, placed, ramp, rnd, smooth, type Steps } from '../world/kit';
+import { UNMIRRORED, builder, clamp01, live, placed, ramp, rnd, smooth, type Models, type Steps } from '../world/kit';
 import { WorldScene, type Gear } from '../world/World';
-import { HALL_BAY, buildHall } from './hall';
-import { buildTitle, type Title } from './letters';
+import { HALL_BAY, buildHall, torchWeights } from './hall';
+import { buildTitle, granite, type Title } from './letters';
+import { buildMonument, buildVeil, type Monument } from './monuments';
 import {
-  AT_OBELISK, AT_SAIL, AT_SAIL_END, AT_TITLE, GATE_Z, LETTERS_Z, OBELISKS, PAVILIONS, HALL_START, RIVER_STOPS, SAIL_Z, courseX, riverHalf, riverX, type RiverStop,
+  AT_OBELISK, AT_TITLE, AT_VEIL, AT_VEIL_END, GATE_Z, LETTERS_Z, MONUMENT_X, OBELISKS, PAVILIONS, HALL_START, RIVER_STOPS, VEIL_Z, courseX, riverHalf, riverX, type RiverStop,
 } from './path';
 import {
-  buildBirds, buildBoat, buildRays, buildSky, buildWater, canvasTexture, cloth, frondTexture, lotusGeometry, palmGeometry, pyramidGeometry, reedGeometry, reedTexture, sway,
+  buildBirds, buildBoat, buildRays, buildSky, buildWater, canvasTexture, cloth, lotusGeometry, palms, papyrus, pyramidStone,
 } from './props';
 
 /* ------------------------------------------------------------------
    The Nile at dawn: the landing scene and the voyage to the temple.
    Designed and built by Dishan (github.com/Dishan-dev/LeadCS-13.0); rebuilt here on the shared world so it runs light.
-   Stone and wood are the same Poly Haven (CC0) textures as the temple.
+   Stone is the same Poly Haven (CC0) stone as the temple.
 ------------------------------------------------------------------- */
 
 const DAWN = '/assets/river/dawn.webp';
@@ -35,23 +36,25 @@ export class RiverScene extends WorldScene {
   private rim = new THREE.DirectionalLight(0xff8a3a, 0);
   private rays = buildRays(720);
   private torchLights: THREE.PointLight[] = [];
+  /** A glow that goes ahead of the boat, down the hall. */
+  private lead = new THREE.PointLight(0xff9a48, 0, 46, 1.4);
   private torches: { at: THREE.Vector3; sprite: THREE.Sprite }[] = [];
-  private wind: { value: number }[] = [];
+  private plants: ReturnType<typeof palms>[] = [];
   private shadowZ = NaN;
   private sky!: ReturnType<typeof buildSky>;
   private sunAngle = 0;
-  private sun = new THREE.DirectionalLight(0xffa45e, 0);
+  private sun = new THREE.DirectionalLight(0xffb87c, 0);
   private wide?: Title;
   private stacked?: Title;
   private birds!: ReturnType<typeof buildBirds>;
   private mist: THREE.Sprite[] = [];
   private boat!: THREE.Group;
   private hall!: THREE.Group;
-  private obelisks: { text: THREE.MeshStandardMaterial; tip: THREE.MeshStandardMaterial; halo: THREE.Sprite }[] = [];
+  private monuments: Monument[] = [];
   private banners: ReturnType<typeof cloth>[] = [];
-  private movieBoat = live(new THREE.Group());
-  private sail = cloth(9, 5.06);
-  private movie!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private veil!: ReturnType<typeof buildVeil>;
+  /** The painting hangs closed in front of the visitor: it can be pressed. */
+  private showing = false;
   private ray = new THREE.Raycaster();
   private count = 0;
   /** Seconds since the mist began to lift, or -1 while the intro still covers the river. */
@@ -59,8 +62,9 @@ export class RiverScene extends WorldScene {
 
   constructor(gear: Gear) {
     super(gear);
+    this.camera.near = 0.3;
     this.bloom = 0.34;
-    this.scene.fog = new THREE.FogExp2(0xb0593a, 0.003);
+    this.scene.fog = new THREE.FogExp2(0x8d6a78, 0.0032);
   }
 
   /* ---------- building ---------- */
@@ -69,25 +73,21 @@ export class RiverScene extends WorldScene {
     const { kit } = this.gear;
     const { phone } = kit;
     const { add, mesh, block, many } = builder(this.scene);
+    const nature = yield* kit.models('nature');
+    const ridges = yield* kit.models('letters');
     const blocks = kit.pbr('sandstone_blocks_08', 0xe2bd8c);
     const stone = kit.pbr('old_sandstone_02', 0xd6b080);
     // dressed stone: the grain without the dark bands
     const smoothStone = new THREE.MeshStandardMaterial({ normalMap: stone.normalMap, roughness: 0.85, color: 0xa9713f });
     const tan = blocks.clone();
     tan.color.set(0xc08a5c);
-    // far away in the morning haze, so the letters stand out against them
-    const haze = blocks.clone();
-    haze.color.set(0x8b7a7c);
-    const wood = kit.pbr('dark_wooden_planks', 0xb88358);
     const gold = new THREE.MeshStandardMaterial({ color: 0xe0a640, metalness: 0.5, roughness: 0.32, emissive: 0x4a2606 });
     const hide = <T extends THREE.Object3D>(o: T) => (o.traverse((c) => c.layers.set(UNMIRRORED)), o);
 
     /* ---------- LEAD CS 13.0 ---------- */
-    const body = stone.clone();
-    body.color.set(0xa67a55);
-    this.titles = { body, blocks, relief: stone.normalMap };
+    this.titles = { blocks, relief: stone.normalMap, ridges };
     // only the arrangement this screen needs; the other is built if a phone is turned
-    const title = yield* buildTitle(this.tall, body, blocks, stone.normalMap);
+    const title = yield* buildTitle(this.tall, blocks, stone.normalMap, ridges);
     title.group.position.z = LETTERS_Z;
     add(title.group);
     if (this.tall) this.stacked = title;
@@ -126,13 +126,16 @@ export class RiverScene extends WorldScene {
     yield;
 
     /* ---------- the banks, in strips, so the ones behind the boat are skipped ---------- */
-    const sand = new THREE.Color(0xd8a063);
-    const green = new THREE.Color(0x59682f);
-    const wet = new THREE.Color(0x5a3f25);
+    const sand = new THREE.Color(0xc4b090);
+    const pale = new THREE.Color(0xe4d8be);
+    const green = new THREE.Color(0x5b6233);
+    const wet = new THREE.Color(0x4a3524);
     const c = new THREE.Color();
-    const ripples = kit.tex('/assets/river/sand_nor.webp', false);
-    ripples.repeat.set(1, 1);
-    const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, normalMap: ripples, normalScale: new THREE.Vector2(1.2, 1.2) });
+    // the photo of the sand is grey: it brings the grain, the colours below bring the warmth
+    const ground = new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 1, map: kit.tex('/assets/river/sand.webp'), normalMap: kit.tex('/assets/river/sand_nor.webp', false), normalScale: new THREE.Vector2(1.5, 1.5),
+    });
+    ground.color.setScalar(4);
     const n = new THREE.Vector3();
     for (let k = 0; k < 6; k++) {
       const land = new THREE.PlaneGeometry(400, 78.4, phone ? 80 : 120, phone ? 16 : 24).rotateX(-Math.PI / 2).translate(0, 0, 6 - k * 78.33);
@@ -147,8 +150,8 @@ export class RiverScene extends WorldScene {
         p.setY(i, h);
         n.set(h - bank(x + 1, z), 1, h - bank(x, z + 1)).normalize();
         land.attributes.normal.setXYZ(i, n.x, n.y, n.z);
-        uv.setXY(i, x / 4.44, z / 4.48);
-        c.copy(wet).lerp(green, ramp(d, 0, 2.5)).lerp(sand, ramp(d + Math.sin(x * 0.4 + z * 0.3) * 2, 7, 17));
+        uv.setXY(i, x / 10, z / 11.19);
+        c.copy(wet).lerp(green, ramp(d, 0, 2.5)).lerp(sand, ramp(d + Math.sin(x * 0.4 + z * 0.3) * 2, 5, 14)).lerp(pale, 0.5 * ramp(h, 2, 13) + 0.18 * Math.sin(x * 0.11 + Math.sin(z * 0.09) * 2));
         c.toArray(colors, i * 3);
       }
       land.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -159,12 +162,12 @@ export class RiverScene extends WorldScene {
     }
 
     /* ---------- the skyline ---------- */
-    for (const [x, z, h, casing] of [[-92, -272, 68, 0.24], [64, -322, 54, 0], [128, -335, 36, 0], [-168, -300, 40, 0.1]]) {
-      const p = pyramidGeometry(h, casing);
-      for (const m of [mesh(p.body, haze), mesh(p.tip, gold)]) {
-        m.position.set(x, -1, z);
-        m.rotation.y = 0.12;
-      }
+    const old = pyramidStone(kit, 0xb0b2b8);
+    for (const [x, z, h, turn] of [[-92, -272, 68, 0.12], [64, -322, 54, 1.69], [128, -335, 36, 3.26], [-168, -300, 40, 0.12]]) {
+      const p = mesh(nature.pyramid, old);
+      p.scale.set(h, h, h);
+      p.position.set(x, -1, z);
+      p.rotation.y = turn;
       yield;
     }
 
@@ -175,15 +178,31 @@ export class RiverScene extends WorldScene {
         const x = riverX(z) + (Math.random() < 0.5 ? -1 : 1) * (riverHalf(z) + rnd(near, far));
         return placed(x, Math.max(-0.4, bank(x, z) - 0.15), z, rnd(0, 6.3), rnd(...size));
       });
-    const [trunk, crown] = palmGeometry();
-    const palms = scatter(phone ? 48 : 120, 5, 26, [0.85, 1.5]);
-    const leaves = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ map, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.85 });
-    const fronds = leaves(frondTexture());
-    const papyrus = leaves(reedTexture());
-    this.wind.push(sway(fronds, 0.018), sway(papyrus, 0.06));
-    const tall = [...many(trunk, new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 1 }), palms, 100), ...many(crown, fronds, palms, 100)];
-    tall.forEach((m) => (m.castShadow = !phone));
-    many(reedGeometry(), papyrus, scatter(phone ? 150 : 480, -1.2, 1.6, [0.7, 1.35]), 70).forEach(hide);
+    const trees = palms(kit);
+    const reeds = papyrus(kit);
+    this.plants.push(trees, reeds);
+    const grow = (plant: typeof trees, spots: THREE.Matrix4[]) => {
+      // far to near, which is the order they are blended in
+      spots.sort((a, b) => a.elements[14] - b.elements[14]);
+      return many(plant.geo, plant.mat, spots, 40).map((m) => {
+        m.castShadow = !phone;
+        m.customDepthMaterial = plant.shadow;
+        return m;
+      });
+    };
+    // palms stand in groups, as they do around a well, with open sand between them
+    const groves = Array.from({ length: phone ? 15 : 26 }, (_, i) => {
+      const z = 8 + ((GATE_Z + 14 - 8) * (i + rnd(0, 0.8))) / (phone ? 15 : 26);
+      const side = i % 2 ? 1 : -1;
+      const out = rnd(6, 24);
+      return Array.from({ length: Math.round(rnd(2, 6)) }, () => {
+        const tz = z + rnd(-6, 6);
+        const x = riverX(tz) + side * (riverHalf(tz) + Math.max(4, out + rnd(-6, 6)));
+        return placed(x, bank(x, tz) - 0.12, tz, 0, rnd(0.8, 1.55));
+      });
+    }).flat();
+    grow(trees, groves);
+    grow(reeds, scatter(phone ? 110 : 260, -1.1, 1.6, [0.45, 1.05])).forEach(hide);
     yield;
     // lotus in the shallows, and a few drifting further out
     const [pad, flower] = lotusGeometry();
@@ -195,11 +214,11 @@ export class RiverScene extends WorldScene {
     many(flower, new THREE.MeshStandardMaterial({ color: 0xf6c9d2, roughness: 0.6, emissive: 0x5a1f2c, emissiveIntensity: 0.4 }), pads.filter((_, i) => i % 5 === 0), 100).forEach(hide);
 
     /* ---------- birds behind the letters, mist on the water ---------- */
-    this.birds = hide(add(buildBirds(phone ? 34 : 80, 40, 3, LETTERS_Z)));
+    this.birds = hide(add(buildBirds(phone ? 16 : 30, 40, 4, LETTERS_Z - 8)));
     const fogMap = canvasTexture(128, 64, (g) => {
       const r = g.createRadialGradient(64, 32, 0, 64, 32, 62);
-      r.addColorStop(0, 'rgba(255,236,214,0.9)');
-      r.addColorStop(1, 'rgba(255,220,190,0)');
+      r.addColorStop(0, 'rgba(226,196,206,0.9)');
+      r.addColorStop(1, 'rgba(214,176,190,0)');
       g.setTransform(1, 0, 0, 0.5, 0, 16);
       g.fillStyle = r;
       g.fillRect(0, -32, 128, 128);
@@ -207,48 +226,25 @@ export class RiverScene extends WorldScene {
     const puffs = phone ? 6 : 10;
     for (let i = 0; i < puffs; i++) {
       const s = hide(add(new THREE.Sprite(new THREE.SpriteMaterial({ map: fogMap, transparent: true, depthWrite: false, opacity: 0, fog: false }))));
-      s.position.set(rnd(-48, 48), rnd(0.6, 2.6), -20 - i * (84 / puffs));
+      s.position.set(rnd(-48, 48), rnd(0.6, 2.6), LETTERS_Z - 9 - i * (70 / puffs));
       s.scale.set(rnd(38, 66), rnd(7, 13), 1);
       this.mist.push(s);
     }
     yield;
 
-    this.boat = add(live(buildBoat(wood, gold)));
+    this.boat = add(live(buildBoat(kit, nature)));
     yield;
 
-    /* ---------- three obelisks that light up ---------- */
-    const lines = [['02', 'DAYS'], ['FEB', '13', '&', '14'], ['VENUE', 'SEALED']];
-    for (const [i, o] of OBELISKS.entries()) {
-      const g = add(new THREE.Group());
-      g.position.set(riverX(o.z) + o.side * 10.6, 0, o.z);
-      g.rotation.y = -o.side * 0.42;
-      block(4.6, 2.6, 4.6, 0, -1.6, 0, blocks, g);
-      block(3.6, 0.5, 3.6, 0, 1, 0, smoothStone, g);
-      mesh(worldUV(new THREE.CylinderGeometry(0.98, 1.6, 9.6, 4, 1).rotateY(Math.PI / 4).translate(0, 6.3, 0), 3), smoothStone, g);
-      const tip = gold.clone();
-      mesh(new THREE.ConeGeometry(0.98, 1.5, 4).rotateY(Math.PI / 4).translate(0, 11.85, 0), tip, g);
-      const map = canvasTexture(256, 1024, (k) => {
-        k.fillStyle = '#fff';
-        k.textAlign = 'center';
-        k.textBaseline = 'middle';
-        k.font = '104px "Noto Sans Egyptian Hieroglyphs", serif';
-        ['𓋹', '𓇳'].forEach((s, q) => k.fillText(s, 128, 90 + q * 130));
-        lines[i].forEach((t, q) => {
-          let size = 116;
-          do k.font = `700 ${size}px Cinzel, serif`;
-          while (k.measureText(t).width > 205 && (size -= 4));
-          k.fillText(t, 128, 650 + (q - (lines[i].length - 1) / 2) * 128);
-        });
-        k.fillRect(24, 300, 208, 6);
-        k.fillRect(24, 950, 208, 6);
-      });
-      const text = new THREE.MeshStandardMaterial({ color: 0x5a3616, alphaMap: map, transparent: true, emissive: 0xffa63c, emissiveIntensity: 0, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
-      const face = mesh(new THREE.PlaneGeometry(1.55, 7.2), text, g);
-      face.position.set(0, 6, 0.95);
-      face.rotation.x = -0.046;
-      const halo = add(kit.halo(5, 0, 0xffa030), g);
-      halo.position.set(0, 11.6, 0.4);
-      this.obelisks.push({ text, tip, halo });
+    /* ---------- the three facts of the event ---------- */
+    const dark = granite(stone.normalMap);
+    dark.color.set(0x43302a);
+    for (const [i, lines] of [['02', 'DAYS'], ['FEB', '13-14'], ['VENUE', 'SEALED']].entries()) {
+      const o = OBELISKS[i];
+      const m = buildMonument(lines, { granite: dark, blocks, gold, relief: stone.normalMap, ridges });
+      m.group.position.set(riverX(o.z) + o.side * MONUMENT_X, 0, o.z);
+      m.group.rotation.y = -o.side * 0.3;
+      add(m.group);
+      this.monuments.push(m);
       yield;
     }
 
@@ -286,26 +282,11 @@ export class RiverScene extends WorldScene {
       yield;
     }
 
-    /* ---------- the aftermovie boat ---------- */
-    const hull = add(buildBoat(wood, gold), this.movieBoat);
-    hull.scale.set(1.35, 1.15, 1.2);
-    const pole = (r: number, len: number, y: number, z: number, flat = false) => {
-      const geo = new THREE.CylinderGeometry(r * 0.8, r, len, 10);
-      if (flat) geo.rotateZ(Math.PI / 2);
-      mesh(geo.translate(0, y, z), wood, this.movieBoat);
-    };
-    pole(0.13, 8.4, 4.2, -0.25);
-    pole(0.09, 9.6, 7.72, 0, true);
-    pole(0.08, 9.2, 2.58, 0, true);
-    const canvasSail = mesh(this.sail.geo, new THREE.MeshStandardMaterial({ color: 0xead2a4, side: THREE.DoubleSide, roughness: 0.95 }), this.movieBoat);
-    canvasSail.position.set(0, 5.15, 0.05);
-    canvasSail.userData.keep = true;
-    this.movie = add(
-      new THREE.Mesh(this.sail.geo, new THREE.MeshBasicMaterial({ map: kit.tex(SITE.aftermovieCover), color: 0xd8d8d8, transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false })),
-      this.movieBoat,
-    );
-    this.movie.position.copy(canvasSail.position);
-    add(this.movieBoat);
+    /* ---------- the veil of last year ---------- */
+    kit.tex(SITE.aftermovieCover);
+    this.veil = buildVeil({ stone: smoothStone, blocks, gold });
+    this.veil.group.position.set(riverX(VEIL_Z), 0, VEIL_Z);
+    add(this.veil.group);
     yield;
 
     /* ---------- the temple's water gate ---------- */
@@ -347,12 +328,14 @@ export class RiverScene extends WorldScene {
     const seal = add(kit.halo(3, 0.7, 0xffb060), gate);
     seal.position.set(0, 4.1, -64);
     mesh(new THREE.PlaneGeometry(20, 20).translate(0, 5, -76), new THREE.MeshBasicMaterial({ color: 0x07060b, fog: false }), gate);
-    for (let i = 0; i < 3; i++) this.torchLights.push(add(new THREE.PointLight(0xff9a48, 0, i < 2 ? 20 : 46, 1.4)));
+    for (let i = 0; i < (phone ? 2 : 4); i++) this.torchLights.push(add(new THREE.PointLight(0xff9a48, 0, 20, 1.4)));
+    add(this.lead);
   }
-  private titles!: { body: THREE.Material; blocks: THREE.Material; relief: THREE.Texture | null };
+  private titles!: { blocks: THREE.Material; relief: THREE.Texture | null; ridges: Models };
 
   finish() {
     const { renderer, kit } = this.gear;
+    this.veil.paint(kit.picture(SITE.aftermovieCover, 1280, 720));
     // the gold and the stone take their colour from this sky
     const studio = new THREE.Scene();
     const dome = buildSky(kit.tex(DAWN), this.sunAngle);
@@ -369,7 +352,6 @@ export class RiverScene extends WorldScene {
       m.castShadow = true;
     });
     this.boat.traverse((o) => (o.castShadow = false));
-    this.movieBoat.traverse((o) => (o.castShadow = false));
     this.hall.traverse((o) => (o.castShadow = o.receiveShadow = false));
     this.boat.traverse((o) => o.layers.set(UNMIRRORED));
   }
@@ -379,10 +361,10 @@ export class RiverScene extends WorldScene {
   resize(aspect: number) {
     super.resize(aspect);
     this.camera.fov = this.tall ? 62 : 50;
-    this.movieBoat.scale.setScalar(this.tall ? 0.82 : 1);
+    this.veil?.group.scale.setScalar(this.tall ? 0.66 : 1);
     if (!this.wide && !this.stacked) return; // still building
     if (!(this.tall ? this.stacked : this.wide)) {
-      const steps = buildTitle(this.tall, this.titles.body, this.titles.blocks, this.titles.relief);
+      const steps = buildTitle(this.tall, this.titles.blocks, this.titles.relief, this.titles.ridges);
       let s = steps.next();
       while (!s.done) s = steps.next();
       const t = s.value;
@@ -400,17 +382,17 @@ export class RiverScene extends WorldScene {
     if (this.dawn < 0) this.dawn = 0;
   }
 
-  /** Is the aftermovie sail under this point of the screen (-1..1)? */
-  overSail(x: number, y: number) {
-    if (!this.movieBoat.visible || this.movie.material.opacity < 0.5) return false;
+  /** Is the painted veil under this point of the screen (-1..1)? */
+  overVeil(x: number, y: number) {
+    if (!this.showing) return false;
     this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
-    return this.ray.intersectObject(this.movie).length > 0;
+    return this.ray.intersectObjects(this.veil.cloth).length > 0;
   }
 
-  /** Middle of the sail, 0..1 from the top left of the screen, or null while it is empty. */
-  sailOnScreen() {
-    if (!this.movieBoat.visible || this.movie.material.opacity < 0.5) return null;
-    const p = this.movie.getWorldPosition(this.tmp).project(this.camera);
+  /** Where the button on the veil goes, 0..1 from the top left of the screen, or null while there is nothing to press. */
+  veilOnScreen() {
+    if (!this.showing) return null;
+    const p = this.veil.group.localToWorld(this.tmp.copy(this.veil.middle)).project(this.camera);
     return p.z > 1 ? null : { x: (p.x + 1) / 2, y: (1 - p.y) / 2 };
   }
 
@@ -420,6 +402,10 @@ export class RiverScene extends WorldScene {
   private aim = new THREE.Vector3();
   private next = new THREE.Vector3();
   private tint = new THREE.Color();
+  private back = new THREE.Vector3();
+  private right = new THREE.Vector3();
+  private over = new THREE.Vector3();
+  private spot = new THREE.Vector3();
   private get title() {
     return (this.tall ? this.stacked : this.wide)!;
   }
@@ -450,6 +436,13 @@ export class RiverScene extends WorldScene {
     this.boat.rotation.set(Math.sin(t * 0.8) * 0.012, -heading, lean, 'YXZ');
 
     const { camera } = this;
+    if (!this.tall) {
+      const fov = 50 * ((a.zoom ?? 1) + ((b.zoom ?? 1) - (a.zoom ?? 1)) * smooth(f));
+      if (Math.abs(fov - camera.fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+    }
     camera.position.set(x - Math.sin(heading) * -2.2 - lean * 3, 3.15 + Math.sin(t * 1.1 + 0.4) * 0.06, z + Math.cos(heading) * 2.2);
     this.lookOf(a, i, this.aim).lerp(this.lookOf(b, i + 1, this.next), e);
     camera.up.set(0, 1, 0);
@@ -476,8 +469,8 @@ export class RiverScene extends WorldScene {
     this.hemi.intensity = 0.5 - 0.42 * inside;
     this.scene.environmentIntensity = (0.3 + 0.34 * day) * (1 - 0.93 * inside);
     const fog = this.scene.fog as THREE.FogExp2;
-    fog.density = 0.003 + 0.027 * inside * inside;
-    fog.color.set(0x4a2a35).lerp(this.tint.set(0xb0593a), day).lerp(this.tint.set(0x07060b), inside);
+    fog.density = 0.0032 + 0.027 * inside * inside;
+    fog.color.set(0x4a2a35).lerp(this.tint.set(0x8d6a78), day).lerp(this.tint.set(0x07060b), inside);
     this.exposure = 1.05 + 0.1 * inside;
     this.sky.material.uniforms.day.value = 0.85 * day + 0.15 * clamp01(at / 6);
     this.sky.material.uniforms.time.value = t;
@@ -498,14 +491,26 @@ export class RiverScene extends WorldScene {
       // on tall screens the whole gateway comes up, letters and all
       if (this.stacked) this.stacked.group.position.y = -27 * Math.pow(1 - clamp01((dawn - 0.5) / 3.4), 3);
     }
-    for (const w of this.wind) w.value = t;
-    // the shadows only change when the boat has moved on, or while the letters are rising
+    for (const p of this.plants) {
+      p.time.value = t;
+      p.light.setRGB(0.34, 0.3, 0.42).lerp(this.tint.setRGB(1, 0.95, 0.9), day);
+    }
+    // the shadows only change when the boat has moved on, or while something rises or the veil moves
     if (this.sun.castShadow && inside < 1) {
       const z = Math.round((camera.position.z - 34) / 16) * 16;
-      if (z !== this.shadowZ || (dawn > 0 && dawn < 5 && this.count % 4 === 0)) {
+      if (z !== this.shadowZ || (dawn > 0 && dawn < 6 && this.count % 4 === 0) || (at > AT_OBELISK[0] - 1 && at < AT_VEIL_END + 1 && this.count % 10 === 0)) {
         this.shadowZ = z;
-        this.sun.target.position.set(0, 0, z);
-        this.sun.position.set(-62, 34, z + 86);
+        // moved in whole texels, or every shadow edge would shimmer as the boat advances
+        const texel = 124 / 2048;
+        const { back, right, over, spot } = this;
+        back.set(-62, 34, 86).normalize();
+        right.set(0, 1, 0).cross(back).normalize();
+        over.copy(back).cross(right);
+        spot.set(0, 0, z);
+        const [r, o] = [spot.dot(right), spot.dot(over)];
+        spot.addScaledVector(right, Math.round(r / texel) * texel - r).addScaledVector(over, Math.round(o / texel) * texel - o);
+        this.sun.target.position.copy(spot);
+        this.sun.position.set(-62, 34, 86).add(spot);
         this.gear.renderer.shadowMap.needsUpdate = true;
       }
     }
@@ -520,49 +525,39 @@ export class RiverScene extends WorldScene {
 
     this.water.material.uniforms.time.value = t * 0.5;
 
-    /* the obelisks wake as the boat reaches them, and stay lit */
-    this.obelisks.forEach((o, i) => {
-      const k = ramp(at, AT_OBELISK[i] - 0.62, AT_OBELISK[i] - 0.12);
-      o.text.emissiveIntensity = k * (3.4 + Math.sin(t * 2 + i) * 0.25);
-      o.tip.emissiveIntensity = 1 + k * 7;
-      o.halo.material.opacity = k * 0.55;
+    /* the monuments wake as the boat reaches them, and stay awake */
+    this.monuments.forEach((m, i) => {
+      m.group.visible = at < AT_OBELISK[i] + 1.6;
+      if (m.group.visible) m.wake(clamp01((at - AT_OBELISK[i] + 0.8) / 0.72), t);
     });
-    if (at > 3 && at < AT_SAIL + 1) this.banners.forEach((b, i) => b.blow(0.25 + 0.12 * Math.sin(t * 0.9 + i), t));
+    if (at > 3 && at < AT_VEIL + 1) this.banners.forEach((b, i) => b.blow(0.25 + 0.12 * Math.sin(t * 0.9 + i), t));
 
-    /* the other boat comes up the river, takes the wind, shows the film, and passes */
-    const coming = Math.max(0, AT_SAIL - at);
-    const going = Math.max(0, at - AT_SAIL_END);
-    this.movieBoat.visible = coming < 3 && going < 1;
-    if (this.movieBoat.visible) {
-      const z = SAIL_Z - coming * 26 + going * 34;
-      this.movieBoat.position.set(riverX(z) - (this.tall ? 4.4 : 5.2) - Math.min(1, going * 3) * 3.6, Math.sin(t * 0.9) * 0.06, z);
-      this.movieBoat.rotation.set(0, 0.1, Math.sin(t * 0.7) * 0.02);
-      this.sail.blow(ramp(at, AT_SAIL - 0.95, AT_SAIL - 0.4), t);
-      this.movie.material.opacity = ramp(at, AT_SAIL - 0.5, AT_SAIL - 0.15);
+    /* the veil: dawn shines through the painting, then it parts for the boat */
+    this.veil.group.visible = at > AT_VEIL - 4.5 && at < AT_VEIL_END + 1;
+    this.showing = false;
+    if (this.veil.group.visible) {
+      const open = clamp01((at - AT_VEIL_END - 0.02) / 0.32);
+      this.showing = at > AT_VEIL - 0.45 && open < 0.05;
+      this.veil.move(open, 0.12 + 0.5 * ramp(at, AT_VEIL - 0.9, AT_VEIL - 0.1), t);
     }
 
-    /* torches: the two nearest the boat cast real light */
+    /* torches: the nearest ones cast real light */
     this.hall.visible = camera.position.z < -230;
-    if (at > AT_SAIL_END - 1) {
+    if (at > AT_VEIL_END - 1) {
       const ahead = camera.position.z - 7;
-      let a = -1;
-      let b = -1;
+      const far = (p: THREE.Vector3) => Math.abs(p.z - ahead);
+      this.torches.sort((a, b) => far(a.at) - far(b.at));
+      const shine = torchWeights(this.torches.map((o) => far(o.at)), this.torchLights.length);
       this.torches.forEach(({ at: p, sprite }, i) => {
         const k = 1 + 0.1 * Math.sin(t * 9 + p.z * 3 + p.x) + 0.06 * Math.sin(t * 17 + p.x);
         const size = p.y > 8 ? 3.4 : 1.7;
         sprite.scale.set(size * (0.9 + 0.1 * k), size * 1.25 * k, 1);
-        const d = Math.abs(p.z - ahead);
-        if (a < 0 || d < Math.abs(this.torches[a].at.z - ahead)) [a, b] = [i, a];
-        else if (b < 0 || d < Math.abs(this.torches[b].at.z - ahead)) b = i;
-      });
-      [a, b].forEach((n, i) => {
-        const p = this.torches[n].at;
+        if (i >= shine.length) return;
         this.torchLights[i].position.set(p.x * 0.86, p.y, p.z);
-        this.torchLights[i].intensity = 62 * (1 + 0.1 * Math.sin(t * 9 + p.z * 3 + p.x)) * inside;
+        this.torchLights[i].intensity = 62 * k * inside * shine[i];
       });
     }
-    // and a glow goes ahead of the boat, down the hall
-    this.torchLights[2].position.set(0, 5.5, camera.position.z - 14);
-    this.torchLights[2].intensity = 60 * inside;
+    this.lead.position.set(0, 5.5, camera.position.z - 14);
+    this.lead.intensity = 60 * inside;
   }
 }

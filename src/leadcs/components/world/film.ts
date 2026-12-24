@@ -23,7 +23,7 @@ export class Film {
   private bright = pass(
     { t: { value: null }, s: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() } },
     `uniform sampler2D t; uniform vec2 s, px;
-     vec3 g(vec2 d) { vec3 c = min(texture(t, min(v * s + d * px, s - px)).rgb, vec3(12.0)); float l = max(c.r, max(c.g, c.b)); return c * smoothstep(0.85, 1.35, l); }
+     vec3 g(vec2 d) { vec3 c = max(vec3(0.0), min(texture(t, min(v * s + d * px, s - px)).rgb, vec3(12.0))); float l = max(c.r, max(c.g, c.b)); return c * smoothstep(0.85, 1.35, l); }
      void main() { o = vec4((g(vec2(-1, -1)) + g(vec2(1, -1)) + g(vec2(-1, 1)) + g(vec2(1, 1))) * 0.25, 1.0); }`,
   );
   private down = pass(
@@ -85,7 +85,7 @@ export class Film {
        vec2 q = v - 0.5;
        c *= 1.0 - dot(q, q) * 0.62;
        if (old > 0.0) c = mix(c, texture(before, v).rgb, old);
-       c += (hash(v + fract(time)) - 0.5) * 0.03;
+       c += (hash(v + fract(time)) - 0.5) * 0.018;
        o = vec4(c, 1.0);
      }`,
   );

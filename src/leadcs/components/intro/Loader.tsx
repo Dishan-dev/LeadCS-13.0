@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { INTRO, SITE } from '../../data';
+import { PARTS, canRun3D } from '../world/can';
 import { playMusic } from '../../lib/audio';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
 import { emit, on, sceneReady } from '../../lib/sceneBus';
 
-
-/** What the scenes further down need first; fetched quietly once the temple is up, while the visitor is at the gate. */
-const AHEAD = ['/assets/statues/nefertiti.bin', '/assets/statues/bastet.bin', '/assets/sri-lanka-relief.webp', '/assets/sri-lanka-normal.webp', SITE.aftermovieCover];
 /** If nothing new has arrived for this long, open the gate with what there is. */
 const STALLED_MS = 12000;
+/** A slow connection: once the temple itself is there, let people in after this long; the rest follows while they walk. */
+const PATIENCE_MS = 22000;
 
 /**
  * The ENTER gate: the words and the button, laid over the 3D temple that the prologue renders behind it
@@ -130,15 +130,25 @@ export default function Loader() {
     const boot = document.getElementById('boot');
     (window as { __leadcs?: boolean }).__leadcs = true;
     let temple = 0;
+    let gate = false;
     let loaded = false;
-    let beat = performance.now();
+    const began = performance.now();
+    let beat = began;
     const off = on<number>('loaded', (f) => {
       temple = Math.max(temple, f);
       beat = performance.now();
     });
-    void Promise.all([sceneReady, document.fonts?.ready]).then(async () => {
-      loaded = true;
-      for (const url of AHEAD) await fetch(url).then((r) => r.blob()).catch(() => undefined);
+    // everything further down is built and drawn once in here too, so that nothing stutters later
+    const parts: Record<string, number> = {};
+    const world = canRun3D();
+    const offWorld = on<{ part: string; share: number }>('built', ({ part, share }) => {
+      parts[part] = Math.max(parts[part] ?? 0, share);
+      beat = performance.now();
+    });
+    const built = () => (world ? Object.entries(PARTS).reduce((sum, [name, worth]) => sum + (parts[name] ?? 0) * worth, 0) : 1);
+    void Promise.all([sceneReady, document.fonts?.ready]).then(() => {
+      gate = true;
+      beat = performance.now();
     });
 
     let v = 0;
@@ -146,6 +156,7 @@ export default function Loader() {
     let last = beat;
     const open = () => {
       setReady(true);
+      emit('calm');
       if (!boot) return;
       if (prefersReducedMotion()) return boot.remove();
       // through the pupil of the eye, into the night in front of the temple
@@ -160,8 +171,8 @@ export default function Loader() {
       const now = performance.now();
       const dt = Math.min(0.5, (now - last) / 1000);
       last = now;
-      if (now - beat > STALLED_MS) loaded = true;
-      const target = loaded ? 1 : temple * 0.96;
+      loaded ||= (gate && (built() > 0.999 || now - began > PATIENCE_MS)) || now - beat > STALLED_MS;
+      const target = loaded ? 1 : (world ? temple * 0.35 + built() * 0.65 : temple) * 0.98;
       v += (target - v) * (1 - Math.exp(-dt * 5));
       if (loaded && v > 0.992) v = 1;
       const pct = Math.round(v * 100);
@@ -178,13 +189,14 @@ export default function Loader() {
     return () => {
       cancelAnimationFrame(raf);
       off();
+      offWorld();
     };
   }, []);
 
   // while the gate is up, the keyboard and screen readers stay at the gate
   useEffect(() => {
     if (gone) return;
-    const behind = document.querySelectorAll<HTMLElement>('#main, [data-site-nav], #root > a[href="#main"]');
+    const behind = document.querySelectorAll<HTMLElement>('#main, .evening, .ending, [data-site-nav], #root > a[href="#main"]');
     behind.forEach((el) => (el.inert = true));
     return () => behind.forEach((el) => (el.inert = false));
   }, [gone]);

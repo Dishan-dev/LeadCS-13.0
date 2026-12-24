@@ -259,7 +259,7 @@ html.is-autoplay {
   height: 540vh;
   /* Cream behind the stage everywhere except its last screen, where the hero waits underneath:
      while the hero rises into place during the dissolve, the space above it stays cream. */
-  background: linear-gradient(#f4e8d2 calc(100% - 100svh), transparent 0);
+  background: linear-gradient(#f4e8d2 calc(100% - 100lvh), transparent 0);
 }
 @media (prefers-reduced-motion: reduce) {
   .prologue {
@@ -269,7 +269,7 @@ html.is-autoplay {
 @media (prefers-reduced-motion: no-preference) {
   /* Tuck the hero under the prologue's last screen, so the prologue dissolves straight into it. */
   .hero-under-prologue {
-    margin-top: -100svh;
+    margin-top: -100lvh;
   }
 }
 .night-line {

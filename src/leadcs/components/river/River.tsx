@@ -5,10 +5,11 @@ import { scrollToTarget } from '../../lib/motion';
 import { FACTS, STATEMENT } from '../About';
 import AftermovieModal from '../AftermovieModal';
 import GoldButton from '../GoldButton';
+import { prepareRiverSound, setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld, rushWorld } from '../world/can';
 import { Caption, Marker, captionsIn } from '../world/route';
 import type { RiverScene } from './RiverScene';
-import { AT_ABOUT, AT_DAY, AT_GAP, AT_OBELISK, AT_SAIL, AT_SAIL_END, AT_TITLE, RIVER } from './path';
+import { AT_ABOUT, AT_DAY, AT_GAP, AT_GATE, AT_OBELISK, AT_TITLE, AT_VEIL, AT_VEIL_END, RIVER } from './path';
 
 /** The landing scene and the voyage down the Nile: title, About, dates, the two days and the aftermovie, in one 3D scene. */
 export default function River({ onFail }: { onFail: () => void }) {
@@ -39,12 +40,16 @@ export default function River({ onFail }: { onFail: () => void }) {
       },
       onFrame: (at) => {
         showCaptions(at);
-        const spot = scene?.sailOnScreen();
+        const hall = clamp01((at - AT_GATE) / 0.8);
+        setRiver('river', 1 - 0.38 * hall, hall);
+        const spot = scene?.veilOnScreen();
         const button = play.current!;
         button.style.visibility = spot ? 'visible' : 'hidden';
         if (spot) button.style.transform = `translate3d(${(spot.x * st.clientWidth).toFixed(1)}px, ${(spot.y * st.clientHeight).toFixed(1)}px, 0) translate(-50%, -50%)`;
       },
+      onAway: () => setRiver('river', 0),
       onReady: (s) => {
+        prepareRiverSound();
         scene = s as RiverScene;
         if (arrived) scene.land();
         setReady(true);
@@ -60,13 +65,13 @@ export default function River({ onFail }: { onFail: () => void }) {
     };
     window.addEventListener('leadcs:landed', onLanded, { once: true });
 
-    const overSail = (e: PointerEvent | MouseEvent) =>
-      !(e.target as Element).closest('a, button') && Boolean(scene?.overSail((e.clientX / st.clientWidth) * 2 - 1, 1 - (e.clientY / st.clientHeight) * 2));
+    const overVeil = (e: PointerEvent | MouseEvent) =>
+      !(e.target as Element).closest('a, button') && Boolean(scene?.overVeil((e.clientX / st.clientWidth) * 2 - 1, 1 - (e.clientY / st.clientHeight) * 2));
     const onMove = (e: PointerEvent) => {
-      if (overSail(e)) st.dataset.cursor = 'play';
+      if (overVeil(e)) st.dataset.cursor = 'play';
       else delete st.dataset.cursor;
     };
-    const onClick = (e: MouseEvent) => overSail(e) && setFilm(true);
+    const onClick = (e: MouseEvent) => overVeil(e) && setFilm(true);
     st.addEventListener('pointermove', onMove, { passive: true });
     st.addEventListener('click', onClick);
     return () => {
@@ -85,9 +90,9 @@ export default function River({ onFail }: { onFail: () => void }) {
 
   return (
     <>
-      <section ref={root} aria-label={`${SITE.name} ${SITE.edition}: down the Nile`} className="voyage hero-under-prologue" style={{ height: `${RIVER.length + 100}svh` }}>
+      <section ref={root} aria-label={`${SITE.name} ${SITE.edition}: down the Nile`} className="voyage hero-under-prologue" style={{ height: `calc(${RIVER.length}svh + 100lvh)` }}>
         <Marker id="home" route={RIVER} from={AT_TITLE} to={AT_GAP} />
-        <Marker id="about" route={RIVER} from={AT_ABOUT} to={AT_SAIL_END} />
+        <Marker id="about" route={RIVER} from={AT_ABOUT} to={AT_VEIL_END} />
 
         <div ref={stage} className="voyage__stage">
           <div ref={host} className="world" />
@@ -122,12 +127,10 @@ export default function River({ onFail }: { onFail: () => void }) {
               <p>{STATEMENT}</p>
             </Caption>
 
+            {/* the monuments show these in gold; here they are for screen readers and search engines */}
             {FACTS.map((f, i) => (
-              <Caption key={f.value} from={AT_OBELISK[i]} className="voyage__text">
-                <p className="section-title">
-                  <span className="metal-gold">{f.value}</span>
-                </p>
-                <p>{f.label}</p>
+              <Caption key={f.value} from={AT_OBELISK[i]} className="sr-only">
+                {f.label}: {f.value}
               </Caption>
             ))}
 
@@ -150,18 +153,15 @@ export default function River({ onFail }: { onFail: () => void }) {
               </Caption>
             ))}
 
-            <Caption from={AT_SAIL} to={AT_SAIL_END} className="voyage__text voyage__text--right">
+            <Caption from={AT_VEIL} to={AT_VEIL_END - 0.3} className="voyage__veil">
               <h2 className="section-title">
-                Last year, <span className="metal-gold">this was us</span>
+                Remember <span className="metal-gold">LeadCS 12.0</span>
               </h2>
-              <button type="button" className="stone-btn" onClick={() => setFilm(true)}>
-                <Play size={18} fill="currentColor" aria-hidden="true" />
-                Watch the film
-              </button>
+              <p>Press the sun to watch the aftermovie, or sail on through the veil.</p>
             </Caption>
           </div>
 
-          <button ref={play} type="button" tabIndex={-1} onClick={() => setFilm(true)} aria-label="Play the LeadCS 12.0 aftermovie" className="voyage__play">
+          <button ref={play} type="button" onClick={() => setFilm(true)} aria-label="Play the LeadCS 12.0 aftermovie" className="voyage__play sun-seal">
             <Play size={28} fill="currentColor" aria-hidden="true" />
           </button>
         </div>

@@ -134,6 +134,8 @@ export const FACIS: Person[] = Array.from({ length: 8 }, (_, i) => ({ name: 'To 
 
 export type MerchItem = {
   name: string;
+  /** The garment in assets/models/merch.bin; its print is assets/merch/<model>.webp. */
+  model: 'tee' | 'hoodie' | 'tote' | 'cap';
   note: string;
   /** [front, back], cut out on a transparent background, 880 x 1040. */
   images: [string, string];
@@ -141,10 +143,10 @@ export type MerchItem = {
 
 /** PLACEHOLDER designs, printed on stock garments. Swap the pictures in public/assets/merch for the real ones. */
 export const MERCH: MerchItem[] = [
-  { name: 'Prophecy Tee', note: 'T-shirt', images: ['/assets/merch/tee-front.webp', '/assets/merch/tee-back.webp'] },
-  { name: 'Dune Hoodie', note: 'Heavyweight hoodie', images: ['/assets/merch/hoodie-front.webp', '/assets/merch/hoodie-back.webp'] },
-  { name: 'Cartouche Tote', note: 'Tote bag', images: ['/assets/merch/tote-front.webp', '/assets/merch/tote-back.webp'] },
-  { name: 'Sun Disk Cap', note: 'Embroidered cap', images: ['/assets/merch/cap-front.webp', '/assets/merch/cap-back.webp'] },
+  { name: 'Prophecy Tee', model: 'tee', note: 'T-shirt', images: ['/assets/merch/tee-front.webp', '/assets/merch/tee-back.webp'] },
+  { name: 'Dune Hoodie', model: 'hoodie', note: 'Heavyweight hoodie', images: ['/assets/merch/hoodie-front.webp', '/assets/merch/hoodie-back.webp'] },
+  { name: 'Cartouche Tote', model: 'tote', note: 'Tote bag', images: ['/assets/merch/tote-front.webp', '/assets/merch/tote-back.webp'] },
+  { name: 'Sun Disk Cap', model: 'cap', note: 'Embroidered cap', images: ['/assets/merch/cap-front.webp', '/assets/merch/cap-back.webp'] },
 ];
 
 /* ---------- Intro (Enter gate, night desert prologue, then a "<presenter> presents" page before the hero) ---------- */

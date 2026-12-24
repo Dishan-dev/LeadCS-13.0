@@ -62,15 +62,23 @@ export default function Cursor() {
         setMode(next);
       }
     };
+    // the thing under the pointer has moved away
+    const onScroll = () => {
+      if (!modeRef.current) return;
+      modeRef.current = '';
+      setMode('');
+    };
     const onLeave = () => setVisible(false);
     const onEnter = () => {
       if (moved) setVisible(true);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
     document.documentElement.addEventListener('pointerenter', onEnter);
     return () => {
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('scroll', onScroll);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       document.documentElement.removeEventListener('pointerenter', onEnter);
       document.documentElement.classList.remove('has-custom-cursor');

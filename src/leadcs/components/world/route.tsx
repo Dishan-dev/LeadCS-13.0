@@ -52,8 +52,8 @@ export function captionsIn(stage: HTMLElement) {
 export function Marker({ id, route, from, to }: { id: string; route: { progressAt: (stop: number) => number }; from: number; to: number }) {
   const start = route.progressAt(from);
   const style: CSSProperties = {
-    top: `calc((100% - 100svh) * ${start.toFixed(4)})`,
-    height: `calc((100% - 100svh) * ${(route.progressAt(to) - start).toFixed(4)})`,
+    top: `calc((100% - 100lvh) * ${start.toFixed(4)})`,
+    height: `calc((100% - 100lvh) * ${(route.progressAt(to) - start).toFixed(4)})`,
   };
   return <div id={id} aria-hidden="true" className="pointer-events-none absolute inset-x-0" style={style} />;
 }

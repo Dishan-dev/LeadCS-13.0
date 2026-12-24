@@ -4,15 +4,19 @@ import { NAV, PAGES, SITE } from '../data';
 import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
 import GoldButton from './GoldButton';
 import Logo from './Logo';
-import { canRun3D, joinWorld } from './world/can';
+import { setRiver } from '../lib/riverSound';
+import { canRun3D, clamp01, joinWorld } from './world/can';
 
 /** 0 = the river is dark, 1 = the sky is full of lanterns. */
-const risen = (r: DOMRect, vh: number) => (prefersReducedMotion() ? 1 : Math.min(1, Math.max(0, (vh * 0.1 - r.top) / (r.height - vh))));
+export const risen = (r: DOMRect, vh: number) => (prefersReducedMotion() ? 1 : Math.min(1, Math.max(0, (vh * 0.1 - r.top) / (r.height - vh))));
 
 const isSet = (href: string) => href !== '' && href !== '#';
 
-/** The last scene: the river again, at night. One lantern is lit from the boat, then the whole sky; the page ends here. */
-export default function Contact() {
+/**
+ * The last screen: the river again, at night. One lantern is lit from the boat, then the whole sky; the page ends here.
+ * On the home page the evening scene lies behind it already (`shared`).
+ */
+export default function Contact({ shared = false }: { shared?: boolean }) {
   const crown = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [still, setStill] = useState(() => !canRun3D());
@@ -21,7 +25,7 @@ export default function Contact() {
   const hasMail = !SITE.email.endsWith('.example');
 
   useEffect(() => {
-    if (still) return;
+    if (still || shared) return;
     const el = crown.current!;
     let leave: (() => void) | undefined;
     const join = () =>
@@ -33,20 +37,20 @@ export default function Contact() {
         ease: 0.01,
         locate: (vh) => {
           const r = el.getBoundingClientRect();
-          // on the home page it lies under the questions until they have scrolled off it
-          return { on: r.top < (onHome ? 0 : vh) && r.bottom > 0, at: risen(r, vh) };
+          return { on: r.top < vh && r.bottom > 0, at: 1 + risen(r, vh) };
         },
-        onFrame: () => undefined,
+        onAway: () => setRiver('night', 0),
+        onFrame: (at) => setRiver('night', 0.8 * clamp01((at - 1) * 4)),
         onFail: () => setStill(true),
-      }, onHome));
-    // on the home page it queues behind the other scenes; elsewhere it waits until the visitor is on the way down
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && join(), { rootMargin: onHome ? '900% 0px' : '200% 0px' });
+      }));
+    // built once the visitor is on the way down
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && join(), { rootMargin: '200% 0px' });
     io.observe(el);
     return () => {
       io.disconnect();
       leave?.();
     };
-  }, [still, onHome]);
+  }, [still, shared]);
 
   useEffect(() => {
     const scene = crown.current!;
@@ -71,10 +75,10 @@ export default function Contact() {
   }, []);
 
   return (
-    <footer className={`ending ${onHome && !still ? 'ending--under' : ''}`}>
+    <footer className={`ending ${shared ? 'ending--shared' : ''}`}>
       <div ref={crown} className="crown">
         <div className="crown__stage">
-          {still ? <div aria-hidden="true" className="poster" style={{ backgroundImage: 'url(/assets/posters/night.webp)' }} /> : <div ref={host} className="world" />}
+          {shared ? null : still ? <div aria-hidden="true" className="poster" style={{ backgroundImage: 'url(/assets/posters/night.webp)' }} /> : <div ref={host} className="world" />}
           <div aria-hidden="true" className="crown__shade" />
           <div data-crown-ui className="crown__ui">
             <h2 className="section-title">

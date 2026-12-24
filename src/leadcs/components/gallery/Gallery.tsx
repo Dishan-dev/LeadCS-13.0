@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { FLOORS, SCREENS, SCROLL, placeOf, screenOf } from '../../gallery';
 import { getLenis, isFinePointer, prefersReducedMotion, scrollToTarget } from '../../lib/motion';
 import type { GalleryStage } from './GalleryStage';
@@ -47,11 +48,14 @@ export default function Gallery() {
       .then(({ GalleryStage }) => {
         if (gone) return;
         const s = new GalleryStage(canvas, () => (canvas.style.opacity = '1'), giveUp);
-        s.onHot = (n) => canvas.setAttribute('data-cursor', n ? 'link' : '');
+        // the pointer itself says DRAG until the visitor has done it once
+        s.onHot = (n) => (hot = Boolean(n));
         stage.current = s;
       })
       .catch(giveUp);
     let last = -2;
+    let hot = false;
+    let next = Infinity;
     const tick = () => {
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
@@ -64,7 +68,20 @@ export default function Gallery() {
       const top = SCREENS - SCROLL.end;
       const up = clamp((s - SCROLL.queen - SCROLL.flight * 0.85) / 0.25) * (1 - clamp((s - top - 0.1) / 0.3));
       fade(rail, up);
-      fade(hint, up * (1 - clamp((s - SCROLL.queen - SCROLL.flight - 0.9) / 0.4)));
+      fade(hint, up);
+      const st = stage.current;
+      if (st) {
+        const now = performance.now();
+        hint.toggleAttribute('data-done', st.turned);
+        const cursor = up > 0.5 && !st.turned ? 'drag' : hot ? 'link' : '';
+        if (canvas.dataset.cursor !== cursor) canvas.dataset.cursor = cursor;
+        // the tower swings a little by itself, and again every now and then, until somebody takes over
+        if (up < 0.9 || st.turned) next = now + 700;
+        else if (now > next) {
+          next = now + 7500;
+          gsap.timeline().to(st, { sway: 0.3, duration: 1, ease: 'sine.inOut' }).to(st, { sway: -0.22, duration: 1.3, ease: 'sine.inOut' }).to(st, { sway: 0, duration: 1, ease: 'sine.inOut' });
+        }
+      }
       fade(end, clamp((s - top - 0.4) / 0.35));
       fade(dark, clamp((s - SCREENS) / 0.5));
       let f = 0;
@@ -144,9 +161,18 @@ export default function Gallery() {
                 See them side by side
               </button>
             </nav>
-            <p data-hint className="tower__hint">
-              {isFinePointer() ? 'Drag to look around. Click a photo to open it.' : 'Swipe to look around, tap to open.'}
-            </p>
+            <div data-hint className="tower__turn">
+              <button type="button" aria-label="Turn the tower left" onClick={() => stage.current?.turn(-1)}>
+                <ChevronLeft size={26} aria-hidden="true" />
+              </button>
+              <p>
+                <b>{isFinePointer() ? 'Drag to turn the tower' : 'Swipe to turn the tower'}</b>
+                <span>{isFinePointer() ? 'Click a photo to open it' : 'Tap a photo to open it'}</span>
+              </p>
+              <button type="button" aria-label="Turn the tower right" onClick={() => stage.current?.turn(1)}>
+                <ChevronRight size={26} aria-hidden="true" />
+              </button>
+            </div>
             <div data-end className="tower__end">
               <p>This year, you are in the picture.</p>
             </div>

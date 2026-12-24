@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { SITE } from '../data';
-import { getLenis } from '../lib/motion';
+import { getLenis, prefersReducedMotion } from '../lib/motion';
 import { fadeInAfterVideo, fadeOutForVideo } from '../lib/audio';
 
 type Props = { open: boolean; onClose: () => void };
@@ -13,6 +13,7 @@ export default function AftermovieModal({ open, onClose }: Props) {
   const closeBtn = useRef<HTMLButtonElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
   const ytId = SITE.aftermovieYoutubeId;
+  const reduce = prefersReducedMotion();
 
   useEffect(() => {
     if (!open) return;
@@ -67,9 +68,14 @@ export default function AftermovieModal({ open, onClose }: Props) {
             <X size={22} />
           </button>
 
-          <div
+          {/* the painted linen comes alive: the picture opens from the middle, inside a gold frame */}
+          <motion.div
             onClick={(e) => e.stopPropagation()}
-            className="relative z-10 aspect-video w-full max-w-[1280px] overflow-hidden rounded-[16px] bg-black shadow-[0_32px_100px_-20px_rgba(0,0,0,0.85)]"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0% 50% 0% 50%)', scale: 0.94 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, clipPath: 'inset(-20% -20% -20% -20%)', scale: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.25 } }}
+            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+            className="film-frame relative z-10 aspect-video w-full max-w-[min(1200px,calc((100svh-120px)*16/9))] bg-black"
           >
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
@@ -78,7 +84,7 @@ export default function AftermovieModal({ open, onClose }: Props) {
               allowFullScreen
               className="block h-full w-full border-0"
             />
-          </div>
+          </motion.div>
         </div>
       )}
     </AnimatePresence>,

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { MerchItem } from '../../data';
-import { clamp01, live, type Kit, type Steps } from '../world/kit';
+import { live, type Kit, type Steps } from '../world/kit';
 
 const RELIEF = '/assets/sri-lanka-relief.webp';
 
@@ -43,47 +43,33 @@ export function* buildIsland(kit: Kit, height: number): Steps<{ group: THREE.Gro
   return { group, places };
 }
 
-/** How much each piece is filled out, in the order of MERCH: shirts a little, a cap a lot. */
-const FULL = [0.2, 0.25, 0.13, 0.42];
+/** How tall each piece stands on its pedestal. */
+const TALL = { tee: 2.3, hoodie: 2.65, tote: 2.6, cap: 1.25 };
 
-/**
- * One merch piece as a solid thing that can turn: its front and back pictures, each puffed up from its own outline
- * (the further from the edge, the fuller) and closed along the rim. About 1.9 tall, standing on y = 0, facing +z.
- */
-export function* buildRelic(kit: Kit, item: MerchItem, index: number): Steps<THREE.Group> {
+/** One merch piece, a real garment that can be turned all the way round. It hangs just above y = 0, facing +z. */
+export function* buildRelic(kit: Kit, item: MerchItem): Steps<THREE.Group> {
+  const models = yield* kit.models('merch');
+  const geo = models[item.model].clone();
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox!;
+  const k = TALL[item.model] / (max.y - min.y);
+  geo.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(k, k, k);
+  const map = kit.tex(`/assets/merch/${item.model}.webp`);
+  // some light of its own keeps the dye true under orange torches
+  const cloth = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.94, side: THREE.DoubleSide });
+  // where the picture is half see-through, there is gold on the cloth; the inside of it is in shadow
+  cloth.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  float ink = smoothstep(0.9, 0.6, texture2D(map, vMapUv).a);\n  if (!gl_FrontFacing) diffuseColor.rgb *= 0.3;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.3, ink);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= gl_FrontFacing ? 1.0 + ink : 0.15;');
+  };
+  cloth.customProgramCacheKey = () => 'cloth';
+  const m = new THREE.Mesh(geo, cloth);
+  m.position.y = 0.1;
+  m.userData.keep = true;
   const group = new THREE.Group();
-  const H = 1.95;
-  const W = (H * 880) / 1040;
-  const nx = 66;
-  const ny = 78;
-  const row = nx + 1;
-  let floor = 1;
-  for (const [side, src] of item.images.entries()) {
-    const map = kit.tex(src);
-    yield kit.loaded(src);
-    const px = kit.pixels(src, row, ny + 1);
-    // distance to the outline, swept once each way
-    const d = new Float32Array(row * (ny + 1)).map((_, i) => (px[i * 4 + 3] > 128 ? 1e3 : 0));
-    const at = (x: number, y: number) => (x < 0 || y < 0 || x > nx || y > ny ? 0 : d[y * row + x]);
-    for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) d[y * row + x] = Math.min(at(x, y), at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.41, at(x + 1, y - 1) + 1.41);
-    for (let y = ny; y >= 0; y--) for (let x = nx; x >= 0; x--) d[y * row + x] = Math.min(at(x, y), at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.41, at(x - 1, y + 1) + 1.41);
-    yield;
-    const geo = new THREE.PlaneGeometry(W, H, nx, ny);
-    const pos = geo.attributes.position;
-    const depth = FULL[index] ?? 0.2;
-    for (let i = 0; i < pos.count; i++) {
-      const k = clamp01(d[i] / 13);
-      pos.setZ(i, d[i] ? depth * Math.sqrt(k * (2 - k)) - 0.012 : -0.03);
-      if (d[i]) floor = Math.min(floor, pos.getY(i));
-    }
-    geo.computeVertexNormals();
-    // some light of its own keeps the dye true under orange torches
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.34, alphaTest: 0.5, roughness: 0.9 }));
-    m.rotation.y = side ? Math.PI : 0;
-    group.add(m);
-    yield;
-  }
-  for (const m of group.children) m.position.y = -floor;
+  group.add(m);
   return group;
 }
 

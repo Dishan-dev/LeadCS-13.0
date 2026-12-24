@@ -698,7 +698,7 @@ button.nav-stone:hover {
 .crown__stage {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: 100lvh;
   overflow: hidden;
 }
 .crown__canvas {
@@ -1429,13 +1429,81 @@ button.nav-stone:hover {
 .tower__swap:hover {
   color: #ffcf6e;
 }
-.tower__hint {
+.tower__turn {
   position: absolute;
   inset: auto 0 clamp(20px, 5svh, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
   text-align: center;
-  color: #fff1d6;
-  text-shadow: 0 1px 10px #000, 0 0 30px #000;
   pointer-events: none;
+  isolation: isolate;
+}
+.tower__turn::before {
+  /* readable over any photo */
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -60px 26% -90px;
+  background: radial-gradient(closest-side, rgba(10, 6, 5, 0.94) 35%, transparent);
+  transition: opacity 0.5s ease;
+}
+.tower__turn p {
+  transition: opacity 0.5s ease;
+  text-shadow: 0 1px 10px rgba(8, 4, 2, 0.95);
+}
+.tower__turn b {
+  display: block;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(1.25rem, 1.9vw, 1.7rem);
+  color: #ffcf6e;
+}
+.tower__turn span {
+  color: #fff1d6;
+}
+.tower__turn button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: #2a1405;
+  background: linear-gradient(180deg, rgba(255, 240, 190, 0.5), transparent 50%, rgba(110, 58, 2, 0.4)), var(--leaf) center / 220px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.7);
+  pointer-events: auto;
+  transition: translate 0.4s var(--ease-expo), box-shadow 0.3s ease;
+}
+.tower__turn button:hover,
+.tower__turn button:focus-visible {
+  box-shadow: 0 0 0 3px #ffd883, 0 8px 26px rgba(0, 0, 0, 0.7);
+}
+.tower__turn button:first-child:hover {
+  translate: -5px 0;
+}
+.tower__turn button:last-child:hover {
+  translate: 5px 0;
+}
+/* until it is found out, the arrows pull outward */
+.tower__turn:not([data-done]) svg {
+  animation: pull 1.5s ease-in-out infinite;
+}
+.tower__turn button:first-child svg {
+  --pull: -5px;
+}
+.tower__turn button:last-child svg {
+  --pull: 5px;
+}
+@keyframes pull {
+  50% {
+    translate: var(--pull) 0;
+  }
+}
+.tower__turn[data-done] p,
+.tower__turn[data-done]::before {
+  opacity: 0;
 }
 .tower__end {
   position: absolute;
@@ -1646,9 +1714,18 @@ button.nav-stone:hover {
   .tower__swap {
     margin: 0;
   }
-  .tower__hint {
+  .tower__turn {
     bottom: calc(92px + env(safe-area-inset-bottom));
+    justify-content: space-between;
+    gap: 10px;
     padding: 0 var(--pad);
+  }
+  .tower__turn::before {
+    inset: -70px -10%;
+  }
+  .tower__turn button {
+    width: 48px;
+    height: 48px;
   }
   .flat__rows {
     gap: 6px;
@@ -1677,13 +1754,14 @@ button.nav-stone:hover {
 .voyage__stage {
   position: sticky;
   top: 0;
-  height: 100svh;
+  /* as tall as the screen without the phone's address bar, so nothing is redrawn when that comes and goes */
+  height: 100lvh;
   overflow: hidden;
   touch-action: pan-y;
 }
 /* starts exactly where the river stops, on the same picture; see-through until its own scene is drawn in it */
 .voyage--temple {
-  margin-top: -100svh;
+  margin-top: -100lvh;
   background: none;
   pointer-events: none;
 }
@@ -1692,7 +1770,7 @@ button.nav-stone:hover {
 }
 .voyage__route {
   position: absolute;
-  inset: 0 0 100svh;
+  inset: 0 0 100lvh;
   pointer-events: none;
 }
 .world,
@@ -1747,7 +1825,8 @@ button.nav-stone:hover {
 }
 .voyage__words {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100svh;
   pointer-events: none;
   text-shadow: 0 1px 14px rgba(8, 4, 2, 0.85);
 }
@@ -1903,35 +1982,198 @@ button.nav-stone:hover {
   }
 }
 
-/* What comes after the temple rises over it like dusk, and lifts off the lantern night the same way: no edges. */
-.over-world {
+/* Evening: one scene behind the questions and the last screen (night/Evening.tsx). It starts where the temple's light ends. */
+.evening {
   position: relative;
   z-index: 2;
-  margin-top: -100svh;
+  margin-top: -100lvh;
+}
+.evening--plain {
+  margin-top: 0;
   background: var(--color-night);
 }
-.over-world::before,
-.over-world::after {
-  content: '';
+.evening__stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  margin-bottom: -100lvh;
+}
+.ending--shared {
+  background: none;
+}
+.tablets {
+  position: relative;
+  padding: 100svh var(--pad) 60svh;
+}
+.tablets__anchor {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 55svh;
+  inset: 100svh 0 0;
   pointer-events: none;
 }
-.over-world::before {
-  bottom: 100%;
-  background: linear-gradient(0deg, var(--color-night), rgba(10, 6, 5, 0.72) 35%, transparent);
+.tablets__in > .section-title,
+.tablets__in > p {
+  text-align: center;
+  text-shadow: 0 2px 18px rgba(50, 10, 4, 0.75);
 }
-.over-world::after {
-  top: 100%;
-  background: linear-gradient(180deg, var(--color-night), rgba(10, 6, 5, 0.72) 35%, transparent);
+.tablets__in > .section-title .metal-gold {
+  text-shadow: none;
 }
-.ending--under {
-  margin-top: -100svh;
+.tablets__in > p {
+  margin-top: 0.5rem;
+  font-weight: 600;
+  font-size: clamp(1.05rem, 1.25vw, 1.2rem);
+  color: #fff0d2;
 }
-.ending--under > .crown {
-  height: 330svh;
+.tablets ul {
+  display: grid;
+  gap: 26px;
+  max-width: 1500px;
+  margin: clamp(20px, 3.6svh, 40px) auto 0;
+}
+@media (min-width: 700px) {
+  .tablets ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* all six on one screen, which stays while the sun goes down */
+@media (min-width: 1100px) {
+  .tablets ul {
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(16px, 2.6svh, 28px) clamp(20px, 2vw, 34px);
+  }
+}
+@media (min-width: 1100px) and (min-height: 660px) {
+  .tablets {
+    height: 330svh;
+    padding-bottom: 0;
+  }
+  .tablets__in {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding: 76px 0 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .tablets__in > .section-title {
+    font-size: clamp(2rem, min(4vw, 7.4svh), 4rem);
+  }
+}
+.tablet-shadow {
+  position: relative;
+  display: flex;
+  filter: drop-shadow(0 3px 0 #5b2d18);
+}
+/* the soft shadow as a box shadow: a blurred drop-shadow this large froze the page the first time it was drawn */
+.tablet-shadow::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  z-index: -1;
+  border-radius: 16px;
+  box-shadow: 0 22px 44px 8px rgba(20, 4, 6, 0.44);
+}
+.tablet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  color: #32150a;
+  text-shadow: 0 1px 0 rgba(255, 214, 158, 0.6);
+  background:
+    linear-gradient(165deg, rgba(255, 196, 122, 0.5), rgba(196, 98, 46, 0.3) 55%, rgba(92, 34, 20, 0.5)),
+    url('/assets/tomb/old_sandstone_02_diff.webp') center / 520px;
+  box-shadow: inset 0 3px 2px rgba(255, 226, 176, 0.75), inset 4px 0 5px rgba(255, 210, 150, 0.25), inset -5px -9px 14px rgba(60, 20, 8, 0.5);
+}
+/* chipped by time, each in its own way */
+.tablet--1 { clip-path: polygon(0 14px, 9px 4px, 26px 0, 62% 0, 64% 5px, 67% 1px, calc(100% - 16px) 0, 100% 12px, 100% 58%, calc(100% - 6px) 61%, 100% 65%, 100% calc(100% - 26px), calc(100% - 12px) calc(100% - 9px), calc(100% - 34px) 100%, 14px 100%, 0 calc(100% - 10px), 0 36%, 5px 33%, 0 30%); }
+.tablet--2 { clip-path: polygon(0 8px, 12px 0, 28% 0, 30% 6px, 33% 0, calc(100% - 38px) 0, calc(100% - 20px) 9px, 100% 30px, 100% calc(100% - 12px), calc(100% - 10px) 100%, 58% 100%, 56% calc(100% - 6px), 53% 100%, 28px 100%, 8px calc(100% - 7px), 0 calc(100% - 24px), 0 70%, 6px 67%, 0 64%); }
+.tablet--3 { clip-path: polygon(0 28px, 10px 10px, 32px 0, calc(100% - 12px) 0, 100% 10px, 100% 34%, calc(100% - 7px) 37%, 100% 41%, 100% calc(100% - 14px), calc(100% - 14px) 100%, 36% 100%, 34% calc(100% - 5px), 30% 100%, 12px 100%, 0 calc(100% - 16px)); }
+.tablet h3 {
+  flex: 1;
+}
+.tablet__question {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  gap: 1rem;
+  padding: clamp(14px, 2.4svh, 24px) 24px clamp(10px, 1.6svh, 16px);
+  text-align: left;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(1.15rem, 1.25vw, 1.35rem);
+  line-height: 1.25;
+  text-wrap: balance;
+  outline-offset: -8px;
+}
+/* the whole tablet can be pressed; once open, only the question, so the answer can be selected */
+.tablet__question[aria-expanded='false']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.tablet__question:focus-visible {
+  outline: 3px solid #7a2a10;
+  border-radius: 14px;
+}
+.tablet__sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 54px;
+  border-radius: 21px;
+  font-family: 'Noto Sans Egyptian Hieroglyphs', serif;
+  font-weight: 400;
+  font-size: 25px;
+  line-height: 1;
+  color: #ffd27a;
+  text-shadow: 0 1px 2px rgba(20, 6, 2, 0.9);
+  background: #1d4a5c;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6), 0 0 0 3px #d9983a, 0 2px 0 3px rgba(255, 226, 176, 0.55);
+}
+.tablet__niche {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 118px;
+  margin: 0 18px 20px;
+  border-radius: 5px;
+  background: rgba(255, 216, 156, 0.4);
+  box-shadow: inset 0 5px 9px rgba(50, 16, 6, 0.6), inset 0 -1px 0 rgba(255, 224, 176, 0.65);
+}
+.tablet__niche p {
+  padding: clamp(10px, 1.7svh, 18px) 18px;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.5;
+  visibility: hidden;
+  transition: visibility 0s 1s;
+}
+.tablet__niche p[data-open] {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.tablet__sand {
+  position: absolute;
+  inset: -7px;
+  width: calc(100% + 14px);
+  height: calc(100% + 14px);
+  font-family: var(--font-monument);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(56, 18, 6, 0.65));
+  transition: filter 0.4s ease;
+}
+@media (hover: hover) {
+  .tablet:hover .tablet__question[aria-expanded='false'] {
+    color: #6d1f08;
+  }
+  .tablet:hover .tablet__sand {
+    filter: drop-shadow(0 2px 2px rgba(56, 18, 6, 0.65)) brightness(1.08);
+  }
 }
 /* the 3D letters carry the name; the invitation stands beneath them */
 @media (min-aspect-ratio: 1/1) {
@@ -1949,4 +2191,74 @@ button.nav-stone:hover {
 }
 .ending .crown__shade {
   background: linear-gradient(0deg, rgba(10, 6, 5, 0.94), rgba(10, 6, 5, 0.5) 30%, transparent 56%);
+}
+/* the words under the painted veil */
+.voyage__veil {
+  inset: auto var(--pad) clamp(24px, 6svh, 62px);
+  text-align: center;
+}
+.voyage__veil .section-title {
+  font-size: clamp(1.9rem, min(3.9vw, 7.6svh), 4rem);
+}
+.voyage__veil p {
+  margin-top: 0.8rem;
+  font-weight: 500;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  color: #fbeccd;
+}
+/* the sun on the veil: press it and the film opens */
+.sun-seal {
+  background: radial-gradient(circle at 42% 34%, #fff0bf, #ecb545 55%, #a9651a);
+  box-shadow: 0 0 0 6px rgba(29, 74, 92, 0.85), 0 0 0 9px #e0a640, 0 0 60px 14px rgba(255, 170, 70, 0.55);
+  transition: box-shadow 0.4s ease;
+}
+.sun-seal:hover,
+.sun-seal:focus-visible {
+  box-shadow: 0 0 0 8px rgba(29, 74, 92, 0.9), 0 0 0 12px #ffd27a, 0 0 90px 28px rgba(255, 180, 80, 0.8);
+}
+.film-frame {
+  box-shadow: 0 0 0 3px #7a4312, 0 0 0 8px #e0a640, 0 0 0 11px #5b2f0e, 0 0 120px 10px rgba(255, 160, 60, 0.35);
+}
+/* "drag to spin": below the thing itself, on phones above it, until somebody has done it */
+.voyage__spin {
+  top: clamp(96px, 15svh, 140px);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  color: #ffcf6e;
+}
+.voyage__spin svg {
+  animation: spin-hint 1.8s ease-in-out infinite;
+}
+@keyframes spin-hint {
+  0%,
+  100% {
+    translate: -7px 0;
+  }
+  50% {
+    translate: 7px 0;
+  }
+}
+[data-turned] .voyage__spin {
+  display: none;
+}
+@media (min-width: 900px) {
+  .voyage__spin {
+    top: auto;
+    bottom: clamp(20px, 4svh, 44px);
+  }
+  .voyage__spin--map {
+    left: 50%;
+  }
+}
+a,
+button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }

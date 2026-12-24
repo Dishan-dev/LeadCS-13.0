@@ -7,6 +7,27 @@ import { SITE } from '../data';
 let audio: HTMLAudioElement | null = null;
 
 const BASE_VOLUME = 0.45;
+/** Below 1 while the river is heard, so the music makes room for the water. */
+let duck = 1;
+const volume = () => BASE_VOLUME * duck;
+
+/** What the visitor chose, and where in the piece they are, kept from page to page. */
+const CHOICE = 'leadcs-sound';
+const PLACE = 'leadcs-sound-at';
+const recall = (key: string) => {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const keep = (key: string, value: string) => {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    // private window: it just starts afresh on the next page
+  }
+};
 let fadeRaf = 0;
 /** Bumped on every fade request, so a slow `play()` can't override a newer fade. */
 let fadeToken = 0;
@@ -20,7 +41,9 @@ function get() {
   if (!audio) {
     audio = new Audio(SITE.ambientAudioSrc);
     audio.loop = true;
-    audio.volume = BASE_VOLUME;
+    audio.volume = volume();
+    audio.currentTime = Number(recall(PLACE)) || 0;
+    window.addEventListener('pagehide', () => audio && keep(PLACE, audio.currentTime.toFixed(1)));
     audio.addEventListener('play', () => emit(true));
     audio.addEventListener('pause', () => emit(false));
   }
@@ -50,7 +73,7 @@ export function playMusic() {
   cancelAnimationFrame(fadeRaf);
   fadeToken++;
   resumeAfterVideo = false;
-  a.volume = BASE_VOLUME;
+  a.volume = volume();
   return a.play().then(() => true).catch(() => false);
 }
 
@@ -62,8 +85,35 @@ export function pauseMusic() {
 }
 
 export function toggleMusic() {
-  if (isMusicOn()) pauseMusic();
-  else void playMusic();
+  const on = !isMusicOn();
+  keep(CHOICE, on ? 'on' : 'off');
+  if (on) void playMusic();
+  else pauseMusic();
+}
+
+/**
+ * On the pages without a gate: the music goes on where it was, unless the visitor switched it off. Browsers only allow
+ * sound after a first touch, click or key, so if it may not start at once it starts with that.
+ */
+export function welcomeMusic() {
+  if (recall(CHOICE) === 'off') return () => undefined;
+  const signs = ['pointerup', 'keydown'] as const;
+  const stop = () => signs.forEach((n) => window.removeEventListener(n, start, true));
+  function start(e: Event) {
+    // the sound button speaks for itself
+    if ((e.target as Element | null)?.closest?.('[data-sound]')) return stop();
+    void playMusic().then((ok) => ok && stop());
+  }
+  signs.forEach((n) => window.addEventListener(n, start, true));
+  void playMusic().then((ok) => ok && stop());
+  return stop;
+}
+
+/** Lower the music (1 = normal) while another sound is in front. */
+export function duckMusic(to: number) {
+  if (Math.abs(to - duck) < 0.01) return;
+  duck = to;
+  if (audio && !audio.paused && !resumeAfterVideo) fadeTo(audio, volume(), 1200);
 }
 
 /** Fade the music out (then pause) when a video starts playing. */
@@ -84,9 +134,9 @@ export function fadeInAfterVideo(ms = 1600) {
   if (a.paused) a.volume = 0;
   a.play()
     .then(() => {
-      if (token === fadeToken) fadeTo(a, BASE_VOLUME, ms);
+      if (token === fadeToken) fadeTo(a, volume(), ms);
     })
     .catch(() => {
-      a.volume = BASE_VOLUME;
+      a.volume = volume();
     });
 }

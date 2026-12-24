@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, MoveHorizontal } from 'lucide-react';
 import { MERCH, PARTNERS, SITE, VENUE } from '../../data';
 import Viewer from '../gallery/Viewer';
+import { setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld } from '../world/can';
 import { Caption, Marker, captionsIn } from '../world/route';
 import type { JourneyScene } from './JourneyScene';
@@ -29,11 +30,12 @@ export default function Journey({ onFail }: { onFail: () => void }) {
       ease: 0.004,
       locate: (vh) => {
         const r = el.getBoundingClientRect();
-        // the last screen of this section is spent under the one that comes up over it
-        return { on: r.top <= 0 && r.bottom > vh, at: TEMPLE.stopAt(clamp01(-r.top / (r.height - 2 * vh))) };
+        return { on: r.top <= 0 && r.bottom > vh, at: TEMPLE.stopAt(clamp01(-r.top / (r.height - st.offsetHeight))) };
       },
+      onAway: () => setRiver('temple', 0),
       onFrame: (at) => {
         showCaptions(at);
+        setRiver('temple', 0.62 * clamp01((AT_SEAL + 0.4 - at) / 0.9), 1);
         const s = scene.current;
         const button = seal.current!;
         // keep the button exactly over the carved seal
@@ -54,26 +56,28 @@ export default function Journey({ onFail }: { onFail: () => void }) {
     const spot = (e: PointerEvent | MouseEvent): [number, number] => [(e.clientX / st.clientWidth) * 2 - 1, 1 - (e.clientY / st.clientHeight) * 2];
     const free = (e: Event) => scene.current && !(e.target as Element).closest('a, button');
     let grabbed = false;
+    let last = 0;
     const onMove = (e: PointerEvent) => {
       const s = scene.current;
       if (grabbed && s) {
-        s.spin = e.movementX * 0.006;
-        s.turn += s.spin;
+        s.pull(e.clientX - last);
+        last = e.clientX;
         return;
       }
-      const over = free(e) ? (s!.photoAt(...spot(e)) >= 0 ? 'view' : s!.onIsland(...spot(e)) ? 'drag' : '') : '';
+      const over = free(e) ? (s!.photoAt(...spot(e)) >= 0 ? 'view' : s!.canTurn(...spot(e)) ? 'drag' : '') : '';
       if (over) st.dataset.cursor = over;
       else delete st.dataset.cursor;
     };
     const onDown = (e: PointerEvent) => {
-      if (!free(e) || !scene.current!.onIsland(...spot(e))) return;
-      grabbed = scene.current!.held = true;
-      scene.current!.spin = 0;
+      if (!free(e) || !scene.current!.take(...spot(e))) return;
+      grabbed = true;
+      last = e.clientX;
+      st.dataset.turned = '';
       if (e.pointerType === 'mouse') e.preventDefault();
     };
     const onUp = () => {
       grabbed = false;
-      if (scene.current) scene.current.held = false;
+      scene.current?.letGo();
     };
     const onClick = (e: MouseEvent) => {
       const hit = free(e) ? scene.current!.photoAt(...spot(e)) : -1;
@@ -96,7 +100,7 @@ export default function Journey({ onFail }: { onFail: () => void }) {
 
   return (
     <>
-      <section ref={root} aria-label="Through the temple: last year, our partners, the venue and the merch" className="voyage voyage--temple" style={{ height: `${TEMPLE.length + 200}svh` }}>
+      <section ref={root} aria-label="Through the temple: last year, our partners, the venue and the merch" className="voyage voyage--temple" style={{ height: `calc(${TEMPLE.length}svh + 100lvh)` }}>
         <div className="voyage__route">
           <Marker route={TEMPLE} id="showcase" from={AT_PHOTO[0]} to={AT_PHOTO[AT_PHOTO.length - 1]} />
           <Marker route={TEMPLE} id="partners" from={AT_PARTNERS[0]} to={AT_PARTNERS[AT_PARTNERS.length - 1]} />
@@ -153,6 +157,13 @@ export default function Journey({ onFail }: { onFail: () => void }) {
               </h2>
               <p>{VENUE.teaser}</p>
               <p className="voyage__dates">{VENUE.dates}</p>
+            </Caption>
+            {/* gone as soon as the visitor has turned something */}
+            <Caption from={AT_MAP} to={AT_MAP_END} className="voyage__spin voyage__spin--map">
+              <MoveHorizontal size={24} aria-hidden="true" /> Drag to turn the island
+            </Caption>
+            <Caption from={AT_RELIC[0]} to={AT_RELIC[AT_RELIC.length - 1]} className="voyage__spin">
+              <MoveHorizontal size={24} aria-hidden="true" /> Drag to spin it
             </Caption>
 
             {MERCH.map((item, i) => (

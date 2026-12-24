@@ -114,7 +114,7 @@ export default function Prologue() {
       else window.scrollTo(0, 0);
       st?.kill();
       lockScroll(false);
-      scene?.dispose();
+      scene?.retire();
       scene = null;
       window.dispatchEvent(new Event('leadcs:daylight'));
       ScrollTrigger.refresh();
@@ -123,7 +123,7 @@ export default function Prologue() {
     /** The corridor is done: pause scrolling, glide into the chamber, let the light swell, then "presents", then the hero. */
     const startAuto = () => {
       if (auto) return;
-      const end = el.offsetTop + el.offsetHeight - window.innerHeight;
+      const end = el.offsetTop + el.offsetHeight - stage.offsetHeight;
       auto = gsap.timeline({ onComplete: retire });
       lockScroll(true);
       const lenis = getLenis();
@@ -136,6 +136,7 @@ export default function Prologue() {
       auto
         .to(f, { t: 1, duration: FINALE_SECONDS, ease: 'power2.inOut', onUpdate: () => scene?.finale(f.t) })
         .to(cream, { opacity: 1, duration: 1.3, ease: 'power2.in' }, FINALE_SECONDS * 0.55)
+        .add(() => scene?.rest(), FINALE_SECONDS)
         .fromTo(presents, { autoAlpha: 0, y: 26, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.4, ease: 'power3.out' }, '+=0.2')
         .to(presents, { autoAlpha: 0, y: -30, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' }, `+=${PRESENTS_HOLD}`)
         .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut', onStart: () => void window.dispatchEvent(new Event('leadcs:landed')) }, '-=0.35')
@@ -198,12 +199,12 @@ export default function Prologue() {
 
   return (
     <section id="intro" ref={root} aria-label={`${INTRO.presenter} presents`} className="prologue relative z-10">
-      <div data-stage className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b]">
+      <div data-stage className="sticky top-0 h-[100lvh] w-full overflow-hidden bg-[#07060b]">
         <canvas data-tomb data-still="/assets/posters/gate.webp" className="absolute inset-0 h-full w-full" aria-hidden="true" />
         {/* the light at the end, same #F4E8D2 as the top of the hero's sky */}
         <div data-cream aria-hidden="true" className="absolute inset-0 bg-[#F4E8D2] opacity-0" />
 
-        <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[100svh] grid place-items-center px-6 text-center">
           {INTRO.narration.map((line, i) => (
             <p key={i} data-night-line={i + 1} className="night-line col-start-1 row-start-1 max-w-[22ch] opacity-0 md:max-w-[34ch]">
               {line}
@@ -217,7 +218,7 @@ export default function Prologue() {
           </div>
         </div>
 
-        <div data-night-cue className="pointer-events-none absolute inset-x-0 bottom-[max(5vh,26px)] flex flex-col items-center gap-2.5 opacity-0">
+        <div data-night-cue className="pointer-events-none absolute inset-x-0 bottom-[calc(100lvh-100svh+max(5svh,26px))] flex flex-col items-center gap-2.5 opacity-0">
           <span className="font-monument text-[11px] uppercase tracking-[0.4em] text-papyrus/80">Scroll to walk in</span>
           <span className="h-10 w-px overflow-hidden bg-papyrus/20">
             <span className="block h-1/2 w-full animate-[cue-drop_1.8s_ease-in-out_infinite] bg-gold" />

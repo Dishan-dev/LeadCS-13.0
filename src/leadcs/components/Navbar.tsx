@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
 import { NAV, PAGES } from '../data';
-import { isMusicOn, pauseMusic, toggleMusic } from '../lib/audio';
+import { isMusicOn, pauseMusic, toggleMusic, welcomeMusic } from '../lib/audio';
 import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
 import Logo from './Logo';
 
@@ -112,15 +112,13 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
         ScrollTrigger.refresh();
         return;
       }
-      // over the 3D world the last scene already lies beneath the questions: it counts once they have gone up
-      const under = document.querySelector('.ending--under') ? 'top -55%' : 'top 70%';
       triggers = NAV.filter(({ id }) => !PAGES[id]).map(({ id }) => {
         const el = document.getElementById(id);
         // a pinned section's spacer, and the whole coin scene for #contact (whose id marks only its last screen)
         const target = el?.closest('.pin-spacer, .crown') ?? el;
         return ScrollTrigger.create({
           trigger: target ?? `#${id}`,
-          start: id === 'contact' ? under : 'top 45%',
+          start: id === 'contact' ? 'top 70%' : 'top 45%',
           end: id === 'contact' ? 'bottom top' : 'bottom 45%',
           refreshPriority: -1,
           onToggle: (self) => self.isActive && setActive(id),
@@ -163,11 +161,14 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
     setMusicOn(isMusicOn());
     const onAudio = (e: Event) => setMusicOn(Boolean((e as CustomEvent<boolean>).detail));
     window.addEventListener('leadcs:audio', onAudio);
+    // on the home page the gate starts it
+    const settle = currentPage === 'home' ? undefined : welcomeMusic();
     return () => {
+      settle?.();
       window.removeEventListener('leadcs:audio', onAudio);
       pauseMusic();
     };
-  }, []);
+  }, [currentPage]);
 
   const hrefFor = (id: string) => {
     if (PAGES[id]) return PAGES[id];
@@ -202,8 +203,9 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
             type="button"
             onClick={toggleMusic}
             aria-pressed={musicOn}
-            aria-label={musicOn ? 'Mute ambient music' : 'Play ambient music'}
-            title={musicOn ? 'Mute ambient music' : 'Play ambient music'}
+            aria-label="Sound"
+            title={musicOn ? 'Turn the sound off' : 'Turn the sound on'}
+            data-sound=""
             className="nav-stone hidden h-12 w-12 place-items-center rounded-full sm:grid active:scale-95 md:h-[52px] md:w-[52px]"
           >
             <SineWave active={musicOn} />
@@ -291,7 +293,8 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                 exit={{ opacity: 0, y: -10, scale: 0.96 }}
                 transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                 onPointerLeave={() => setHovered(null)}
-                className="nav-stone nav-stone--menu absolute right-0 top-[calc(100%+12px)] w-[min(88vw,330px)] origin-top-right overflow-hidden rounded-[26px] p-2.5"
+                className="nav-stone nav-stone--menu absolute right-0 top-[calc(100%+12px)] w-[min(88vw,330px)] max-h-[calc(100svh-104px)] origin-top-right overflow-y-auto overscroll-contain rounded-[26px] p-2.5"
+                data-lenis-prevent=""
               >
                 <ul className="flex flex-col gap-0.5">
                   {NAV.map(({ id, label }, idx) => {
@@ -348,6 +351,19 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                       </motion.li>
                     );
                   })}
+                  {/* the round sound button does not fit next to the pills on a phone */}
+                  <li className="mt-1 border-t border-[#f0c463]/25 pt-1.5 sm:hidden">
+                    <button
+                      type="button"
+                      onClick={toggleMusic}
+                      aria-pressed={musicOn}
+                      data-sound=""
+                      className="flex h-12 w-full items-center justify-between rounded-full px-5 font-nav text-[15px] font-semibold uppercase tracking-[0.08em]"
+                    >
+                      Sound {musicOn ? 'on' : 'off'}
+                      <SineWave active={musicOn} />
+                    </button>
+                  </li>
                 </ul>
               </motion.div>
             )}

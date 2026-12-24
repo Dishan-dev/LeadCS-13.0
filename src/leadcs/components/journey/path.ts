@@ -93,8 +93,8 @@ export const AT_RELIC = MERCH.map((_, i) => {
   return add({
     scroll: 60,
     pos: v(relicX(i) - 4.5, 2.35, TREASURY_Z - s * 0.8),
-    look: v(relicX(i), 2.0, TREASURY_Z + s * 1.0),
-    lookTall: v(relicX(i), 1.6, TREASURY_Z + s * 1.95),
+    look: v(relicX(i), 2.2, TREASURY_Z + s * 1.0),
+    lookTall: v(relicX(i), 1.75, TREASURY_Z + s * 1.95),
   });
 });
 export const AT_CROWN = add({ scroll: 80, pos: v(CROWN_X - 6, 2.3, TREASURY_Z), look: v(CROWN_X, 2.5, TREASURY_Z) });

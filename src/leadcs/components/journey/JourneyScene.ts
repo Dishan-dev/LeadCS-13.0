@@ -33,6 +33,10 @@ const DOOR_H = 4.6;
 const ISLAND_H = 6.6;
 const ISLAND_AT = new THREE.Vector3(2.9, 4.45, CHAMBER_BACK + 1.2);
 
+/** Something the visitor can take hold of and turn: how far it is turned, and how fast it still spins. */
+type Hand = { turn: number; push: number; held: boolean };
+type Relic = Hand & { spin: THREE.Group; face: number; stop: number; /** Seconds since it was let go. */ rest: number };
+
 type Flame = { pos: THREE.Vector3; sprite: THREE.Sprite; base: number; seed: number; size: number };
 
 export class JourneyScene extends WorldScene {
@@ -52,16 +56,15 @@ export class JourneyScene extends WorldScene {
   private island!: THREE.Group;
   private places: THREE.Vector3[] = [];
   private pin!: THREE.Sprite;
-  private relics: { spin: THREE.Group; face: number; stop: number }[] = [];
+  private relics: Relic[] = [];
   private crown!: ReturnType<typeof buildCrown>;
   private sunlight!: THREE.Sprite;
   private dust!: THREE.Points;
   private ray = new THREE.Raycaster();
 
-  /** The visitor's hand on the island: how far it is turned, and how fast it still spins. */
-  turn = 0;
-  spin = 0;
-  held = false;
+  private land: Hand = { turn: 0, push: 0, held: false };
+  /** What the visitor is turning right now. */
+  private hand: Hand | null = null;
   /** Where they are along the route, for the page around it. */
   at = 0;
 
@@ -120,7 +123,7 @@ export class JourneyScene extends WorldScene {
     mesh(worldUV(new THREE.PlaneGeometry(40, 60).rotateX(-Math.PI / 2).translate(0, -STEPS * RISE, 37), 3), floor);
 
     /* ---------- the flooded hall the boat glides in through; the river scene ends in the same one ---------- */
-    this.boat = add(live(buildBoat(kit.pbr('dark_wooden_planks', 0xb88358), gold)));
+    this.boat = add(live(buildBoat(kit, yield* kit.models('nature'))));
     this.water = add(buildWater(this.gear, this.scene, this.camera, { sunColor: 0x000000, color: 0x0a1a1c, w: 15, d: 64, distortion: 1.5 }));
     this.water.position.set(0, WATER_Y, 39);
     yield;
@@ -297,11 +300,11 @@ export class JourneyScene extends WorldScene {
       mesh(new THREE.BoxGeometry(1.2, 0.09, 1.2).translate(x, 1.09, z), gold);
       const spin = add(live(new THREE.Group()));
       spin.position.set(x, 1.2, z);
-      spin.add(yield* buildRelic(kit, item, i));
+      spin.add(yield* buildRelic(kit, item));
       const back = add(kit.halo(4.6, 0.42, 0xff9d45));
       back.position.set(x + 0.9, 2.1, z + s * 0.5);
       // turned to face the stop in front of it
-      this.relics.push({ spin, face: Math.atan2(-4.5, -s * 2.7), stop: AT_RELIC[i] });
+      this.relics.push({ spin, face: Math.atan2(-4.5, -s * 2.7), stop: AT_RELIC[i], turn: 0, push: 0, held: false, rest: 0 });
       flame(x - 1.4, 3.3, TREASURY_Z + s * (T - 0.35), 15, 1);
       mural(MURALS[(i * 3 + 1) % MURALS.length], 2.5, x, 2.6, TREASURY_Z - s * (T - 0.02), s > 0 ? 0 : Math.PI, 4);
       yield;
@@ -376,13 +379,38 @@ export class JourneyScene extends WorldScene {
     const hit = this.ray.intersectObjects(this.photos)[0];
     return hit ? (hit.object.userData.index as number) : -1;
   }
-  /** Is this point on the island, near enough to take hold of? */
-  onIsland(x: number, y: number) {
-    if (Math.abs(this.at - AT_MAP - 0.5) > 1) return false;
-    const p = this.look.copy(ISLAND_AT).project(this.camera);
-    const e = this.dir.set(ISLAND_AT.x, ISLAND_AT.y + ISLAND_H / 2, ISLAND_AT.z).project(this.camera);
-    const r = Math.abs(e.y - p.y) * 1.05;
-    return Math.hypot((x - p.x) * this.camera.aspect, y - p.y) < r;
+  /** What can be turned under this point of the screen, near enough to take hold of. */
+  private under(x: number, y: number): Hand | null {
+    const near = (p: THREE.Vector3, half: number) => {
+      const c = this.look.copy(p).project(this.camera);
+      const e = this.dir.set(p.x, p.y + half, p.z).project(this.camera);
+      return Math.hypot((x - c.x) * this.camera.aspect, y - c.y) < Math.abs(e.y - c.y) * 1.05;
+    };
+    if (Math.abs(this.at - AT_MAP - 0.5) < 1) return near(ISLAND_AT, ISLAND_H / 2) ? this.land : null;
+    const r = this.relics.find((o) => Math.abs(this.at - o.stop) < 0.45);
+    return r && near(this.spot.copy(r.spin.position).setY(2.4), 1.45) ? r : null;
+  }
+  private spot = new THREE.Vector3();
+  canTurn(x: number, y: number) {
+    return this.under(x, y) !== null;
+  }
+  /** Take hold of it; false if there is nothing here. */
+  take(x: number, y: number) {
+    this.hand = this.under(x, y);
+    if (this.hand) {
+      this.hand.held = true;
+      this.hand.push = 0;
+    }
+    return this.hand !== null;
+  }
+  pull(by: number) {
+    if (!this.hand) return;
+    this.hand.push = by * 0.0085;
+    this.hand.turn += this.hand.push;
+  }
+  letGo() {
+    if (this.hand) this.hand.held = false;
+    this.hand = null;
   }
 
   /** 0 sealed, 1 open. */
@@ -481,13 +509,14 @@ export class JourneyScene extends WorldScene {
 
     /* the island turns with the pointer or a drag; the light on it hops from place to place */
     if (Math.abs(at - AT_MAP) < 3) {
-      if (!this.held) {
-        this.turn += this.spin;
-        this.spin *= Math.exp(-dt * 2.6);
-        this.turn *= Math.exp(-dt * 0.35); // and slowly comes back
+      const { land } = this;
+      if (!land.held) {
+        land.turn += land.push;
+        land.push *= Math.exp(-dt * 2.6);
+        land.turn *= Math.exp(-dt * 0.35); // and slowly comes back
       }
-      this.turn = THREE.MathUtils.clamp(this.turn, -0.85, 0.85);
-      this.island.rotation.y = this.turn + mouse.x * 0.16 + Math.sin(t * 0.4) * 0.05;
+      land.turn = THREE.MathUtils.clamp(land.turn, -0.85, 0.85);
+      this.island.rotation.y = land.turn + mouse.x * 0.16 + Math.sin(t * 0.4) * 0.05;
       this.island.rotation.x = -mouse.y * 0.06;
       const n = this.places.length;
       const h = (t / 2.2) % n;
@@ -498,11 +527,22 @@ export class JourneyScene extends WorldScene {
       this.pin.position.z += Math.sin(k * Math.PI) * 0.8;
     }
 
-    /* relics turn to you as you come up to them and sway with the pointer: made from a front and a back, they never show their edge */
+    /* the merch faces you as you come up to it, then turns slowly to show every side, until you turn it yourself */
     for (const r of this.relics) {
-      const d = at - r.stop;
-      r.spin.visible = Math.abs(d) < 5;
-      r.spin.rotation.y = r.face + Math.sign(d) * smooth(clamp01(Math.abs(d) - 0.12)) * 0.6 + Math.sin(t * 0.7) * 0.18 + mouse.x * 0.45;
+      const d = Math.abs(at - r.stop);
+      r.spin.visible = d < 5;
+      if (!r.spin.visible) continue;
+      if (d > 0.8) {
+        r.turn = r.push = 0;
+        r.rest = 0;
+      } else if (r.held) r.rest = -4;
+      else {
+        r.rest += dt;
+        r.turn += r.push + 0.42 * dt * smooth(clamp01(r.rest / 1.5 - 0.5)) * clamp01(3 - d * 5);
+        r.push *= Math.exp(-dt * 2.2);
+      }
+      r.spin.rotation.y = r.face + r.turn + Math.sign(at - r.stop) * smooth(clamp01(d - 0.12)) * 0.6 + mouse.x * 0.12;
+      r.spin.position.y = 1.2 + Math.sin(t * 0.9 + r.stop) * 0.03;
     }
 
     /* the crown */

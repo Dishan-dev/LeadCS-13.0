@@ -1,30 +1,16 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { emit, on } from '../../lib/sceneBus';
 import { Film } from './film';
-import { Kit, UNMIRRORED, clamp01, compact, type Steps } from './kit';
+import './shaders';
+import { Kit, UNMIRRORED, alike, clamp01, compact, type Steps } from './kit';
 
 /* ------------------------------------------------------------------
    One 3D world for the whole page: a single WebGL context, a single canvas that moves to whichever section is on screen,
    one set of textures, and only ever one scene drawn at a time.
-   Scenes are built, compiled and uploaded in small steps while the visitor is still busy with the intro.
+   Scenes are built, compiled, uploaded and drawn once behind the loading screen, as fast as possible. If the visitor is
+   let in before that is done (a slow connection), the rest follows in small steps while they are busy with the intro.
 ------------------------------------------------------------------- */
-
-// soft shadow edges from 4 reads of the shadow map; three's own soft filter takes about 20, for every pixel on screen
-THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
-  'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );',
-  `vec2 st = shadowCoord.xy * shadowMapSize - 0.5;
-   vec2 px = 1.0 / shadowMapSize;
-   vec2 f = smoothstep( 0.0, 1.0, fract( st ) );
-   st = ( floor( st ) + 0.5 ) * px;
-   shadow = mix(
-     mix( texture2DCompare( shadowMap, st, shadowCoord.z ), texture2DCompare( shadowMap, st + vec2( px.x, 0.0 ), shadowCoord.z ), f.x ),
-     mix( texture2DCompare( shadowMap, st + vec2( 0.0, px.y ), shadowCoord.z ), texture2DCompare( shadowMap, st + px, shadowCoord.z ), f.x ), f.y );`,
-);
-
-// Lights that are off, or out of reach of what is being drawn, cost next to nothing this way, so every scene keeps
-// one fixed set of lights and never has to wait for new shaders on the way.
-THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,', 'if ( directLight.visible ) RE_Direct( directLight,');
-THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('light.visible = true;', 'light.visible = ( light.color != vec3( 0.0 ) );');
 
 export type Gear = { renderer: THREE.WebGLRenderer; kit: Kit };
 
@@ -68,6 +54,8 @@ export type Part = {
   ease: number;
   /** Every frame it is on screen, 3D or not. `at` follows the scroll softly. */
   onFrame: (at: number, scene: WorldScene | null) => void;
+  /** It has just left the screen. */
+  onAway?: () => void;
   onReady?: (scene: WorldScene) => void;
   onFail?: () => void;
 };
@@ -87,7 +75,8 @@ class World {
   private broken = false;
   private queue: { order: number; go: () => Promise<unknown> }[] = [];
   private building = false;
-  private hurry = false;
+  /** Nobody can see a hiccup yet: the loading screen is up. */
+  private hurry = Boolean(document.getElementById('boot'));
   private scrolled = 0;
   /** Nothing is ready yet: the first scene may not keep anyone waiting. */
   private first = true;
@@ -120,7 +109,10 @@ class World {
     const m: Member = { part, at: -1, scene: null, ready: false };
     this.members.set(part.name, m);
     this.start();
-    if (this.broken) queueMicrotask(() => part.onFail?.());
+    if (this.broken) {
+      emit('built', { part: part.name, share: 1 });
+      queueMicrotask(() => part.onFail?.());
+    }
     else void this.scene(part).then(
       (scene) => {
         if (this.members.get(part.name) !== m) return;
@@ -131,11 +123,13 @@ class World {
       },
       (e) => {
         console.warn(e);
+        emit('built', { part: part.name, share: 1 });
         part.onFail?.();
       },
     );
     return () => {
       if (this.members.get(part.name) === m) this.members.delete(part.name);
+      part.onAway?.();
     };
   }
 
@@ -147,6 +141,9 @@ class World {
   private start() {
     if (this.started) return;
     this.started = true;
+    // start modestly on a phone: going up later is not seen, a stutter is
+    if (this.phone) this.quality = 0.8;
+    on('calm', () => (this.hurry = false));
     const { canvas } = this;
     canvas.setAttribute('aria-hidden', 'true');
     canvas.className = 'world__canvas';
@@ -171,7 +168,7 @@ class World {
       e.preventDefault();
       this.broken = true;
       canvas.style.visibility = 'hidden';
-      giveUp = window.setTimeout(() => this.members.forEach((m) => m.part.onFail?.()), 5000);
+      giveUp = window.setTimeout(() => this.members.forEach((m) => m.part.onFail?.()), 2500);
     });
     canvas.addEventListener('webglcontextrestored', () => {
       clearTimeout(giveUp);
@@ -194,13 +191,14 @@ class World {
   }
 
   private onPointer = (e: PointerEvent) => {
-    if (e.pointerType !== 'touch') this.hasPointer = true;
+    if (e.pointerType === 'touch') return; // a finger is scrolling; the view drifts by itself
+    this.hasPointer = true;
     this.target.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
   };
 
   private size(force = false) {
     const w = window.innerWidth;
-    const host = this.shown ? this.members.get(this.shown)?.part.host : null;
+    const host = (this.shown ? this.members.get(this.shown) : [...this.members.values()][0])?.part.host;
     const h = host?.clientHeight || window.innerHeight;
     if (!force && w === this.w && h === this.h) return;
     this.w = w;
@@ -219,12 +217,19 @@ class World {
 
   /* ---------- building, in the background ---------- */
 
+  private breath = 0;
   private rest() {
     if (this.hurry) return new Promise<void>((r) => setTimeout(r));
     return new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 70 }) : setTimeout(r, 24)));
   }
   /** Heavy work for the graphics chip shows as a hiccup, so it waits for a moment when nobody is scrolling; but not forever. */
   private async lull() {
+    if (this.hurry) {
+      if (performance.now() - this.breath < 24) return;
+      await this.rest();
+      this.breath = performance.now();
+      return;
+    }
     const until = performance.now() + (this.first ? 160 : 700);
     while (!this.waited && performance.now() - this.scrolled < 180 && performance.now() < until) await new Promise((r) => setTimeout(r, 40));
     await this.rest();
@@ -250,7 +255,14 @@ class World {
     let s = this.scenes.get(part.name);
     if (!s) {
       s = new Promise<WorldScene>((done, fail) => {
-        this.queue.push({ order: part.order, go: () => this.prepare(part).then(done, fail) });
+        this.queue.push({
+          order: part.order,
+          go: () =>
+            new Promise((next) => {
+              // behind the loading screen the next scene is built while the shaders of this one are being made
+              this.prepare(part, () => this.hurry && next(0)).then(done, fail).finally(() => next(0));
+            }),
+        });
       });
       this.scenes.set(part.name, s);
       // a moment for the others to queue up too
@@ -269,36 +281,41 @@ class World {
     this.building = false;
   }
 
-  private async prepare(part: Part) {
-    const mark = (what: string) => performance.mark(`world ${part.name} ${what}`);
+  private async prepare(part: Part, built: () => void) {
+    const mark = (what: string, share = 0) => {
+      performance.mark(`world ${part.name} ${what}`);
+      emit('built', { part: part.name, share });
+    };
     mark('start');
     const Scene = await part.make();
     const { renderer, kit } = this;
     const s = new Scene({ renderer, kit });
     this.fit(s);
     await this.work(s.build());
-    mark('built');
+    mark('built', 0.2);
     await this.work(compact(s.scene));
-    mark('merged');
+    mark('merged', 0.25);
     const textures = await kit.take();
-    mark('loaded');
+    mark('loaded', 0.4);
     await this.rest();
     s.finish();
-    mark('finished');
-    await this.compile(s);
-    mark('compiled');
+    alike(s.scene);
+    mark('finished', 0.42);
+    built();
+    await this.compile(s, (k) => emit('built', { part: part.name, share: 0.42 + k * 0.4 }));
+    mark('compiled', 0.82);
     for (const t of textures) {
       renderer.initTexture(t);
       await this.lull();
     }
-    mark('uploaded');
+    mark('uploaded', 0.9);
     await this.warm(s);
-    mark('warm');
+    mark('warm', 1);
     return s;
   }
 
   /** Shaders, material by material, a few under way at once: all together would hold up the page for seconds. */
-  private async compile(s: WorldScene) {
+  private async compile(s: WorldScene, tell: (share: number) => void) {
     const { renderer } = this;
     const things = new Map<string, THREE.Mesh>();
     s.scene.traverse((o) => {
@@ -306,12 +323,16 @@ class World {
       if (m.material) things.set(`${(m.material as THREE.Material).uuid} ${o.type} ${m.receiveShadow} ${Boolean((o as THREE.InstancedMesh).isInstancedMesh)}`, m);
     });
     const under = new Set<Promise<unknown>>();
+    let done = 0;
     for (const m of things.values()) {
       renderer.setRenderTarget(this.film.target);
-      const done: Promise<unknown> = renderer.compileAsync(m, s.camera, s.scene).then(() => under.delete(done));
+      const one: Promise<unknown> = renderer.compileAsync(m, s.camera, s.scene).then(() => {
+        under.delete(one);
+        tell(++done / things.size);
+      });
       renderer.setRenderTarget(null);
-      under.add(done);
-      if (under.size > (this.waited ? 1 : this.busy && performance.now() - this.scrolled < 600 ? 0 : 2)) await Promise.race(under);
+      under.add(one);
+      if (under.size > (this.hurry ? 7 : this.waited ? 1 : this.busy && performance.now() - this.scrolled < 600 ? 0 : 2)) await Promise.race(under);
       await this.lull();
     }
     await Promise.all(under);
@@ -366,6 +387,7 @@ class World {
     for (const m of this.members.values()) {
       const { on, at } = m.part.locate(vh);
       if (!on) {
+        if (m.at >= 0) m.part.onAway?.();
         m.at = -1;
         continue;
       }
@@ -445,7 +467,7 @@ class World {
 
   /** Resolution follows the load. Changing it costs nothing: a smaller part of the same picture is drawn. */
   private steer(raw: number) {
-    const low = this.phone ? 0.6 : 0.62;
+    const low = this.phone ? 0.5 : 0.62;
     if (this.timer.ext && this.gpu) {
       if (this.count % 10) return;
       const want = clamp01(this.quality * Math.sqrt(BUDGET / this.gpu));
@@ -457,7 +479,7 @@ class World {
     if (raw > 200) return;
     this.slow = raw > 20.5 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
     this.quick = raw < 18 ? this.quick + 1 : 0;
-    if (this.slow > 14) {
+    if (this.slow > (this.phone ? 8 : 14)) {
       this.quality = Math.max(low, this.quality * 0.88);
       this.slow = 0;
       this.quick = -600; // it was too much a moment ago: wait before trying again

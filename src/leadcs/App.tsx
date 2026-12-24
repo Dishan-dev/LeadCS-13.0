@@ -15,6 +15,7 @@ import { canRun3D } from './components/world/can';
 import Safe from './components/Safe';
 import Faq from './components/Faq';
 import Contact from './components/Contact';
+import Evening from './components/night/Evening';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -73,11 +74,9 @@ export default function App() {
             <Safe><Journey onFail={fail} /></Safe>
           </>
         )}
-        <div className={flat ? undefined : 'over-world'}>
-          <Safe><Faq /></Safe>
-        </div>
+        {flat && <Safe><Faq /></Safe>}
       </main>
-      <Safe><Contact /></Safe>
+      <Safe>{flat ? <Contact /> : <Evening />}</Safe>
     </>
   );
 }
