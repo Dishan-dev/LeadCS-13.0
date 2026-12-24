@@ -40,7 +40,7 @@ export default function TeamHero() {
       onPointerMove={light}
       data-nav-tone="dark"
       data-torch="dark"
-      className="relative isolate flex min-h-[92svh] flex-col overflow-hidden bg-night text-papyrus"
+      className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-night text-papyrus"
     >
       <div aria-hidden="true" className="temple-wall absolute inset-0 -z-10" />
       <div ref={wall} aria-hidden="true" className="team-wall">
