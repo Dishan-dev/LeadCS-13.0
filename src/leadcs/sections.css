@@ -218,7 +218,7 @@ button.nav-stone:hover {
 /* ---------- Last year: a hall of pictures you walk through ---------- */
 .walk {
   position: relative;
-  height: 640svh;
+  height: 720svh;
   background: var(--color-night);
 }
 .walk__stage {
@@ -293,7 +293,7 @@ button.nav-stone:hover {
   filter: brightness(var(--light));
 }
 .walk__photo--landscape {
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 2;
 }
 .walk__photo--portrait {
   width: min(26vw, 420px);
@@ -924,39 +924,21 @@ button.nav-stone:hover {
 }
 /* the two halves of a row step aside for the president */
 .crowd__one--after {
-  margin-left: calc(var(--w) * 0.44);
+  margin-left: calc(var(--w) * 0.3);
 }
 .crowd__row:nth-child(2) .crowd__one--after {
-  margin-left: calc(var(--w) * 0.2);
+  margin-left: calc(var(--w) * 0.06);
 }
 .crowd__row:nth-child(1) .crowd__one--after {
   margin-left: calc(var(--w) * -0.2);
 }
 .crowd__row--president {
   --r: 0;
-  --big: 1.52;
+  --big: 1.26;
 }
 .crowd__row--president .crowd__one {
   width: calc(var(--w) * var(--big));
   height: calc(var(--w) * var(--big));
-}
-.crowd__name {
-  position: absolute;
-  bottom: 24svh;
-  z-index: 3;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-family: var(--font-monument);
-  font-weight: 700;
-  font-size: clamp(1.2rem, 2vw, 1.9rem);
-  color: #ffd98c;
-  text-shadow: 0 2px 18px #000;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-.crowd__name[data-on] {
-  opacity: 1;
 }
 .council__copy {
   position: relative;
@@ -1023,19 +1005,29 @@ button.nav-stone:hover {
   display: inline-block;
   margin: 0 0.12em;
 }
-/* everyone in a team is the same size: only the plate under the name says who leads */
+/* two rows: vice presidents above and a little larger, their members beneath. --w: one person's width */
 .hall__people {
+  --lead: min(38vw, 330px);
+  --rest: min(29vw, 250px);
+  display: grid;
+  gap: 34px;
+  margin-top: clamp(20px, 5vh, 60px);
+}
+.hall__row {
+  --w: var(--rest);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 40px 1vw;
-  margin-top: clamp(20px, 5vh, 60px);
+  gap: 30px 3vw;
+}
+.hall__row--lead {
+  --w: var(--lead);
 }
 .hall__people .figure {
-  width: min(29vw, 300px);
+  width: var(--w);
 }
 .hall__people .figure__name {
-  font-size: min(4vw, 2.4rem);
+  font-size: calc(var(--w) * 0.128);
 }
 .hall__people .figure__art {
   transition: filter 0.4s ease;
@@ -1226,15 +1218,15 @@ button.nav-stone:hover {
     margin-left: calc(var(--w) * -0.2);
   }
   .crowd__row:nth-child(5) .crowd__one--after {
-    margin-left: calc(var(--w) * 0.62);
+    margin-left: calc(var(--w) * 0.42);
   }
   .crowd__row--president {
-    --big: 1.5;
+    --big: 1.28;
   }
   .council__head {
     min-height: 88svh;
   }
-  /* a whole team fits one phone screen: two by two, vice presidents first */
+  /* a whole team fits one phone screen: vice presidents, then members two by two */
   .hall {
     padding: 84px 14px 50px;
   }
@@ -1242,20 +1234,22 @@ button.nav-stone:hover {
     font-size: min(11.5vw, 3.4rem);
   }
   .hall__people {
-    gap: 14px 6vw;
-    margin-top: 20px;
+    --lead: min(42vw, 22svh);
+    --rest: min(34vw, 17svh);
+    gap: 18px;
+    margin-top: 14px;
   }
-  .hall__people .figure {
-    width: min(38vw, 22svh);
+  .hall__row {
+    gap: 12px 7vw;
   }
-  .hall__people .figure--member {
-    order: 1;
+  .hall__row--lead {
+    gap: 12px 3vw;
   }
   .hall__people .figure__name {
-    font-size: min(6.4vw, 2.2rem);
+    font-size: calc(var(--w) * 0.155);
   }
   .hall__people .figure__role {
-    margin-top: 0.35rem;
+    margin-top: 0.3rem;
   }
   .figure--big:only-child {
     width: min(82vw, 380px);
@@ -1284,33 +1278,35 @@ button.nav-stone:hover {
     display: grid;
     align-content: center;
     justify-items: center;
-    row-gap: 6svh;
-    padding: 11svh 1vw 5svh;
+    row-gap: 1.5svh;
+    padding: max(80px, 10.4svh) 1vw 2svh;
   }
   /* a team of one needs no empty hall around it */
-  .hall:has(.hall__people > :only-child) {
+  .hall:has(.hall__row:only-child) {
     min-height: 78svh;
   }
   .hall__title {
-    font-size: min(6.4vw, 14svh);
+    font-size: min(5.4vw, 9.6svh);
   }
   .hall__people {
-    flex-wrap: nowrap;
-    gap: 0.4vw;
+    --lead: min(19vw, 34svh);
+    --rest: min(14.5vw, 25svh);
+    gap: 2.4svh;
     margin: 0;
   }
-  .hall__people .figure {
-    width: min(15.4vw, 44svh);
+  .hall__row {
+    flex-wrap: nowrap;
+    gap: 5.5vw;
   }
-  .hall__people .figure__name {
-    font-size: min(1.9vw, 5.4svh);
-  }
-  /* a two-word name stays on one line, so every role sits level */
   .hall__people .figure figcaption {
-    margin-inline: -22%;
+    margin-inline: -30%;
   }
   .hall__people .figure__role {
-    margin-top: 0.5rem;
+    margin-top: 0.7svh;
+  }
+  .hall__people .figure__role > span {
+    padding: 0.5svh 1.1rem 0.7svh;
+    font-size: clamp(0.86rem, 2svh, 1.1rem);
   }
   .figure--big {
     width: min(44vw, 66svh);
@@ -1334,5 +1330,337 @@ button.nav-stone:hover {
     grid-template-columns: repeat(8, minmax(0, 1fr));
     max-width: none;
     width: 100%;
+  }
+}
+
+/* ---------- Gallery: the queen of photos, the tower, the flat view, one photo open ---------- */
+.tower {
+  position: relative;
+  background: var(--color-night);
+}
+.tower__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.tower__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  touch-action: pan-y;
+  user-select: none;
+  transition: opacity 1.2s ease;
+}
+.tower__words {
+  position: absolute;
+  left: var(--pad);
+  top: 50%;
+  translate: 0 -46%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(16px, 3svh, 28px);
+  max-width: 46vw;
+  pointer-events: none;
+}
+.tower__words .stone-btn {
+  pointer-events: auto;
+}
+.tower__title {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(2.9rem, min(7.4vw, 17svh), 9rem);
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.tower__words p,
+.flat-page header p {
+  max-width: 26ch;
+  font-size: clamp(1.1rem, 1.5vw, 1.5rem);
+  line-height: 1.45;
+  color: #f3e2c2;
+  text-wrap: balance;
+}
+.tower__rail {
+  position: absolute;
+  isolation: isolate;
+  left: var(--pad);
+  top: 50%;
+  translate: 0 -50%;
+}
+.tower__rail::before {
+  /* the words stay readable whatever photo hangs behind them */
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -50svh -9vw -50svh calc(var(--pad) * -1);
+  background: linear-gradient(90deg, rgba(10, 6, 5, 0.94) 35%, transparent);
+  pointer-events: none;
+}
+.tower__rail li button {
+  min-height: 44px;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  font-size: 1.12rem;
+  color: #d9bf94;
+  transform-origin: 0 50%;
+  transition: color 0.3s ease, scale 0.5s var(--ease-expo);
+}
+.tower__rail li button:hover,
+.tower__rail li button:focus-visible {
+  color: #fff1c9;
+}
+.tower__rail li button[aria-current] {
+  color: #ffcf6e;
+  scale: 1.32;
+}
+.tower__swap {
+  margin-top: 14px;
+  min-height: 44px;
+  font-size: 1rem;
+  color: #f3e2c2;
+  text-decoration: underline;
+  text-decoration-color: rgba(232, 178, 67, 0.7);
+  text-underline-offset: 6px;
+}
+.tower__swap:hover {
+  color: #ffcf6e;
+}
+.tower__hint {
+  position: absolute;
+  inset: auto 0 clamp(20px, 5svh, 48px);
+  text-align: center;
+  color: #fff1d6;
+  text-shadow: 0 1px 10px #000, 0 0 30px #000;
+  pointer-events: none;
+}
+.tower__end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--pad);
+  text-align: center;
+  pointer-events: none;
+}
+.tower__end p {
+  /* an empty frame, hung for whoever is reading */
+  display: grid;
+  place-items: center;
+  width: min(86vw, 96svh);
+  aspect-ratio: 3 / 2;
+  padding: 6%;
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(1.9rem, min(4.6vw, 8.4svh), 5rem);
+  line-height: 1.1;
+  color: #fff0d2;
+  text-wrap: balance;
+  border: clamp(9px, 1.6svh, 16px) solid transparent;
+  background: radial-gradient(90% 90% at 50% 40%, #2a170c, #0c0705) padding-box, linear-gradient(135deg, rgba(255, 246, 205, 0.75), rgba(120, 66, 8, 0.35) 45%, rgba(255, 226, 150, 0.5)) border-box, var(--leaf) center / 300px border-box;
+  box-shadow: 0 40px 110px rgba(0, 0, 0, 0.8), 0 0 120px rgba(255, 150, 50, 0.28);
+}
+.tower__dark {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, var(--color-night) 82%);
+  pointer-events: none;
+}
+
+.flat-page {
+  background: var(--color-night);
+  padding: clamp(120px, 20svh, 190px) var(--pad) 12svh;
+}
+.flat-page header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+}
+.flat__title {
+  margin: clamp(56px, 11svh, 110px) 0 22px;
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  line-height: 1.1;
+}
+.flat__rows {
+  --row: clamp(104px, 12vw, 250px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.flat__rows::after {
+  content: '';
+  flex: 999 0 0;
+}
+.flat__photo {
+  flex: var(--ratio) 0 calc(var(--row) * var(--ratio));
+  aspect-ratio: var(--ratio);
+  max-width: calc(var(--row) * var(--ratio) * 1.5);
+  overflow: hidden;
+  outline: 1px solid rgba(226, 172, 78, 0.28);
+  outline-offset: -1px;
+  transition: outline-color 0.3s ease, box-shadow 0.4s ease;
+}
+.flat__photo .portrait {
+  width: 100%;
+  height: 100%;
+}
+.flat__photo .portrait__photo {
+  transition: scale 0.9s var(--ease-expo), filter 0.4s ease;
+}
+.flat__photo:hover,
+.flat__photo:focus-visible {
+  outline: 2px solid #f0bd58;
+  outline-offset: -2px;
+  box-shadow: 0 0 46px -4px rgba(255, 150, 50, 0.45);
+}
+.flat__photo:hover .portrait__photo {
+  scale: 1.05;
+  filter: brightness(1.08);
+}
+
+.viewer {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 16px;
+  background: rgba(8, 4, 3, 0.95);
+  outline: none;
+  touch-action: none;
+}
+.viewer__frame {
+  position: relative;
+  width: min(100vw - 220px, 80svh * var(--ratio), 1500px);
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+  background: #160c07;
+  box-shadow: 0 0 0 2px #0a0605, 0 0 0 4px #c98a2c, 0 40px 120px rgba(0, 0, 0, 0.9), 0 0 140px rgba(255, 140, 40, 0.16);
+}
+.viewer__frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.viewer__small {
+  object-fit: cover;
+  object-position: top;
+}
+.viewer__full {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.viewer__full[data-here] {
+  opacity: 1;
+}
+.viewer__label {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  color: #ecd9b6;
+  font-variant-numeric: tabular-nums;
+}
+.viewer__label strong {
+  font-family: var(--font-monument);
+  font-size: 1.25rem;
+  color: #ffcf6e;
+}
+.viewer__btn {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: #f4c96f;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+.viewer__btn:hover,
+.viewer__btn:focus-visible {
+  color: #1b0f06;
+  background: var(--leaf) center / 200px;
+}
+.viewer__btn svg {
+  width: 28px;
+  height: 28px;
+}
+.viewer__btn--prev,
+.viewer__btn--next {
+  top: 50%;
+  translate: 0 -50%;
+}
+.viewer__btn--prev {
+  left: 28px;
+}
+.viewer__btn--next {
+  right: 28px;
+}
+.viewer__btn--close {
+  top: 24px;
+  right: 28px;
+}
+@media (max-aspect-ratio: 1/1) {
+  .tower__words {
+    inset: auto var(--pad) clamp(28px, 6svh, 60px);
+    top: auto;
+    translate: none;
+    align-items: center;
+    max-width: none;
+    text-align: center;
+  }
+  .tower__title {
+    font-size: 12.4vw;
+    white-space: nowrap;
+  }
+  .flat-page header {
+    align-items: center;
+    text-align: center;
+  }
+  /* only the part you are in, along the foot of the screen */
+  .tower__rail {
+    inset: auto 0 calc(18px + env(safe-area-inset-bottom));
+    top: auto;
+    translate: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 0 var(--pad);
+  }
+  .tower__rail::before {
+    inset: -70px 0 -30px;
+    background: linear-gradient(0deg, rgba(10, 6, 5, 0.94) 35%, transparent);
+  }
+  .tower__rail li:not(:has([aria-current])) {
+    display: none;
+  }
+  .tower__swap {
+    margin: 0;
+  }
+  .tower__hint {
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    padding: 0 var(--pad);
+  }
+  .flat__rows {
+    gap: 6px;
+    --row: 25vw;
+  }
+  .viewer__frame {
+    width: min(100vw - 24px, 72svh * var(--ratio));
+  }
+  .viewer__btn--prev,
+  .viewer__btn--next {
+    top: auto;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    translate: none;
   }
 }

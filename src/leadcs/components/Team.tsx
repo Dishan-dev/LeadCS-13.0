@@ -16,7 +16,6 @@ const NARROW = rows([6, 6, 6, 4, 2]);
 
 function Crowd() {
   const [wide, setWide] = useState(() => window.innerWidth >= 760);
-  const [name, setName] = useState('');
   useEffect(() => {
     const on = () => setWide(window.innerWidth >= 760);
     window.addEventListener('resize', on);
@@ -24,38 +23,23 @@ function Crowd() {
   }, []);
   const layout = wide ? WIDE : NARROW;
   return (
-    <div className="crowd" onPointerLeave={() => setName('')}>
+    <div className="crowd">
       {layout.map((row, r) => (
         <div key={r} className="crowd__row" style={{ '--r': layout.length - 1 - r } as CSSProperties}>
           {row.map((p, i) => (
-            <span key={p.name} data-crowd className={`crowd__one ${i === row.length / 2 ? 'crowd__one--after' : ''}`} onPointerEnter={() => setName(p.name)}>
+            <span key={p.name} data-crowd className={`crowd__one ${i === row.length / 2 ? 'crowd__one--after' : ''}`}>
               <Portrait src={p.photo} alt="" width={720} height={720} />
             </span>
           ))}
         </div>
       ))}
       <div className="crowd__row crowd__row--president">
-        <span data-crowd className="crowd__one" onPointerEnter={() => setName(OCP.name)}>
+        <span data-crowd className="crowd__one">
           <Portrait src={OCP.photo} alt="" width={720} height={720} />
         </span>
       </div>
-      <p className="crowd__name" aria-hidden="true" data-on={name ? '' : undefined}>
-        {name}
-      </p>
     </div>
   );
-}
-
-/** One line-up per team, everyone the same size: vice presidents in the middle, members on either side (three members: one stands between the two). */
-function lineUp({ vps, members }: (typeof OC_TEAMS)[number]) {
-  const lead = vps.map((person) => ({ person, role: 'Vice President' }));
-  const rest = members.map((person) => ({ person, role: 'Member' }));
-  if (lead.length === 2 && rest.length % 2) {
-    const side = (rest.length - 1) / 2;
-    return [...rest.slice(0, side), lead[0], rest[side], lead[1], ...rest.slice(side + 1)];
-  }
-  const half = rest.length / 2;
-  return [...rest.slice(0, half), ...lead, ...rest.slice(half)];
 }
 
 /** One person. Whoever leads stands in front of a disc of beaten gold, their head breaking over its edge. */
@@ -200,9 +184,18 @@ export default function Team() {
             ))}
           </h2>
           <div className="hall__people">
-            {lineUp(team).map(({ person, role }) => (
-              <Figure key={person.name} person={person} role={role} />
-            ))}
+            <div className="hall__row hall__row--lead">
+              {team.vps.map((p) => (
+                <Figure key={p.name} person={p} role="Vice President" />
+              ))}
+            </div>
+            {team.members.length > 0 && (
+              <div className="hall__row">
+                {team.members.map((p) => (
+                  <Figure key={p.name} person={p} role="Member" />
+                ))}
+              </div>
+            )}
           </div>
         </section>
       ))}

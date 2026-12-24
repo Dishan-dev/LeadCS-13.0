@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
-import { NAV } from '../data';
+import { NAV, PAGES } from '../data';
 import { isMusicOn, pauseMusic, toggleMusic } from '../lib/audio';
 import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
 import Logo from './Logo';
@@ -84,8 +84,8 @@ function SineWave({ active }: { active: boolean }) {
  * - Right: [ Sine-Wave Audio ] + the section links laid out in a bar (desktop) or a [ MENU •• ] pill (smaller screens)
  * - Dropdown: Floating rounded menu card with sliding hover pill, right arrow reveal, and active dot.
  */
-export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' | 'team' }) {
-  const [active, setActive] = useState<string>(currentPage === 'team' ? 'team' : 'home');
+export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' | 'team' | 'gallery' }) {
+  const [active, setActive] = useState<string>(currentPage);
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [musicOn, setMusicOn] = useState(false);
@@ -96,7 +96,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
   useEffect(() => {
     let triggers: ScrollTrigger[] = [];
     const raf = requestAnimationFrame(() => {
-      if (currentPage === 'team') {
+      if (currentPage !== 'home') {
         const contactEl = document.getElementById('contact');
         if (contactEl) {
           triggers = [
@@ -105,14 +105,14 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
               start: 'top 70%',
               end: 'bottom top',
               refreshPriority: -1,
-              onToggle: (self) => setActive(self.isActive ? 'contact' : 'team'),
+              onToggle: (self) => setActive(self.isActive ? 'contact' : currentPage),
             }),
           ];
         }
         ScrollTrigger.refresh();
         return;
       }
-      triggers = NAV.filter(({ id }) => id !== 'team').map(({ id }) => {
+      triggers = NAV.filter(({ id }) => !PAGES[id]).map(({ id }) => {
         const el = document.getElementById(id);
         // a pinned section's spacer, and the whole coin scene for #contact (whose id marks only its last screen)
         const target = el?.closest('.pin-spacer, .crown') ?? el;
@@ -168,23 +168,17 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
   }, []);
 
   const hrefFor = (id: string) => {
-    if (id === 'team') return '/team.html';
-    if (currentPage === 'team') return id === 'home' ? '/' : `/#${id}`;
+    if (PAGES[id]) return PAGES[id];
+    if (currentPage !== 'home') return id === 'home' ? '/' : `/#${id}`;
     return `#${id}`;
   };
 
   const go = (id: string) => (e: React.MouseEvent) => {
-    if (id === 'team' && currentPage !== 'team') {
-      setOpen(false);
-      return; // normal navigation to /team.html
-    }
-    if (currentPage === 'team' && id !== 'team' && id !== 'contact') {
-      setOpen(false);
-      return; // normal navigation back to /leadcs.html#id
-    }
-    e.preventDefault();
     setOpen(false);
-    requestAnimationFrame(() => scrollToTarget(`#${id}`));
+    // another page: let the browser follow the link
+    if (id !== currentPage && id !== 'contact' && (PAGES[id] || currentPage !== 'home')) return;
+    e.preventDefault();
+    requestAnimationFrame(() => scrollToTarget(id === currentPage && id !== 'home' ? 0 : `#${id}`));
   };
 
   return (

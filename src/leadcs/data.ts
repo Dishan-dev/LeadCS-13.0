@@ -35,50 +35,18 @@ export const SITE = {
   ],
 };
 
+/** Menu entries that are pages of their own; every other entry is a section of the home page. */
+export const PAGES: Record<string, string> = { gallery: '/gallery.html', team: '/team.html' };
+
 export const NAV = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About' },
-  { id: 'venue', label: 'Venue' },
+  { id: 'gallery', label: 'Gallery' },
   { id: 'merch', label: 'Merch' },
   { id: 'faq', label: 'FAQ' },
   { id: 'team', label: 'Conference Team' },
   { id: 'contact', label: 'Contact' },
 ] as const;
-
-/**
- * Parts of the event, in the order the showcase scrolls through them.
- * The big label over the showcase switches to each one as its photos pass the middle of the screen.
- */
-export const MOMENTS = [
-  { id: 'opening', label: 'Opening' },
-  { id: 'sessions', label: 'Sessions' },
-  { id: 'theme-party', label: 'Theme Party' },
-  { id: 'obt', label: 'OBT' },
-] as const;
-
-export type MomentId = (typeof MOMENTS)[number]['id'];
-
-export type Photo = {
-  /** [INSERT_PHOTO_URLS]: leave empty to show a vector placeholder. */
-  src: string;
-  /** Which part of the event this photo is from (see MOMENTS). */
-  moment: MomentId;
-  caption: string;
-  detail: string;
-  shape: 'landscape' | 'portrait';
-  palette: [string, string, string];
-};
-
-export const PHOTOS: Photo[] = [
-  { src: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80', moment: 'opening', caption: 'Opening Ceremony', detail: 'Day 01 · The gates open', shape: 'landscape', palette: ['#2a140c', '#b63b24', '#f3b75e'] },
-  { src: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80', moment: 'obt', caption: 'The Obstacle Course', detail: 'Day 01 · Outbound trials', shape: 'portrait', palette: ['#421b0d', '#c85a24', '#f3b75e'] },
-  { src: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=900&q=80', moment: 'sessions', caption: 'Keynote Session', detail: 'Day 01 · Voices of leadership', shape: 'landscape', palette: ['#120c08', '#8c5214', '#e8b243'] },
-  { src: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80', moment: 'sessions', caption: 'Team Huddle', detail: 'Day 01 · Collective strategy', shape: 'portrait', palette: ['#1c4e63', '#8c5214', '#f2e6cc'] },
-  { src: 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=900&q=80', moment: 'theme-party', caption: 'Cultural Night', detail: 'Day 01 · Under the stars', shape: 'landscape', palette: ['#120c08', '#6b2a14', '#e8b243'] },
-  { src: 'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=900&q=80', moment: 'obt', caption: 'Rebuild the Pyramid', detail: 'Day 02 · Built together', shape: 'portrait', palette: ['#3d1a0e', '#b63b24', '#f3b75e'] },
-  { src: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=80', moment: 'theme-party', caption: 'Closing Circle', detail: 'Day 02 · The prophecy fulfilled', shape: 'landscape', palette: ['#5c2412', '#c85a24', '#fff3cf'] },
-  { src: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=900&q=80', moment: 'opening', caption: 'The 12.0 Family', detail: 'Day 02 · Until next time', shape: 'portrait', palette: ['#1c4e63', '#b63b24', '#f3b75e'] },
-];
 
 export type Person = {
   name: string;

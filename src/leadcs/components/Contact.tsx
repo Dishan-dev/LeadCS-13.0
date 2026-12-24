@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { NAV, SITE } from '../data';
+import { NAV, PAGES, SITE } from '../data';
 import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
 import GoldButton from './GoldButton';
 import Logo from './Logo';
@@ -15,7 +15,7 @@ const isSet = (href: string) => href !== '' && href !== '#';
 export default function Contact() {
   const crown = useRef<HTMLDivElement>(null);
   useStage(crown, async (canvas, ready) => new (await import('./stage/CrownStage')).CrownStage(canvas, ready), gathered);
-  const onTeamPage = typeof window !== 'undefined' && window.location.pathname.includes('team');
+  const onHome = !/team|gallery/.test(window.location.pathname);
   const socials = SITE.socials.filter((s) => isSet(s.href));
   const hasMail = !SITE.email.endsWith('.example');
 
@@ -66,9 +66,9 @@ export default function Contact() {
                 {NAV.map((n) => (
                   <li key={n.id}>
                     <a
-                      href={n.id === 'team' ? '/team.html' : onTeamPage ? (n.id === 'home' ? '/' : `/#${n.id}`) : `#${n.id}`}
+                      href={PAGES[n.id] ?? (onHome ? `#${n.id}` : n.id === 'home' ? '/' : `/#${n.id}`)}
                       onClick={(e) => {
-                        if (n.id === 'team' || (onTeamPage && n.id !== 'contact')) return;
+                        if (PAGES[n.id] || (!onHome && n.id !== 'contact')) return;
                         e.preventDefault();
                         scrollToTarget(`#${n.id}`);
                       }}

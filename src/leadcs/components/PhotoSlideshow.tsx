@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { MOMENTS, PHOTOS, type Photo } from '../data';
+import { HALL, thumbSrc } from '../gallery';
 import { getLenis, isFinePointer, prefersReducedMotion } from '../lib/motion';
 import Portrait from './Portrait';
-import InfiniteLayersShowcase from './InfiniteLayersShowcase';
+import Viewer from './gallery/Viewer';
 
-type Stop = { kind: 'title'; label: string; z: number } | { kind: 'photo'; photo: Photo; side: -1 | 1; lift: number; z: number };
+type Stop = { kind: 'title'; label: string; z: number } | { kind: 'photo'; n: number; shape: 'landscape' | 'portrait'; label: string; side: -1 | 1; lift: number; z: number };
 
 const STEP = 760; // px of depth between one thing and the next
 const FOG = 3000; // how far the light reaches down the hall
@@ -14,13 +14,11 @@ const FOG = 3000; // how far the light reaches down the hall
 const STOPS: Stop[] = [];
 let at = 500;
 let turn = 0;
-for (const m of MOMENTS) {
-  const photos = PHOTOS.filter((p) => p.moment === m.id);
-  if (!photos.length) continue;
+for (const m of HALL) {
   STOPS.push({ kind: 'title', label: m.label, z: at });
   at += STEP * 0.8;
-  for (const photo of photos) {
-    STOPS.push({ kind: 'photo', photo, side: turn % 2 ? 1 : -1, lift: [-5, 4, 1, -3][turn % 4], z: at });
+  for (const { n, shape } of m.photos) {
+    STOPS.push({ kind: 'photo', n, shape, label: m.label, side: turn % 2 ? 1 : -1, lift: [-5, 4, 1, -3][turn % 4], z: at });
     turn++;
     at += STEP;
   }
@@ -30,25 +28,8 @@ const END = at + 300;
 /** Last year, hung down a dark hall: scrolling carries you through it, and every picture lights up as you come near. */
 export default function PhotoSlideshow() {
   const ref = useRef<HTMLElement>(null);
-  const [all, setAll] = useState(false);
-  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [open, setOpen] = useState<{ n: number; from: DOMRect | null } | null>(null);
   const still = prefersReducedMotion();
-
-  useEffect(() => {
-    const open = all || photo !== null;
-    if (!open) return;
-    getLenis()?.stop();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (photo) setPhoto(null);
-      else setAll(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      getLenis()?.start();
-    };
-  }, [all, photo]);
 
   useEffect(() => {
     if (still) return;
@@ -149,41 +130,26 @@ export default function PhotoSlideshow() {
                   key={i}
                   type="button"
                   data-stop
-                  className={`walk__photo walk__photo--${s.photo.shape}`}
-                  onClick={() => setPhoto(s.photo)}
+                  className={`walk__photo walk__photo--${s.shape}`}
+                  onClick={(e) => setOpen({ n: s.n, from: e.currentTarget.getBoundingClientRect() })}
                   onFocus={(e) => e.currentTarget.matches(':focus-visible') && walkTo(s.z)}
-                  aria-label={`View photo: ${s.photo.caption}`}
+                  aria-label={`Open photo: ${s.label}`}
                 >
-                  <Portrait stand="picture" src={s.photo.src} alt="" decoding="async" />
+                  <Portrait stand="picture" src={thumbSrc(s.n)} alt="" loading="lazy" decoding="async" />
                 </button>
               ),
             )}
           </div>
           <div data-hall-end className="walk__end">
             <p>This year, you are in the picture.</p>
-            <button type="button" className="stone-btn" onClick={() => setAll(true)}>
-              See every photo
-            </button>
+            <a href="/gallery.html" className="stone-btn">
+              Open the gallery
+            </a>
           </div>
         </div>
       </section>
 
-      {all && <InfiniteLayersShowcase photos={PHOTOS} onClose={() => setAll(false)} onSelectPhoto={setPhoto} />}
-
-      {photo && (
-        <div className="showcase-lightbox" role="dialog" aria-modal="true" aria-label={photo.caption} onClick={() => setPhoto(null)}>
-          <button type="button" autoFocus className="showcase-lightbox__close" onClick={() => setPhoto(null)} aria-label="Close photo">
-            Close
-          </button>
-          <figure className="showcase-lightbox__figure" onClick={(e) => e.stopPropagation()}>
-            <img src={photo.src} alt={photo.caption} className="showcase-lightbox__img" />
-            <figcaption className="showcase-lightbox__caption">
-              <strong className="font-monument text-xl text-papyrus md:text-2xl">{photo.caption}</strong>
-              <span className="text-base text-gold">{photo.detail}</span>
-            </figcaption>
-          </figure>
-        </div>
-      )}
+      {open && <Viewer n={open.n} from={open.from} onGo={(n) => setOpen({ n, from: null })} onClose={() => setOpen(null)} />}
     </>
   );
 }

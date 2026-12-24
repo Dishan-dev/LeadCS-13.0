@@ -14,6 +14,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         team: resolve(__dirname, 'team.html'),
+        gallery: resolve(__dirname, 'gallery.html'),
       },
     },
   },

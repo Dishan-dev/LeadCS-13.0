@@ -1,6 +1,6 @@
 # LeadCS 13.0 | AIESEC in CS
 
-Official event website for **LeadCS 13.0** (main landing page at `/` and Conference Team subpage at `/team.html`).
+Official event website for **LeadCS 13.0** (main landing page at `/`, Conference Team at `/team.html` and the LeadCS 12.0 photo gallery at `/gallery.html`).
 
 ## Development
 
