@@ -83,6 +83,22 @@ export const SHOWCASE: ShowcaseChapter[] = [
   { photo: 'party-closing', title: 'Closing Circle', line: 'Nobody leaves alone.', glyph: '𓋹', focus: '52% 60%' },
 ];
 
+export type TempleChamber = {
+  title: string;
+  line: string;
+  /** File names in public/assets/leadcs-12 (without .webp). Up to 3 walls per chamber; 1 photo centers a grand frame. */
+  photos: string[];
+};
+
+/** 3D temple walkthrough chambers on the homepage. */
+export const TEMPLE_CHAMBERS: TempleChamber[] = [
+  { title: 'Opening', line: 'The gates open.', photos: ['opening-stage', 'opening-marquee', 'opening-capture'] },
+  { title: 'Sessions', line: 'Every voice gets the floor.', photos: ['sessions-qa', 'sessions-huddle', 'sessions-breakout'] },
+  { title: 'OBT', line: 'It took all of us to spell it.', photos: ['obt-formation', 'obt-ski-race', 'obt-blindfold'] },
+  { title: 'Theme Party', line: 'When the sun goes down, the kingdom celebrates.', photos: ['party-dance', 'party-gallery', 'party-night'] },
+  { title: 'Closing Circle', line: 'Nobody leaves alone.', photos: ['party-closing'] },
+];
+
 /** Homepage mosaic under the slideshow. The two portrait photos fill a tall space each. */
 export const SHOWCASE_MOSAIC = [
   'obt-blindfold',

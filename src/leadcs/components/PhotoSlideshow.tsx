@@ -6,7 +6,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { GALLERY_CATEGORIES, GALLERY_PHOTOS, SHOWCASE_MOSAIC, photoIndex, type GalleryPhoto } from '../content/gallery';
 import { prefersReducedMotion } from '../lib/motion';
 import Lightbox from './gallery/Lightbox';
-import ShowcaseStage from './ShowcaseStage';
+import TempleShowcase from './temple/TempleShowcase';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -47,12 +47,14 @@ export default function PhotoSlideshow() {
         scrollTrigger: { trigger: textEl, start: 'top bottom', end: 'center 62%', scrub: true },
       });
 
-      gsap.from('.stage__frame', {
-        y: 90,
-        scale: 0.94,
-        ease: 'none',
-        scrollTrigger: { trigger: '.stage', start: 'top bottom', end: 'top 35%', scrub: true },
-      });
+      if (section.querySelector('.stage__frame')) {
+        gsap.from('.stage__frame', {
+          y: 90,
+          scale: 0.94,
+          ease: 'none',
+          scrollTrigger: { trigger: '.stage', start: 'top bottom', end: 'top 35%', scrub: true },
+        });
+      }
 
       // the mosaic's columns rise too, the outer ones last
       const middle = mosaic.clientWidth / 2;
@@ -83,7 +85,7 @@ export default function PhotoSlideshow() {
           ))}
         </div>
 
-        <ShowcaseStage onOpen={openPhoto} held={open !== null} />
+        <TempleShowcase onOpen={openPhoto} held={open !== null} />
 
         <div ref={mosaicRef} className="mosaic">
           {MOSAIC.map((i) => {
