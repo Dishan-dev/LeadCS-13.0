@@ -22,6 +22,7 @@ export default function TempleShowcase({ onOpen, held }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const daylightRef = useRef<HTMLDivElement>(null);
+  const hudRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<TempleScene | null>(null);
   const stRef = useRef<ScrollTrigger | null>(null);
@@ -58,6 +59,12 @@ export default function TempleShowcase({ onOpen, held }: Props) {
           if (!el) return;
           el.style.opacity = String(amount);
           el.style.visibility = amount > 0.005 ? 'visible' : 'hidden';
+          // the dark captions and buttons leave with the dark
+          const hud = hudRef.current;
+          if (hud) {
+            hud.style.opacity = String(1 - amount);
+            hud.style.visibility = amount > 0.95 ? 'hidden' : 'visible';
+          }
         },
       });
       sceneRef.current = scene;
@@ -150,7 +157,7 @@ export default function TempleShowcase({ onOpen, held }: Props) {
 
       <div ref={daylightRef} className="temple-daylight" aria-hidden="true" />
 
-      <div className="temple-hud">
+      <div ref={hudRef} className="temple-hud">
         <div className="temple-top">
           <p className={`temple-hint ${hintVisible ? '' : 'temple-hint--hidden'}`}>
             Scroll to walk · Click any photo

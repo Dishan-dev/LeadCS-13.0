@@ -10,7 +10,8 @@ gsap.registerPlugin(ScrollTrigger);
 export function useSmoothScroll({ resetScroll = true }: { resetScroll?: boolean } = {}) {
   useEffect(() => {
     if (resetScroll) {
-      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      // through ScrollTrigger, not history directly: it puts its own remembered value back after every refresh
+      ScrollTrigger.clearScrollMemory('manual');
       window.scrollTo(0, 0);
     }
     if (prefersReducedMotion()) return;

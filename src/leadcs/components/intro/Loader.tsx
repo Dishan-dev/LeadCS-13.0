@@ -36,6 +36,18 @@ export default function Loader() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  // The temple behind the gate is the top of the page. After a reload the browser can still jump to the old
+  // scroll position once the page is tall enough, so hold the page at the top until the gate is gone.
+  useEffect(() => {
+    if (gone || deepLinkTarget()) return;
+    const hold = () => {
+      if (window.scrollY > 0) window.scrollTo(0, 0);
+    };
+    hold();
+    window.addEventListener('scroll', hold, { passive: true });
+    return () => window.removeEventListener('scroll', hold);
+  }, [gone]);
+
   // arrival: the words rise out of the dark
   useLayoutEffect(() => {
     if (prefersReducedMotion() || !root.current) return;

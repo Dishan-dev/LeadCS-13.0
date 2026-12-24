@@ -9,6 +9,8 @@ const H = 4.8;
 const DOOR = 1.25;
 const DOOR_H = 2.9;
 const STEP = 12;
+/** Scroll progress where the walk ends, in front of the last photo. The rest of the scroll is the daylight. */
+const WALK_END = 0.92;
 
 type FlameItem = {
   p: THREE.Vector3;
@@ -528,8 +530,8 @@ export class TempleScene {
   }
 
   public roomProgress(index: number) {
-    if (index >= TEMPLE_CHAMBERS.length - 1) return 0.91;
-    return clamp((index * 5 + 3) / Math.max(1, this.posCount));
+    if (index >= TEMPLE_CHAMBERS.length - 1) return WALK_END;
+    return clamp((index * 5 + 3) / Math.max(1, this.posCount)) * WALK_END;
   }
 
   public setProgress(p: number) {
@@ -592,7 +594,7 @@ export class TempleScene {
     if (!this.ready) return;
 
     this.progress += (this.goal - this.progress) * (1 - Math.exp(-dt * 8));
-    const p = clamp(this.progress);
+    const p = clamp(this.progress / WALK_END);
 
     if (!this.pointerOver) {
       this.pointerTarget.set(Math.sin(t * 0.5) * 0.25, Math.sin(t * 0.33) * 0.12);
@@ -644,8 +646,8 @@ export class TempleScene {
 
     this.dust.position.set(this.camera.position.x, Math.sin(t * 0.2) * 0.3, this.camera.position.z);
 
-    // Option A exit: warm daylight swells smoothly as you leave Closing Circle
-    const dayRaw = clamp((p - 0.93) / 0.07);
+    // the exit: once the walk is over, daylight swells and hands over to the pale page below
+    const dayRaw = clamp((this.progress - WALK_END - 0.01) / 0.06);
     const daylight = dayRaw * dayRaw * (3 - 2 * dayRaw);
     this.callbacks.onDaylight?.(daylight);
 
