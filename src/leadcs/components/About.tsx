@@ -7,7 +7,7 @@ import { prefersReducedMotion, seeded } from '../lib/motion';
 import WebGLReelCanvas, { type ReelState } from './WebGLReelCanvas';
 import AftermovieModal from './AftermovieModal';
 
-const STATEMENT =
+export const STATEMENT =
   'LeadCS is the leadership seminar of AIESEC in CS: two days where a new generation discovers that leadership is not about occupying a throne. It is about earning trust, taking responsibility, and rising together.';
 
 const HIEROGLYPHS = [
@@ -15,7 +15,7 @@ const HIEROGLYPHS = [
   '𓊪', '𓋴', '𓌂', '𓍿', '𓎛', '𓏏', '𓐍', '𓆑', '𓇳', '𓈗',
 ];
 
-const FACTS = [
+export const FACTS = [
   { value: '02 DAYS', label: 'Duration' },
   { value: 'FEB 13 & 14', label: 'Dates' },
   { value: 'TBA', label: 'Venue' },

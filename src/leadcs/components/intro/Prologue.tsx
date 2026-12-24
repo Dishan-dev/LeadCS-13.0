@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { INTRO } from '../../data';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
 import { emit, markSceneReady, on } from '../../lib/sceneBus';
+import SkipIntro, { SKIP_INTRO } from './SkipIntro';
 import { TombScene } from './TombScene';
 
 /* ------------------------------------------------------------------
@@ -41,6 +42,7 @@ const win = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / 
 
 export default function Prologue() {
   const root = useRef<HTMLElement>(null);
+  const [walking, setWalking] = useState(false);
 
   useEffect(() => {
     const el = root.current!;
@@ -91,6 +93,7 @@ export default function Prologue() {
     }
 
     let entered = reduce;
+    let skipped = false;
     let lastP = 0;
     let auto: gsap.core.Timeline | null = null;
     let st: ScrollTrigger | null = null;
@@ -115,6 +118,23 @@ export default function Prologue() {
       ScrollTrigger.refresh();
     };
 
+    /** Tells the river to lift its mist. */
+    const landed = () => window.dispatchEvent(new Event('leadcs:landed'));
+
+    /** "Skip intro", at any moment: straight to the hero. */
+    const onSkip = () => {
+      skipped = true;
+      auto?.kill();
+      auto = null;
+      window.removeEventListener('leadcs:enter', onEnter);
+      setNav(true);
+      retire();
+      landed();
+      hero?.setAttribute('tabindex', '-1');
+      hero?.focus({ preventScroll: true });
+    };
+    window.addEventListener(SKIP_INTRO, onSkip, { once: true });
+
     /** The corridor is done: pause scrolling, glide into the chamber, let the light swell, then "presents", then the hero. */
     const startAuto = () => {
       if (auto) return;
@@ -133,12 +153,12 @@ export default function Prologue() {
         .to(cream, { opacity: 1, duration: 1.3, ease: 'power2.in' }, FINALE_SECONDS * 0.55)
         .fromTo(presents, { autoAlpha: 0, y: 26, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.4, ease: 'power3.out' }, '+=0.2')
         .to(presents, { autoAlpha: 0, y: -30, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' }, `+=${PRESENTS_HOLD}`)
-        .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut' }, '-=0.35')
+        .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut', onStart: landed }, '-=0.35')
         .add(() => setNav(true), '-=0.7');
     };
 
     const render = (p: number) => {
-      if (auto) return;
+      if (auto || skipped) return;
       lastP = p;
       scene?.walk(p / AUTO_FROM);
       fade(cue, entered ? 1 - win(p, T.cueOut) : 0);
@@ -147,11 +167,23 @@ export default function Prologue() {
       setNav(false);
     };
 
+    const onEnter = () => {
+      entered = true;
+      setWalking(true);
+      if (reduce) return;
+      gsap.fromTo([line1, cue], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 2, ease: 'power3.out', stagger: 0.6, onComplete: () => render(lastP) });
+    };
+
     if (reduce) {
       cream.style.opacity = '1';
       fade(presents, 1);
       setNav(true);
-      return () => offs.forEach((o) => o());
+      window.addEventListener('leadcs:enter', onEnter, { once: true });
+      return () => {
+        offs.forEach((o) => o());
+        window.removeEventListener(SKIP_INTRO, onSkip);
+        window.removeEventListener('leadcs:enter', onEnter);
+      };
     }
 
     render(0);
@@ -168,10 +200,6 @@ export default function Prologue() {
       },
     });
 
-    const onEnter = () => {
-      entered = true;
-      gsap.fromTo([line1, cue], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 2, ease: 'power3.out', stagger: 0.6, onComplete: () => render(lastP) });
-    };
     window.addEventListener('leadcs:enter', onEnter, { once: true });
 
     return () => {
@@ -183,6 +211,7 @@ export default function Prologue() {
       if (hero) hero.style.marginTop = '';
       document.documentElement.classList.remove('is-autoplay');
       window.removeEventListener('leadcs:enter', onEnter);
+      window.removeEventListener(SKIP_INTRO, onSkip);
       if (nav) {
         nav.style.opacity = '';
         nav.style.pointerEvents = '';
@@ -210,6 +239,8 @@ export default function Prologue() {
             <p className="mt-4 font-monument text-[clamp(1rem,1.8vw,1.5rem)] italic tracking-[0.3em] text-[#8c5214]">presents</p>
           </div>
         </div>
+
+        <SkipIntro inert={!walking} />
 
         <div data-night-cue className="pointer-events-none absolute inset-x-0 bottom-[max(5vh,26px)] flex flex-col items-center gap-2.5 opacity-0">
           <span className="font-monument text-[11px] uppercase tracking-[0.4em] text-papyrus/80">Scroll to walk in</span>

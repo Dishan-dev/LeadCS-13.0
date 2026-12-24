@@ -1128,3 +1128,40 @@ html.is-autoplay {
 .journey-stage {
   text-shadow: 0 1px 2px rgba(7, 6, 11, 0.8), 0 0 18px rgba(7, 6, 11, 0.75);
 }
+
+/* The royal card dialog (journey/RoyalCard.tsx) */
+.royal-card {
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid rgba(232, 178, 67, 0.55);
+  background: var(--color-dusk-1);
+  color: var(--color-papyrus);
+  text-shadow: none;
+}
+.royal-card::backdrop {
+  background: rgba(7, 6, 11, 0.82);
+}
+
+/* The river (river/River.tsx): sideways drags lean the boat, vertical ones still scroll */
+.river-stage {
+  touch-action: pan-y;
+  text-shadow: 0 1px 2px rgba(11, 10, 16, 0.75), 0 0 18px rgba(11, 10, 16, 0.6);
+}
+
+.river-text {
+  text-shadow: 0 1px 2px rgba(4, 6, 15, 0.8), 0 0 22px rgba(4, 6, 15, 0.7);
+}
+
+/* The temple waits underneath the end of the river, so the river can dissolve into it.
+   100svh for the river's own last screen, plus DISSOLVE in river/path.ts */
+.river-3d + .journey-3d {
+  margin-top: -160svh;
+}
+
+/* Receives focus after Skip intro so keyboard users continue from here; a ring around the whole scene says nothing */
+#home:focus {
+  outline: none !important;
+}

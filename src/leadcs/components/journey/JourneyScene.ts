@@ -1,10 +1,15 @@
 import * as THREE from 'three';
 import { MERCH } from '../../data';
 import { glowTexture, worldUV } from '../intro/TombScene';
+import { Finish } from '../finish';
+import { HALL_BAY, HALL_TOP, buildHall } from '../river/hall';
+import { buildBoat, buildWater } from '../river/props';
+import { carvedPartner } from './carving';
+import { SEAL_Y, SealedDoor, buildJackal } from './sealedDoor';
 import { buildCrown, buildIsland, buildRelic, islandPoint } from './relics';
 import {
-  AT_CROWN, AT_CROWN_END, AT_MAP, AT_RELIC, AT_THRESHOLD, BAY, CHAMBER_BACK, CROWN_X, GALLERY, GALLERY_END,
-  STOPS, TREASURY_END, TREASURY_X, TREASURY_Z, bayZ, relicX, sideOf,
+  AT_CROWN, AT_CROWN_END, AT_MAP, AT_RELIC, AT_SEAL, BAY, CHAMBER_BACK, CROWN_X, GALLERY, GALLERY_END, HALL_Z, MOORED_Z, WATER_Y,
+  PILLARS, PILLAR_X, STOPS, TREASURY_END, TREASURY_X, TREASURY_Z, bayZ, relicX, rowZ, sideOf,
 } from './path';
 
 /* ------------------------------------------------------------------
@@ -44,12 +49,22 @@ export class JourneyScene {
   private frameAvg = 16;
   private lastResCheck = 0;
   private tall = false;
+  private phone = window.matchMedia('(pointer: coarse)').matches;
 
   private torch = new THREE.PointLight(0xffa552, 10, 16, 1.7);
   private ahead = new THREE.PointLight(0xffc27a, 26, 26, 1.4);
   private flames: Flame[] = [];
   private flameLights: THREE.PointLight[] = [];
-  private slab = new THREE.Group();
+  private finish: Finish;
+  private water!: ReturnType<typeof buildWater>;
+  private boat!: THREE.Group;
+  private dawnlight = new THREE.DirectionalLight(0xff9a56, 0);
+  private frames = 0;
+  private door!: SealedDoor;
+  /** Seconds since the seal was pressed, or -1. */
+  private pressed = -1;
+  private heat = 0;
+  private heatTarget = 0;
   private photos: THREE.Mesh[] = [];
   private pin!: THREE.Sprite;
   private relics: { spin: THREE.Group; face: number; stop: number }[] = [];
@@ -66,12 +81,12 @@ export class JourneyScene {
   private at = -1;
 
   /**
-   * @param read   where the page is: stop along the route, and 0..1 while the scene scrolls into view
+   * @param read   where the page is: stop along the route, and whether the river still covers this scene
    * @param onFrame called with the eased position, so captions stay in step with the camera
    */
   constructor(
     private canvas: HTMLCanvasElement,
-    private read: () => { stop: number; enter: number },
+    private read: () => { stop: number; hidden: boolean },
     private onFrame: (stop: number) => void,
   ) {
     const dpr = window.devicePixelRatio || 1;
@@ -80,6 +95,7 @@ export class JourneyScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.scene.background = new THREE.Color(0x07060b);
     this.scene.fog = new THREE.FogExp2(0x07060b, 0.03);
+    this.finish = new Finish(this.renderer, this.scene, this.camera, !this.phone, 0.3);
     this.build();
     this.onResize();
     window.addEventListener('resize', this.onResize);
@@ -123,9 +139,10 @@ export class JourneyScene {
       return s;
     };
     const flame = (x: number, y: number, z: number, base: number, size: number) => {
-      const sprite = add(halo(size, 0.9, 0xff8a4a));
+      const sprite = add(halo(size, 0.85, 0xff7a3c));
+      if (!this.phone) sprite.material.color.setRGB(2.4, 1.05, 0.34);
       sprite.position.set(x, y + 0.3, z);
-      mesh(new THREE.CylinderGeometry(0.32, 0.16, 0.26, 18).translate(x, y, z), gold);
+      if (z < 14) mesh(new THREE.CylinderGeometry(0.32, 0.16, 0.26, 18).translate(x, y, z), gold);
       this.flames.push({ pos: new THREE.Vector3(x, y + 0.35, z), sprite, base, seed: this.flames.length * 13.7, size });
     };
     const brazier = (x: number, z: number, h: number) => {
@@ -146,28 +163,54 @@ export class JourneyScene {
     };
 
     /* ---------- ground ---------- */
-    mesh(worldUV(new THREE.PlaneGeometry(130, 130).rotateX(-Math.PI / 2).translate(15, 0, -40), 3), floor);
+    mesh(worldUV(new THREE.PlaneGeometry(130, 90).rotateX(-Math.PI / 2).translate(15, 0, -38), 3), floor);
+
+    /* ---------- the steps up to the door, watched by jackals ---------- */
+    const STEPS = 8;
+    const RISE = 0.3;
+    mesh(worldUV(new THREE.PlaneGeometry(40, 60).rotateX(-Math.PI / 2).translate(0, -STEPS * RISE, 37), 3), floor);
+
+    /* ---------- the flooded hall the boat glides in through; the river scene ends in the same one ---------- */
+    const wood = new THREE.MeshStandardMaterial({ map: tex('dark_wooden_planks_diff.webp'), normalMap: tex('dark_wooden_planks_nor.webp', false), roughness: 0.92, color: 0xb88358 });
+    this.boat = add(buildBoat(wood, gold));
+    this.water = add(buildWater({ phone: this.phone, sunColor: 0x000000, color: 0x0a1a1c, w: 15, d: 64, distortion: 1.5, hide: () => [this.boat] }));
+    this.water.position.set(0, WATER_Y, 39);
+    const paint = [MURALS[7], MURALS[6]].map(([id]) => new THREE.MeshStandardMaterial({ map: tex(`mural_${id}.webp`), roughness: 0.9, color: 0xe6d6bd }));
+    const hall = buildHall({ count: 6, zNear: 14, zFar: 6.8 - HALL_Z, blocks, stone, gold, murals: paint });
+    hall.group.position.set(0, WATER_Y, HALL_Z);
+    add(hall.group);
+    for (const p of hall.torches) flame(p.x, p.y + WATER_Y, p.z + HALL_Z, 26, 1.7);
+    this.dawnlight.position.set(0, WATER_Y + HALL_TOP, HALL_Z + HALL_BAY * 3);
+    add(this.dawnlight);
+    add(this.dawnlight.target);
+    for (let i = 0; i < STEPS; i++) wall(-3.1, 3.1, -STEPS * RISE, -i * RISE - (i ? 0 : 0.001), 7 + (i + 1) * 0.72, 6.9, blocks, 2.2);
+    const jackal = new THREE.MeshStandardMaterial({ color: 0x6a5d54, roughness: 0.32, metalness: 0.35 });
+    for (const s of [-1, 1]) {
+      // the terrace either side of the steps
+      wall(s > 0 ? 3.1 : -26, s > 0 ? 26 : -3.1, -STEPS * RISE, 0, 7, 6.6, blocks, 2.2);
+      for (let i = 0; i < 3; i++) {
+        const z = 8.6 + i * 2.9;
+        const top = -0.35 - i * 0.62;
+        wall(s * 4.5 - 1.45, s * 4.5 + 1.45, -STEPS * RISE, top, z + 0.55, z - 0.55, stone, 1.6);
+        mesh(new THREE.BoxGeometry(2.96, 0.07, 1.16).translate(s * 4.5, top - 0.12, z), gold);
+        const dog = add(buildJackal(jackal));
+        dog.position.set(s * 4.5, top, z);
+        dog.rotation.y = s > 0 ? Math.PI : 0;
+        mesh(new THREE.TorusGeometry(0.2, 0.045, 8, 24).rotateX(Math.PI / 2 - 0.3).translate(s * (4.5 - 0.46), top + 0.98, z), gold);
+      }
+    }
 
     /* ---------- the sealed door ---------- */
     const dw = DOOR_W / 2;
-    wall(-16, -dw, 0, 11, 2, 1, blocks, 2.2);
-    wall(dw, 16, 0, 11, 2, 1, blocks, 2.2);
-    wall(-dw, dw, DOOR_H, 11, 2, 1, blocks, 2.2);
+    wall(-26, -dw, 0, 15, 2, 1, blocks, 2.2);
+    wall(dw, 26, 0, 15, 2, 1, blocks, 2.2);
+    wall(-dw, dw, DOOR_H, 15, 2, 1, blocks, 2.2);
     for (const s of [-1, 1]) wall(s * (dw + 0.3) - 0.3, s * (dw + 0.3) + 0.3, 0, DOOR_H + 0.5, 2.3, 1, stone, 1.4);
     wall(-dw - 0.6, dw + 0.6, DOOR_H, DOOR_H + 0.8, 2.35, 1.9, stone, 1.4);
     wall(-dw - 0.9, dw + 0.9, DOOR_H + 0.8, DOOR_H + 1.3, 2.6, 1.9, stone, 1.4);
     mesh(new THREE.BoxGeometry(DOOR_W + 1.2, 0.1, 0.06).translate(0, DOOR_H + 0.4, 2.37), gold);
-    // the slab itself, sealed with a gold sun over pyramids
-    const slabGeo = worldUV(new THREE.BoxGeometry(DOOR_W, DOOR_H, 0.36).translate(0, DOOR_H / 2, 1.7), 2.6);
-    mesh(slabGeo, stone, this.slab);
-    const ring = (r: number, t: number) => mesh(new THREE.TorusGeometry(r, t, 12, 60).translate(0, 2.7, 1.9), gold, this.slab);
-    ring(1.05, 0.05);
-    ring(0.9, 0.02);
-    mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 40).rotateX(Math.PI / 2).translate(0, 2.9, 1.9), gold, this.slab);
-    for (const [x, h] of [[-0.28, 0.75], [0.36, 0.55]]) {
-      mesh(new THREE.ConeGeometry(h * 0.62, h, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.22).translate(x, 2.05 + h / 2, 1.95), gold, this.slab);
-    }
-    add(this.slab);
+    this.door = new SealedDoor(DOOR_W, DOOR_H, stone, gold, glow, this.phone);
+    add(this.door.group);
     for (const s of [-1, 1]) brazier(s * 3.2, 3.6, 1.5);
 
     /* ---------- the gallery ---------- */
@@ -235,6 +278,33 @@ export class JourneyScene {
 
       flame(s * 3.1, 3.55, z + BAY / 2, 13, 0.95);
       mural(MURALS[i % MURALS.length], 2.7, -s * (HALL_W - 0.02), 2.6, z, (s * Math.PI) / 2);
+    });
+
+    /* ---------- the partners hall: a logo carved into every column ---------- */
+    PILLARS.forEach((partner, i) => {
+      const s = i % 2 ? 1 : -1;
+      const z = rowZ(Math.floor(i / 2));
+      const g = add(new THREE.Group());
+      g.position.set(s * PILLAR_X, 0, z);
+      const tube = (r0: number, r1: number, y0: number, y1: number, mat: THREE.Material) => mesh(new THREE.CylinderGeometry(r1, r0, y1 - y0, 36).translate(0, (y0 + y1) / 2, 0), mat, g);
+      const trunk = new THREE.CylinderGeometry(0.92, 1, 5.3, 36, 1, true).translate(0, 3.05, 0);
+      const tuv = trunk.attributes.uv as THREE.BufferAttribute;
+      for (let k = 0; k < tuv.count; k++) tuv.setXY(k, tuv.getX(k) * 3, tuv.getY(k) * 2.6);
+      mesh(trunk, stone, g);
+      tube(1.25, 1.2, 0, 0.4, stone);
+      tube(0.99, 0.99, 0.95, 1.05, gold);
+      tube(0.95, 0.95, 4.55, 4.65, gold);
+      tube(0.94, 1.3, 5.7, 6.4, stone);
+      // the carving wraps around the side that faces the visitor
+      const arc = 1.85;
+      const face = mesh(
+        new THREE.CylinderGeometry(0.965, 0.985, 2.35, 30, 1, true, -arc / 2, arc),
+        new THREE.MeshStandardMaterial({ map: carvedPartner(partner, i), transparent: true, roughness: 0.6, metalness: 0.2, emissive: 0xc07a28, emissiveIntensity: 0.12, polygonOffset: true, polygonOffsetFactor: -2 }),
+        g,
+      );
+      face.position.y = 2.75;
+      face.rotation.y = -s * 0.36;
+      flame(s * (HALL_W - 0.35), 3.7, z + 2.7, 15, 1);
     });
 
     /* ---------- the chamber of the island ---------- */
@@ -342,7 +412,7 @@ export class JourneyScene {
     for (let i = 0; i < FLAME_LIGHTS; i++) this.flameLights.push(add(new THREE.PointLight(0xff9a48, 0, 13, 1.7)));
 
     /* ---------- dust, kept in a box around the camera ---------- */
-    const n = 420;
+    const n = this.phone ? 180 : 420;
     const p = new Float32Array(n * 3).map(() => Math.random() * 16);
     const dg = new THREE.BufferGeometry();
     dg.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -356,8 +426,7 @@ export class JourneyScene {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     this.tall = w / h < 0.8;
-    this.renderer.setPixelRatio(this.res);
-    this.renderer.setSize(w, h, false);
+    this.finish.setSize(w, h, this.res);
     this.camera.aspect = w / h;
     this.camera.fov = this.tall ? 68 : 50;
     this.camera.updateProjectionMatrix();
@@ -376,6 +445,23 @@ export class JourneyScene {
     this.ray.far = 11;
     const hit = this.ray.intersectObjects(this.photos)[0];
     return hit ? (hit.object.userData.index as number) : -1;
+  }
+
+  /** 0 sealed, 1 open. */
+  opened = 0;
+  pressSeal() {
+    if (this.pressed < 0) this.pressed = this.opened * 3.6;
+  }
+  /** The visitor is reaching for the seal. */
+  setHeat(on: boolean) {
+    this.heatTarget = on ? 1 : 0;
+  }
+  /** Where the seal is on screen, in px from the top left of the canvas. */
+  sealOnScreen() {
+    const c = new THREE.Vector3(0, SEAL_Y, 2).project(this.camera);
+    const e = new THREE.Vector3(1.1, SEAL_Y, 2).project(this.camera);
+    const w = this.canvas.clientWidth;
+    return { x: ((c.x + 1) / 2) * w, y: ((1 - c.y) / 2) * this.canvas.clientHeight, r: (Math.abs(e.x - c.x) / 2) * w };
   }
 
   setRunning(on: boolean) {
@@ -403,7 +489,9 @@ export class JourneyScene {
     const t = (this.time += dt);
 
     /* where we are: ease along the route itself, so fast scrolling never cuts through a wall */
-    const { stop, enter } = this.read();
+    const { stop, hidden } = this.read();
+    // under the river: draw now and then, so everything is warm by the time it shows
+    if (hidden && this.frames++ % 24) return;
     this.at = this.at < 0 ? stop : this.at + (stop - this.at) * (1 - Math.pow(0.004, dt));
     const at = this.at;
     const i = Math.min(STOPS.length - 2, Math.floor(at));
@@ -411,11 +499,16 @@ export class JourneyScene {
     const e = f * 0.45 + smooth(f) * 0.55; // linger a little at each stop, without ever standing still
     const from = STOPS[i];
     const to = STOPS[i + 1];
-    this.pos.lerpVectors(from.pos, to.pos, e);
+    this.pos.lerpVectors((this.tall && from.posTall) || from.pos, (this.tall && to.posTall) || to.pos, e);
     this.look.lerpVectors((this.tall && from.lookTall) || from.look, (this.tall && to.lookTall) || to.look, e);
-    // walk up to the door while the scene is still scrolling into view
-    if (at < 1) this.pos.z += (1 - clamp01(enter)) * 6;
-    this.pos.y += Math.sin((this.pos.x - this.pos.z) * 1.3) * 0.03;
+    // aboard until the boat touches the steps, then on foot
+    const aboard = clamp01((this.pos.z - MOORED_Z - 2.2) / 3);
+    this.boat.visible = this.water.visible = at < AT_SEAL + 0.3;
+    this.boat.position.set(0, WATER_Y + Math.sin(t * 1.1) * 0.04, Math.max(MOORED_Z, this.pos.z - 2.2));
+    this.boat.rotation.set(Math.sin(t * 0.8) * 0.01, 0, Math.sin(t * 0.9) * 0.014 - this.mouse.x * 0.05 * aboard);
+    this.water.material.uniforms.time.value = t * 0.4;
+    this.dawnlight.intensity = 0.5 * clamp01(1.6 - at);
+    this.pos.y += Math.sin((this.pos.x - this.pos.z) * 1.3) * 0.03 * (1 - aboard) + Math.sin(t * 1.1 + 0.4) * 0.05 * aboard;
 
     if (!this.hasPointer) this.mouseTarget.set(Math.sin(t * 0.4) * 0.35, Math.sin(t * 0.27) * 0.2);
     this.mouse.lerp(this.mouseTarget, 1 - Math.pow(0.0015, dt));
@@ -431,8 +524,10 @@ export class JourneyScene {
     this.torch.position.copy(this.pos).addScaledVector(this.dir, 2.8);
     this.torch.intensity = 11 * (1 + 0.09 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1.7) + 0.05 * Math.sin(t * 23.7));
     this.camera.getWorldDirection(this.dir);
-    this.ahead.position.copy(this.pos).addScaledVector(this.dir, 7);
+    this.ahead.position.copy(this.pos).addScaledVector(this.dir, 7 + aboard * 7);
     this.ahead.position.y = 3.8;
+    this.ahead.intensity = 26 + aboard * 34;
+    this.ahead.distance = 26 + aboard * 20;
 
     /* flames: the two nearest to what we are looking at cast real light */
     const focus = this.ahead.position;
@@ -447,9 +542,11 @@ export class JourneyScene {
       }
     }
 
-    /* the door rises, grinding a little */
-    const open = smooth(clamp01((at - 0.12) / (AT_THRESHOLD - 0.3)));
-    this.slab.position.set(open > 0 && open < 1 ? Math.sin(t * 47) * 0.006 : 0, open * (DOOR_H + 0.1), 0);
+    /* the sealed door: opened by pressing the seal, or simply by walking on */
+    if (this.pressed >= 0) this.pressed += dt;
+    this.heat += (this.heatTarget - this.heat) * (1 - Math.pow(0.01, dt));
+    this.opened = Math.max(clamp01(this.pressed / 3.6), clamp01((at - AT_SEAL - 0.08) / 0.62));
+    if (at < AT_SEAL + 3) this.door.update(this.opened, this.heat, t);
 
     /* the light on the island hops from place to place */
     if (Math.abs(at - AT_MAP) < 3) {
@@ -487,7 +584,7 @@ export class JourneyScene {
     }
     arr.needsUpdate = true;
 
-    this.renderer.render(this.scene, this.camera);
+    this.finish.render(t);
     this.onFrame(at);
 
     // drop the render scale on slow devices, raise it again when there is headroom
@@ -495,7 +592,7 @@ export class JourneyScene {
     if (t > 2 && t - this.lastResCheck > 1.5) {
       this.lastResCheck = t;
       const cap = Math.min(window.devicePixelRatio || 1, 1.5);
-      const next = this.frameAvg > 30 ? Math.max(0.5, this.res * 0.8) : this.frameAvg < 18 ? Math.min(cap, this.res * 1.1) : this.res;
+      const next = this.frameAvg > 21 ? Math.max(this.phone ? 0.5 : 0.75, this.res * 0.86) : this.frameAvg < 13 ? Math.min(cap, this.res * 1.1) : this.res;
       if (Math.abs(next - this.res) > 0.04) {
         this.res = next;
         this.onResize();
@@ -516,6 +613,7 @@ export class JourneyScene {
         mat.dispose();
       }
     });
+    this.finish.dispose();
     this.renderer.dispose();
   }
 }

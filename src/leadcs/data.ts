@@ -91,6 +91,32 @@ export const PHOTOS: Photo[] = [
   { src: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=900&q=80', moment: 'opening', caption: 'The 12.0 Family', detail: 'Day 02 · Until next time', shape: 'portrait', palette: ['#1c4e63', '#b63b24', '#f3b75e'] },
 ];
 
+/**
+ * [INSERT_PARTNERS]: partners carved into the columns of the partners hall, in walking order.
+ *   { name: 'Company', logo: '/assets/partners/company.svg', url: 'https://...' }
+ * Logos need a transparent background (SVG or PNG): they are carved as a silhouette.
+ * While the list is empty, clearly marked placeholders are shown.
+ */
+export type Partner = { name: string; logo?: string; url?: string };
+export const PARTNERS: Partner[] = [];
+/** How many placeholder columns to show while PARTNERS is empty. */
+export const PARTNER_SLOTS = 6;
+
+/**
+ * [INSERT_AGENDA]: what each day holds. Empty lists show "Revealing soon".
+ *   sessions: [{ time: '9:00 AM', title: 'Opening' }], speakers: [{ name: '...', role: '...' }]
+ */
+export type AgendaDay = {
+  day: string;
+  date: string;
+  sessions: { time: string; title: string }[];
+  speakers: { name: string; role?: string }[];
+};
+export const AGENDA: [AgendaDay, AgendaDay] = [
+  { day: 'Day 1', date: 'Feb 13', sessions: [], speakers: [] },
+  { day: 'Day 2', date: 'Feb 14', sessions: [], speakers: [] },
+];
+
 export type Member = { name: string; role: string; photo: string; linkedin: string };
 
 export const TEAM: Member[] = [

@@ -51,15 +51,22 @@ export default function Cursor() {
         setMode(next);
       }
     };
+    // a 3D scene moved whatever was under a resting cursor
+    const onReset = () => {
+      modeRef.current = '';
+      setMode('');
+    };
     const onLeave = () => setVisible(false);
     const onEnter = () => {
       if (moved) setVisible(true);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('leadcs:cursor-reset', onReset);
     document.documentElement.addEventListener('pointerleave', onLeave);
     document.documentElement.addEventListener('pointerenter', onEnter);
     return () => {
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('leadcs:cursor-reset', onReset);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       document.documentElement.removeEventListener('pointerenter', onEnter);
       document.documentElement.classList.remove('has-custom-cursor');

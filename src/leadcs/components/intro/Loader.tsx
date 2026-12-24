@@ -4,6 +4,7 @@ import { INTRO, SITE } from '../../data';
 import { playMusic } from '../../lib/audio';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
 import { emit, on, sceneReady } from '../../lib/sceneBus';
+import SkipIntro, { SKIP_INTRO } from './SkipIntro';
 
 const HIEROGLYPHS = { fontFamily: '"Noto Sans Egyptian Hieroglyphs", serif' };
 
@@ -141,11 +142,24 @@ export default function Loader() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  // "Skip intro": drop the gate at once; the prologue takes itself out of the page
+  const skipped = useRef(false);
+  useEffect(() => {
+    const onSkip = () => {
+      skipped.current = true;
+      document.documentElement.classList.remove('is-locked');
+      setGone(true);
+    };
+    window.addEventListener(SKIP_INTRO, onSkip);
+    return () => window.removeEventListener(SKIP_INTRO, onSkip);
+  }, []);
+
   const enter = (withSound: boolean) => {
     if (!ready) return;
     if (withSound) void playMusic();
     window.scrollTo(0, 0);
     const finish = () => {
+      if (skipped.current) return;
       document.documentElement.classList.remove('is-locked');
       getLenis()?.start();
       setGone(true);
@@ -156,7 +170,7 @@ export default function Loader() {
     // the words lift away while the doors swing open behind them; hand over once the camera is at the threshold
     let handedOver = false;
     const handOver = () => {
-      if (handedOver) return;
+      if (handedOver || skipped.current) return;
       handedOver = true;
       gsap.to(el, { opacity: 0, duration: 0.5, ease: 'power2.out', onComplete: finish });
     };
@@ -229,6 +243,8 @@ export default function Loader() {
           )}
         </div>
       </div>
+
+      <SkipIntro />
     </div>
   );
 }

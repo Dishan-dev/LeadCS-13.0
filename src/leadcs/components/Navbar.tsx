@@ -121,7 +121,8 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
           start: id === 'contact' ? 'top 70%' : 'top 45%',
           end: id === 'contact' ? 'bottom bottom' : 'bottom 45%',
           refreshPriority: -1,
-          onToggle: (self) => self.isActive && setActive(id),
+          // About is part of the river, which is Home
+          onToggle: (self) => (self.isActive ? setActive(id) : id === 'about' && self.direction < 0 && setActive('home')),
         });
       });
       ScrollTrigger.refresh();
@@ -142,7 +143,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
       const heroEl = document.getElementById('home');
       const heroBox = heroEl?.getBoundingClientRect();
       const lightFrom = (document.getElementById('intro') ?? heroEl)?.getBoundingClientRect().top ?? Infinity;
-      const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && lightFrom <= y && heroBox.bottom > y;
+      const onHero = Boolean(SITE.heroBgSrc) && heroBox != null && !heroEl!.hasAttribute('data-left') && lightFrom <= y && heroBox.bottom > y;
       setOverHero(onHero);
       // ...except inside the torch-lit temple room or on the 3D walk
       const room = document.querySelector('[data-dark-room]')?.getBoundingClientRect();

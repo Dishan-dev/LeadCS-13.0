@@ -1,49 +1,18 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { MERCH, MOMENTS, SITE, VENUE, type Photo } from '../../data';
-import { getLenis, prefersReducedMotion, scrollToTarget } from '../../lib/motion';
+import { getLenis, scrollToTarget } from '../../lib/motion';
 import InfiniteLayersShowcase from '../InfiniteLayersShowcase';
+import { PartnerNames } from '../Partners';
 import PhotoLightbox from '../PhotoLightbox';
 import { JourneyScene } from './JourneyScene';
+import { Caption, EYEBROW, Marker, TITLE, canRun3D, captionsIn, clamp01 } from '../walk';
+import RoyalCard from './RoyalCard';
 import {
-  AT_CROWN, AT_CROWN_END, AT_DOOR, AT_LIGHT, AT_MAP, AT_MAP_END, AT_PHOTO, AT_RELIC, GALLERY, WALK_LENGTH, progressAt, stopAt,
+  ALL_PHOTOS, AT_CROWN, AT_CROWN_END, AT_LIGHT, AT_MAP, AT_MAP_END, AT_PARTNERS, AT_PHOTO, AT_RELIC, AT_SEAL, AT_STEPS, GALLERY, WALK_LENGTH, progressAt, stopAt,
 } from './path';
 
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-
-function canRun3D() {
-  if (prefersReducedMotion()) return false;
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return Boolean(gl);
-  } catch {
-    return false;
-  }
-}
-
-/** Text shown while the camera is between two stops (inclusive). */
-function Caption({ from, to = from, className = '', children }: { from: number; to?: number; className?: string; children: ReactNode }) {
-  return (
-    <div data-from={from} data-to={to} className={`invisible absolute opacity-0 ${className}`}>
-      {children}
-    </div>
-  );
-}
-
-/** Invisible marker so #links and the menu can find a place along the walk. */
-function Marker({ id, from, to }: { id: string; from: number; to: number }) {
-  const at = (stop: number) => progressAt(stop).toFixed(4);
-  const style: CSSProperties = {
-    top: `calc((100% - 100svh) * ${at(from)})`,
-    height: `calc((100% - 100svh) * ${(progressAt(to) - progressAt(from)).toFixed(4)})`,
-  };
-  return <div id={id} aria-hidden="true" className="pointer-events-none absolute inset-x-0" style={style} />;
-}
-
 const LOWER = 'bottom-[max(7vh,40px)] left-5 right-5 md:left-10 md:right-auto md:max-w-[560px]';
-const EYEBROW = 'font-nav text-[12px] font-semibold uppercase tracking-[0.28em] text-gold';
-const TITLE = 'font-display text-[clamp(2.4rem,6vw,5rem)] uppercase leading-[1] tracking-[0.04em] text-papyrus';
 
 /**
  * The walk deeper into the temple: showcase, venue and merch as places in one 3D scene.
@@ -56,33 +25,37 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
   const [enabled, setEnabled] = useState(canRun3D);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [doorOpen, setDoorOpen] = useState(false);
+  const sceneRef = useRef<JourneyScene | null>(null);
+  const seal = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!enabled) return;
     const el = root.current!;
     const st = stage.current!;
-    const captions = Array.from(st.querySelectorAll<HTMLElement>('[data-from]'), (node) => ({ node, from: Number(node.dataset.from), to: Number(node.dataset.to), shown: -1 }));
+    const showCaptions = captionsIn(st);
     const cream = st.querySelector<HTMLElement>('[data-cream]')!;
-    const seam = st.querySelector<HTMLElement>('[data-seam]')!;
 
     const read = () => {
       const r = el.getBoundingClientRect();
       const h = st.offsetHeight;
-      return { stop: stopAt(clamp01(-r.top / (r.height - h))), enter: 1 - r.top / h };
+      return { stop: stopAt(clamp01(-r.top / (r.height - h))), hidden: Boolean(document.getElementById('home')?.hasAttribute('data-covers')) };
     };
     const onFrame = (at: number) => {
-      for (const c of captions) {
-        const away = Math.max(c.from - at, at - c.to, 0);
-        const o = clamp01((0.46 - away) / 0.2);
-        if (o === c.shown) continue;
-        c.shown = o;
-        c.node.style.opacity = o.toFixed(3);
-        c.node.style.visibility = o < 0.01 ? 'hidden' : 'visible';
-        c.node.style.transform = `translate3d(0, ${((1 - o) * (at < c.from ? 26 : -26)).toFixed(1)}px, 0)`;
+      showCaptions(at);
+      // keep the button exactly over the carved seal
+      const button = seal.current!;
+      const near = Math.abs(at - AT_SEAL) < 0.42;
+      const canPress = near && scene!.opened < 0.02;
+      button.style.visibility = canPress ? 'visible' : 'hidden';
+      if (canPress) {
+        const s = scene!.sealOnScreen();
+        button.style.width = button.style.height = `${(s.r * 2).toFixed(1)}px`;
+        button.style.transform = `translate3d(${(s.x - s.r).toFixed(1)}px, ${(s.y - s.r).toFixed(1)}px, 0)`;
       }
+      setDoorOpen(scene!.opened >= 0.02);
       const light = clamp01((at - AT_LIGHT + 0.62) / 0.55);
       cream.style.opacity = String(light * light);
-      seam.style.opacity = String(1 - clamp01(at * 3));
       // the menu bar reads this to pick light or dark ink
       if (el.hasAttribute('data-dark-room') !== light < 0.7) {
         el.toggleAttribute('data-dark-room', light < 0.7);
@@ -97,7 +70,7 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
         if (!entry.isIntersecting || scene) return;
         builder.disconnect();
         try {
-          scene = new JourneyScene(canvas.current!, read, onFrame);
+          scene = sceneRef.current = new JourneyScene(canvas.current!, read, onFrame);
           viewer.observe(el);
         } catch {
           setEnabled(false);
@@ -155,23 +128,27 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
 
   return (
     <>
-      <section ref={root} data-dark-room="" aria-label="Walk through the temple: last year, the venue and the merch" className="relative -mt-px bg-night" style={{ height: `${WALK_LENGTH + 100}svh` }}>
-        <Marker id="showcase" from={AT_PHOTO[0]} to={AT_PHOTO[AT_PHOTO.length - 1]} />
-        <Marker id="venue" from={AT_MAP} to={AT_MAP_END} />
-        <Marker id="merch" from={AT_RELIC[0]} to={AT_RELIC[AT_RELIC.length - 1]} />
+      <section ref={root} data-dark-room="" aria-label="Walk through the temple: last year, the venue and the merch" className="journey-3d relative -mt-px bg-[#07060b]" style={{ height: `${WALK_LENGTH + 100}svh` }}>
+        <Marker route={{ progressAt }} id="showcase" from={AT_PHOTO[0]} to={AT_PHOTO[AT_PHOTO.length - 1]} />
+        <Marker route={{ progressAt }} id="partners" from={AT_PARTNERS[0]} to={AT_PARTNERS[AT_PARTNERS.length - 1]} />
+        <Marker route={{ progressAt }} id="venue" from={AT_MAP} to={AT_MAP_END} />
+        <Marker route={{ progressAt }} id="merch" from={AT_RELIC[0]} to={AT_RELIC[AT_RELIC.length - 1]} />
 
         <div ref={stage} className="journey-stage sticky top-0 h-[100svh] w-full overflow-hidden bg-[#07060b] text-papyrus">
           <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-          <div data-seam aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-night to-transparent" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-[#07060b]/85 to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#07060b]/80 to-transparent" />
 
           <div className="pointer-events-none absolute inset-0">
-            <Caption from={AT_DOOR} className="inset-x-5 bottom-[max(8vh,44px)] text-center">
+            <Caption from={AT_STEPS} className="inset-x-5 bottom-[max(8vh,44px)] text-center">
               <p className={EYEBROW}>The temple goes deeper</p>
               <h2 className="mx-auto mt-3 max-w-[24ch] font-monument md:max-w-[44ch] text-[clamp(1.35rem,2.9vw,2.4rem)] font-medium leading-tight">
                 Those who walked here before you left their story on the walls.
               </h2>
-              <p className="mt-5 font-nav text-[11px] uppercase tracking-[0.36em] text-papyrus/75">Scroll to open the door</p>
+              <p className="mt-5 font-nav text-[11px] uppercase tracking-[0.36em] text-papyrus/75">Scroll to climb the steps</p>
+            </Caption>
+            <Caption from={AT_SEAL} className="inset-x-5 bottom-[max(8vh,44px)] text-center">
+              <h2 className="font-display text-[clamp(1.9rem,4.4vw,3.6rem)] uppercase leading-none tracking-[0.04em]">{doorOpen ? 'The way is open' : 'Press the seal'}</h2>
+              <p className="mt-3 text-[15px] text-papyrus/90">{doorOpen ? 'Scroll to walk in.' : 'Or keep scrolling to walk in.'}</p>
             </Caption>
 
             {MOMENTS.map((m, g) => {
@@ -192,10 +169,15 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
                 <p className="mt-1 text-[14px] text-papyrus/80">{p.detail}</p>
               </Caption>
             ))}
-            <Caption from={AT_PHOTO[AT_PHOTO.length - 1]} className="bottom-[max(7vh,40px)] right-10 hidden md:block">
+            <Caption from={AT_PHOTO[0]} to={AT_PHOTO[AT_PHOTO.length - 1]} className="right-3 top-[84px] md:bottom-[max(7vh,40px)] md:right-10 md:top-auto">
               <button type="button" onClick={() => setShowAll(true)} className="sticky-showcase__button pointer-events-auto">
                 View full showcase <ArrowUpRight size={16} aria-hidden="true" />
               </button>
+            </Caption>
+
+            <Caption from={AT_PARTNERS[0]} to={AT_PARTNERS[AT_PARTNERS.length - 1]} className={LOWER}>
+              <h2 className={TITLE}>Our partners</h2>
+              <PartnerNames />
             </Caption>
 
             <Caption from={AT_MAP} to={AT_MAP_END} className="bottom-[max(6vh,36px)] left-5 right-5 md:bottom-auto md:left-10 md:right-auto md:top-1/2 md:w-[40%] md:max-w-[520px] md:-mt-[210px]">
@@ -234,15 +216,28 @@ export default function Journey({ fallback }: { fallback: ReactNode }) {
             <Caption from={AT_CROWN} to={AT_CROWN_END} className="inset-x-5 bottom-[max(9vh,48px)] text-center">
               <p className={EYEBROW}>Thirteen pieces, one crown</p>
               <h2 className="mx-auto mt-3 max-w-[18ch] font-display text-[clamp(2rem,5vw,4.2rem)] uppercase leading-[1.02] tracking-[0.04em]">{SITE.tagline}</h2>
+              <RoyalCard className="pointer-events-auto mt-5" />
             </Caption>
           </div>
+
+          <button
+            ref={seal}
+            type="button"
+            aria-label="Press the seal to open the temple"
+            onClick={() => sceneRef.current?.pressSeal()}
+            onPointerEnter={() => sceneRef.current?.setHeat(true)}
+            onPointerLeave={() => sceneRef.current?.setHeat(false)}
+            onFocus={() => sceneRef.current?.setHeat(true)}
+            onBlur={() => sceneRef.current?.setHeat(false)}
+            className="invisible absolute left-0 top-0 rounded-full"
+          />
 
           {/* the daylight outside is the papyrus of the next section */}
           <div data-cream aria-hidden="true" className="pointer-events-none absolute inset-0 bg-papyrus opacity-0" />
         </div>
       </section>
 
-      {showAll && <InfiniteLayersShowcase photos={GALLERY} onClose={() => setShowAll(false)} onSelectPhoto={setPhoto} />}
+      {showAll && <InfiniteLayersShowcase photos={ALL_PHOTOS} onClose={() => setShowAll(false)} onSelectPhoto={setPhoto} />}
       {photo && <PhotoLightbox photo={photo} onClose={() => setPhoto(null)} />}
     </>
   );
