@@ -14,7 +14,6 @@ import Journey from './components/journey/Journey';
 import { PARTS, canRun3D } from './components/world/can';
 import { emit } from './lib/sceneBus';
 import Safe from './components/Safe';
-import Faq from './components/Faq';
 import Contact from './components/Contact';
 import Evening from './components/night/Evening';
 
@@ -62,7 +61,7 @@ export default function App() {
         Skip to content
       </a>
       <Loader />
-      <Safe><Cursor /></Safe>
+      <Safe><Cursor intro /></Safe>
       <ScrollProgress />
       <Safe><Embers /></Safe>
       <Navbar />
@@ -78,7 +77,6 @@ export default function App() {
             <Safe><Journey onFail={fail} /></Safe>
           </>
         )}
-        {flat && <Safe><Faq /></Safe>}
       </main>
       <Safe>{flat ? <Contact /> : <Evening />}</Safe>
     </>

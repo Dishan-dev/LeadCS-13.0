@@ -68,7 +68,8 @@ export default function Prologue() {
     const cue = $('[data-night-cue]');
     const presents = $('[data-presents]');
     const skipBtn = $('[data-skip]');
-    const nav = document.querySelector<HTMLElement>('[data-site-nav]');
+    // the header and the sound button
+    const navs = document.querySelectorAll<HTMLElement>('[data-site-nav]');
     // the page behind the prologue: pulled up under it by a negative margin until the prologue leaves
 
     const fade = (node: HTMLElement, o: number, y = 0, blur = 0) => {
@@ -78,11 +79,12 @@ export default function Prologue() {
       node.style.visibility = o <= 0.001 ? 'hidden' : 'visible';
     };
     const setNav = (show: boolean) => {
-      if (!nav) return;
-      nav.style.opacity = show ? '1' : '0';
-      nav.style.pointerEvents = show ? '' : 'none';
-      // unseen, the keyboard must not reach it either
-      nav.style.visibility = show ? '' : 'hidden';
+      for (const nav of navs) {
+        nav.style.opacity = show ? '1' : '0';
+        nav.style.pointerEvents = show ? '' : 'none';
+        // unseen, the keyboard must not reach it either
+        nav.style.visibility = show ? '' : 'hidden';
+      }
     };
 
     /* ---------- the 3D temple ---------- */
@@ -141,7 +143,7 @@ export default function Prologue() {
       scene = null;
       setNav(true);
       ScrollTrigger.refresh();
-      // a link from another page, such as /#faq: go on to that place
+      // a link from another page, such as /#contact: go on to that place
       const goal = location.hash.slice(1);
       if (goal && document.getElementById(goal)) scrollToTarget(`#${goal}`);
     };
@@ -300,7 +302,7 @@ export default function Prologue() {
       delete document.documentElement.dataset.arrived;
       document.documentElement.classList.remove('is-autoplay');
       window.removeEventListener('leadcs:enter', onEnter);
-      if (nav) {
+      for (const nav of navs) {
         nav.style.opacity = '';
         nav.style.pointerEvents = '';
         nav.style.visibility = '';

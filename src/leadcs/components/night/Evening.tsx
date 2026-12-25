@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import Contact, { risen, tellNight } from '../Contact';
-import Faq from '../Faq';
-import Safe from '../Safe';
+import { setInside } from '../../lib/darkness';
 import { setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld } from '../world/can';
-import FaqTablets from './FaqTablets';
 import type { NightScene } from './NightScene';
 
 /**
- * Evening on the river, the end of the journey: the questions at sunset, then lantern night.
+ * Evening on the river, the end of the journey: the sunset, the two people to ask, then lantern night.
  * One scene stays in place behind both, and the sky darkens as the visitor scrolls. The temple's light dissolves into it.
  */
 export default function Evening() {
@@ -19,7 +17,7 @@ export default function Evening() {
   useEffect(() => {
     if (failed) return;
     const el = root.current!;
-    const questions = el.querySelector<HTMLElement>('.tablets')!;
+    const sunset = el.querySelector<HTMLElement>('.sunset')!;
     const crown = el.querySelector<HTMLElement>('.crown')!;
     return joinWorld({
       name: 'night',
@@ -29,14 +27,15 @@ export default function Evening() {
       ease: 0.01,
       locate: (vh) => {
         const top = el.getBoundingClientRect().top;
-        const q = questions.getBoundingClientRect();
-        // the sun goes down while the questions are read, and is gone when the last screen comes up
+        const q = sunset.getBoundingClientRect();
+        // the sun goes down on the open river, and is gone when there are words again
         return { on: top <= 0, at: clamp01((vh * 0.5 - q.top) / (q.height + vh * 0.2)) + risen(crown.getBoundingClientRect(), vh) };
       },
       onAway: () => setRiver('night', 0),
       onFrame: (_at, scene) => {
         if (scene) tellNight(scene as NightScene, crown.getBoundingClientRect(), window.innerHeight);
         setRiver('night', 0.8);
+        setInside(false);
       },
       onFail: () => setFailed(true),
     });
@@ -45,7 +44,6 @@ export default function Evening() {
   if (failed) {
     return (
       <div className="evening evening--plain">
-        <Safe><Faq /></Safe>
         <Contact />
       </div>
     );
@@ -55,7 +53,8 @@ export default function Evening() {
       <div className="evening__stage">
         <div ref={host} className="world" />
       </div>
-      <Safe><FaqTablets /></Safe>
+      {/* the temple's light turns into the sunset; nothing to read */}
+      <div aria-hidden="true" className="sunset" />
       <Contact shared />
     </div>
   );
