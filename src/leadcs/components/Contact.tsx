@@ -4,6 +4,7 @@ import { NAV, PAGES, SITE } from '../data';
 import { followFocus, prefersReducedMotion, scrollToTarget, setAway } from '../lib/motion';
 import Ask from './Ask';
 import BecomePartner from './BecomePartner';
+import { CALENDAR } from './CalendarButton';
 import GoldButton, { GoldFace } from './GoldButton';
 import Logo from './Logo';
 import { setRiver } from '../lib/riverSound';
@@ -134,10 +135,12 @@ export default function Contact({ shared = false }: { shared?: boolean }) {
             </h2>
             <GoldButton href={SITE.registerUrl}>Register now</GoldButton>
             <p className="crown__ask">
-              <a href="/leadcs-13.ics" download>
-                Put {SITE.dates} in your calendar
-              </a>
-              <br />
+              {CALENDAR && (
+                <>
+                  <a {...CALENDAR}>Put {SITE.dates} in your calendar</a>
+                  <br />
+                </>
+              )}
               Want to know more?{' '}
               <a
                 href="#contact"
