@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import About from '../About';
 import { StatueStage } from '../stage/StatueStage';
 import { guard } from '../stage/Stage';
-import { INTRO, SITE } from '../../data';
+import { INTRO, PAGES, REGISTRATION_OPEN, SITE } from '../../data';
 import { prefersReducedMotion, scrollToTarget } from '../../lib/motion';
 import { sceneReady } from '../../lib/sceneBus';
 import GoldButton from '../GoldButton';
@@ -83,24 +83,24 @@ export default function Hero() {
             </span>
           </h1>
           <p className="hero-tagline">{SITE.tagline}</p>
+          <p className="hero-what">
+            The two-day leadership conference of {SITE.org}, <span>{SITE.dates}</span>
+          </p>
           <div className="hero-actions pointer-events-auto">
             <GoldButton
               href={SITE.registerUrl}
+              data-long={REGISTRATION_OPEN ? undefined : ''}
               onClick={(e) => {
                 if (!SITE.registerUrl.startsWith('#')) return;
                 e.preventDefault();
                 scrollToTarget(SITE.registerUrl);
               }}
             >
-              Register now
+              {REGISTRATION_OPEN ? 'Register now' : 'Registration opens soon'}
             </GoldButton>
             {/* Merch: obsidian set in the same gold rim, gold lettering */}
             <a
-              href="#merch"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToTarget('#merch');
-              }}
+              href={PAGES.merch}
               className="hero-onyx"
             >
               <span aria-hidden="true" className="hero-onyx__rim" />
@@ -111,10 +111,6 @@ export default function Hero() {
         </div>
 
         <div data-hero-cue className="pointer-events-none absolute inset-x-0 bottom-[max(3.4vh,20px)] z-10 flex justify-center gap-3 font-body text-[13px] font-semibold text-papyrus/90">
-          <span>{SITE.dates}</span>
-          <span aria-hidden="true" className="text-gold">
-            ·
-          </span>
           <span>Scroll to meet the queen</span>
         </div>
         </div>

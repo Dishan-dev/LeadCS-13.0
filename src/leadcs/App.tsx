@@ -11,7 +11,8 @@ import Prologue from './components/intro/Prologue';
 import Embers from './components/Embers';
 import River from './components/river/River';
 import Journey from './components/journey/Journey';
-import { canRun3D } from './components/world/can';
+import { PARTS, canRun3D } from './components/world/can';
+import { emit } from './lib/sceneBus';
 import Safe from './components/Safe';
 import Faq from './components/Faq';
 import Contact from './components/Contact';
@@ -24,9 +25,12 @@ const Flat = lazy(() => import('./components/Flat'));
 
 export default function App() {
   const [flat, setFlat] = useState(() => !canRun3D());
-  const [flatReady, setFlatReady] = useState(false);
-  const fail = useCallback(() => setFlat(true), []);
-  const ready = useCallback(() => setFlatReady(true), []);
+  const fail = useCallback(() => {
+    // the loading screen must not go on waiting for scenes that will never come
+    for (const part of Object.keys(PARTS)) emit('built', { part, share: 1 });
+    setFlat(true);
+  }, []);
+  const ready = useCallback(() => ScrollTrigger.refresh(), []);
 
   useEffect(() => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -61,7 +65,7 @@ export default function App() {
       <Safe><Cursor /></Safe>
       <ScrollProgress />
       <Safe><Embers /></Safe>
-      <Navbar key={flatReady ? 'flat' : '3d'} />
+      <Navbar />
       <main id="main">
         <Prologue />
         {flat ? (

@@ -3,12 +3,15 @@ import gsap from 'gsap';
 import { prefersReducedMotion } from '../lib/motion';
 
 export const STATEMENT =
-  'LeadCS is the leadership seminar of AIESEC in CS: two days where a new generation discovers that leadership is not about occupying a throne. It is about earning trust, taking responsibility, and rising together.';
+  'LeadCS is the leadership conference of AIESEC in CS: two days where a new generation discovers that leadership is not about occupying a throne. It is about earning trust, taking responsibility, and rising together.';
+
+/** Said right after the statement on the river; the plain version of the page has no room for it on one screen. */
+export const WELCOME = 'Open to AIESEC in CS members and every University of Moratuwa undergraduate.';
 
 export const FACTS = [
   { value: 'Two days', label: 'of leading and being led' },
   { value: 'Feb 13 & 14', label: 'keep them free' },
-  { value: 'Sealed', label: 'the venue, for now' },
+  { value: 'TBA', label: 'the venue, for now' },
 ];
 
 /** Told in front of the golden queen: it scrolls over the hero's own stage, so there is no edge between the two. */

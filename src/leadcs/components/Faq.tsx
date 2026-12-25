@@ -38,7 +38,7 @@ export default function Faq() {
         </span>
         <span className="about__mask">
           <span data-faq-line className="metal-gold">
-            you enter
+            night falls
           </span>
         </span>
       </h2>

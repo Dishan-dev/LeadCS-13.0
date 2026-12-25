@@ -1,37 +1,22 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { SITE } from '../data';
-import { getLenis, prefersReducedMotion } from '../lib/motion';
+import { prefersReducedMotion } from '../lib/motion';
+import { useOverlay } from '../hooks/useOverlay';
 import { fadeInAfterVideo, fadeOutForVideo } from '../lib/audio';
 
 type Props = { open: boolean; onClose: () => void };
 
 /** Fullscreen modal playing the LeadCS 12.0 Aftermovie (YouTube or MP4) with audio & controls. */
 export default function AftermovieModal({ open, onClose }: Props) {
-  const closeBtn = useRef<HTMLButtonElement>(null);
-  const lastFocus = useRef<HTMLElement | null>(null);
   const ytId = SITE.aftermovieYoutubeId;
   const reduce = prefersReducedMotion();
 
-  useEffect(() => {
-    if (!open) return;
-    lastFocus.current = document.activeElement as HTMLElement;
-    getLenis()?.stop();
-    closeBtn.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      getLenis()?.start();
-      lastFocus.current?.focus?.();
-    };
-  }, [open, onClose]);
+  const closeBtn = useOverlay(open, onClose);
 
-  // Kept apart from the effect above: `onClose` changes on every parent render,
+  // Kept apart from the overlay's own effect: `onClose` changes on every parent render,
   // and re-running the fades each time would bring the music back mid-video.
   useEffect(() => {
     if (!open) return;

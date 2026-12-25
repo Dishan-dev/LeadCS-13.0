@@ -3,6 +3,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Aftermovie from './Aftermovie';
 import Hero from './hero/Hero';
 import Merch from './Merch';
+import Partners from './Partners';
 import PhotoSlideshow from './PhotoSlideshow';
 import Safe from './Safe';
 import VenueShowcase from './VenueShowcase';
@@ -18,6 +19,7 @@ export default function Flat({ onReady }: { onReady: () => void }) {
       <Safe><Hero /></Safe>
       <Safe><Aftermovie /></Safe>
       <Safe><PhotoSlideshow /></Safe>
+      <Safe><Partners /></Safe>
       <Safe><VenueShowcase /></Safe>
       <Safe><Merch /></Safe>
     </>
