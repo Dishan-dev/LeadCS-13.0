@@ -59,22 +59,21 @@ export const loadGallery = () =>
   }));
 
 /* ---------- The tower: every photo's place on its wall ---------- */
-export const TOWER = { R: 7.4, W: 3.74, H: 2.455, ROW: 2.76, BAND: 2.68 };
+export const TOWER = { R: 7.4, W: 4, H: 2.92, ROW: 3.22, BAND: 2.62 };
 
 /** One ring of photos: from number `first`, `count` of them, at height y, turned by `turn`. */
 export type Ring = { first: number; count: number; y: number; turn: number };
+/** `from` and `to`: its lowest and highest ring; `sign`: its name, above them all, as a title stands over its pictures. */
 export type Floor = { chapter: Chapter; sign: number; from: number; to: number };
 
 /** Each part of the event starts a new floor under its own name; rings hold 10 or 11 photos, so none is left half empty. */
 export const RINGS: Ring[] = [];
 export const FLOORS: Floor[] = [];
 {
-  let y = 0;
+  let y = TOWER.BAND;
   for (const c of CHAPTERS) {
     const total = lastOf(c) - c.from + 1;
     const n = Math.max(1, Math.round(total / 11));
-    const sign = y;
-    y += TOWER.BAND;
     const from = y;
     let first = c.from;
     for (let i = 0; i < n; i++) {
@@ -83,8 +82,9 @@ export const FLOORS: Floor[] = [];
       first += count;
       y += TOWER.ROW;
     }
+    const sign = y - 0.69;
     FLOORS.push({ chapter: c, sign, from, to: y - TOWER.ROW });
-    y -= 0.13;
+    y = sign + TOWER.BAND;
   }
 }
 export const TOP = FLOORS[FLOORS.length - 1].to;
@@ -95,7 +95,7 @@ export function placeOf(n: number) {
 }
 
 /* ---------- Scrolling, measured in screens ---------- */
-export const SCROLL = { queen: 0.35, flight: 1.5, perUnit: 0.15, end: 1.1 };
+export const SCROLL = { queen: 0.35, flight: 1.5, perUnit: 0.15, end: 1.7 };
 /** Eye height at the foot of the tower. */
 export const EYE = 2.6;
 export const CLIMB = (TOP - EYE) * SCROLL.perUnit;

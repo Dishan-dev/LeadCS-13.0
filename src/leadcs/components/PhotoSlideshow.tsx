@@ -63,6 +63,7 @@ export default function PhotoSlideshow() {
       room.style.transform = `${hall.style.transform} translateZ(${(next % 480).toFixed(1)}px)`;
       if (Math.abs(next - cam) < 0.2) return;
       cam = next;
+      const e = Math.min(1, Math.max(0, (p - 0.92) / 0.06)); // the last words come in, and the last photos make room for them
       items.forEach((it, i) => {
         const s = STOPS[i];
         const d = s.z - cam; // depth in front of the visitor
@@ -75,17 +76,16 @@ export default function PhotoSlideshow() {
         if (s.kind === 'title') {
           // names hang across the hall and open to let you through
           it.style.transform = `translate3d(-50%, -50%, ${(-d).toFixed(1)}px)`;
-          it.style.opacity = String(Math.min(light * 1.5, d < 260 ? Math.max(0, (d + 60) / 320) : 1));
+          it.style.opacity = String(Math.min(light * 1.5, d < 260 ? Math.max(0, (d + 60) / 320) : 1, Math.max(0, (700 - d) / 220))); // not before the photos in front of it have passed
           it.style.letterSpacing = `${Math.max(0, (420 - d) / 420) * 0.32}em`;
         } else {
           const turnY = -s.side * (16 + 20 * (1 - Math.min(1, Math.max(0, d) / 1500)));
           it.style.transform = `translate3d(calc(-50% + ${s.side} * var(--gap)), calc(-50% + ${s.lift}vh), ${(-d).toFixed(1)}px) rotateY(${turnY.toFixed(2)}deg)`;
-          it.style.opacity = near.toFixed(3);
+          it.style.opacity = (near * (1 - e)).toFixed(3);
           it.style.setProperty('--light', (0.06 + light * 0.98).toFixed(3));
           it.style.pointerEvents = d > -80 && d < 1500 ? 'auto' : 'none';
         }
       });
-      const e = Math.min(1, Math.max(0, (p - 0.92) / 0.06));
       end.style.opacity = String(e);
       end.style.transform = `translateY(${((1 - e) * 40).toFixed(1)}px)`;
       end.style.pointerEvents = e > 0.5 ? 'auto' : 'none';

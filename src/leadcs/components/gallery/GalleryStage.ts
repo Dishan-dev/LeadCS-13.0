@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CLIMB, EYE, FLOORS, RINGS, SCROLL, TOP, TOWER, loadGallery, placeOf, thumbSrc, type GalleryData } from '../../gallery';
 import { glowTexture } from '../intro/TombScene';
+import { loadPicture } from '../../lib/picture';
 import { Stage } from '../stage/Stage';
 import { fireEnv } from '../stage/StatueStage';
 
@@ -144,7 +145,7 @@ const TILES_FRAG = /* glsl */ `
     vec3 photo = texture2D(uMap, vMap).rgb;
     float lum = dot(photo, vec3(0.2126, 0.7152, 0.0722));
     // as part of her, a photo gives its light and shade and takes her gold
-    vec3 gold = vTint * (0.16 + 0.92 * min(lum / max(vMean * vMean, 0.03), 2.4)) + photo * vTint.r * 0.22;
+    vec3 gold = vTint * (0.16 + 0.92 * min(lum / max(vMean * vMean, 0.03), 1.7)) + photo * vTint.r * 0.22;
     float d = distance(vWorld, uTorch);
     gold *= 0.86 + 0.5 / (1.0 + d * d * 0.2) * uFlick;
     gold = mix(gold, photo * 1.05, clamp(vLens * 1.25, 0.0, 1.0));
@@ -194,6 +195,12 @@ const SHARP_FRAG = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
+
+/** Done with a picture: its memory on the graphics chip and the unpacked photo itself. */
+const drop = (t: THREE.Texture | null) => {
+  t?.dispose();
+  (t?.image as Partial<ImageBitmap> | undefined)?.close?.();
+};
 
 type Sharp = { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; n: number; tex: THREE.Texture | null; busy: boolean };
 
@@ -282,13 +289,13 @@ export class GalleryStage extends Stage {
   }
 
   private async build(onReady?: () => void) {
-    const map = (src: string) =>
-      this.loader.loadAsync(src).then((t) => {
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.flipY = false;
-        t.anisotropy = 4;
-        return t;
-      });
+    const map = async (src: string) => {
+      const t = new THREE.Texture();
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      await loadPicture(t, src, { flip: false });
+      return t;
+    };
     const [data, small] = await Promise.all([loadGallery(), map('/gallery/tiles-small.webp'), document.fonts?.load('700 100px Cinzel')]);
     if (this.dead) return;
     this.data = data;
@@ -299,10 +306,10 @@ export class GalleryStage extends Stage {
     // a sharper copy for bigger screens, once everything is up
     const big = await map('/gallery/tiles.webp').catch(() => null);
     if (!big) return;
-    if (this.dead) return big.dispose();
+    if (this.dead) return drop(big);
     this.renderer.initTexture(big);
     this.tiles.uniforms.uMap.value = big;
-    small.dispose();
+    drop(small);
   }
 
   /** One small plane per photo, all drawn in a single call. */
@@ -389,8 +396,11 @@ export class GalleryStage extends Stage {
     const ledge = new THREE.TorusGeometry(R - 0.05, 0.075, 8, 90).rotateX(Math.PI / 2);
     const leaf = new Image();
     leaf.src = '/assets/gold-leaf.webp';
+    const narrow = this.canvas.clientWidth < this.canvas.clientHeight;
+    // a phone sees little of the wall at once, so there the names stand closer together
+    const times = narrow ? 6 : 4;
     const paint = FLOORS.map((f) => {
-      for (const y of [f.sign - 1.02, f.sign + 1.1]) {
+      for (const y of [f.sign - 0.78, f.sign + 0.86]) {
         const m = new THREE.Mesh(ledge, gold);
         m.position.y = y;
         this.scene.add(m);
@@ -401,24 +411,40 @@ export class GalleryStage extends Stage {
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = THREE.RepeatWrapping;
-      t.repeat.set(-4, 1); // seen from the inside
+      t.repeat.set(-times, 1); // seen from the inside
       t.anisotropy = 4;
       const m = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.09, R - 0.09, 1.96, 72, 1, true), new THREE.MeshStandardMaterial({ map: t, transparent: true, side: THREE.BackSide, roughness: 0.55, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22 }));
       m.position.y = f.sign + 0.04;
+      // it stands several times round the wall: one of them straight ahead where the climb passes it
+      m.rotation.y = Math.PI * (1 - 1 / times) - this.turnAt(clamp((f.sign - 1.6 - EYE) / (TOP - EYE)));
       this.names.push(m.material);
       this.scene.add(m);
       return () => {
         const g = c.getContext('2d')!;
         g.clearRect(0, 0, 2048, 256);
-        g.font = '700 178px Cinzel, serif';
+        // on a phone the whole word has to fit between the edges
+        let size = narrow ? 116 : 132;
+        do g.font = `700 ${size}px Cinzel, serif`;
+        while (narrow && g.measureText(f.chapter.label).width > 780 && (size -= 6) > 60);
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillStyle = leaf.naturalWidth ? g.createPattern(leaf, 'repeat')! : '#e8b243';
-        g.fillText(f.chapter.label, 1024, 138);
+        g.setTransform(times / 4, 0, 0, 1, 1024, 138);
+        g.fillText(f.chapter.label, 0, 0);
+        // carved signs fill the wall between one name and the next: life, stability, becoming
+        const half = g.measureText(f.chapter.label).width / 2 + 90;
+        const edge = (1024 * 4) / times;
+        const n = Math.floor((edge - half) / 118);
+        g.font = '92px "Noto Sans Egyptian Hieroglyphs", serif';
+        g.fillStyle = 'rgba(190, 138, 66, 0.34)';
+        const signs = [...'𓋹𓊽𓆣'];
+        for (let i = 0; i < n; i++) for (const s of [-1, 1]) g.fillText(signs[i % 3], s * (half + ((edge - half) * (i + 0.5)) / n), 4);
+        g.resetTransform();
         t.needsUpdate = true;
       };
     });
     paint.forEach((p) => p());
+    document.fonts.load('92px "Noto Sans Egyptian Hieroglyphs"', '𓋹').then(() => !this.dead && paint.forEach((p) => p()), () => {});
     leaf.onload = () => !this.dead && paint.forEach((p) => p());
   }
 
@@ -538,6 +564,12 @@ export class GalleryStage extends Stage {
     const climb = clamp((y - EYE) / (TOP - EYE));
     this.yawPush = 0;
     this.yawTo = this.yaw + short(angle - this.turnAt(climb) - this.yaw);
+  }
+
+  /** Back to the way the names face, by the shortest turn. */
+  straighten() {
+    this.yawPush = 0;
+    this.yawTo = Math.round(this.yaw / (TAU / 4)) * (TAU / 4);
   }
 
   /* ---------- every frame ---------- */
@@ -680,17 +712,21 @@ export class GalleryStage extends Stage {
     }
   }
 
+  private turnstile: Promise<void> = Promise.resolve();
   private sharpOne(s: Sharp, n: number) {
     s.busy = true;
-    s.tex?.dispose();
+    s.mesh.visible = false;
+    drop(s.tex);
     s.tex = null;
     s.n = n;
-    this.loader
-      .loadAsync(thumbSrc(n))
-      .then((tex) => {
-        if (this.dead) return tex.dispose();
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
+    const tex = new THREE.Texture();
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    loadPicture(tex, thumbSrc(n))
+      // several may arrive at once: one goes to the graphics chip per frame
+      .then(() => (this.turnstile = this.turnstile.then(() => new Promise((next) => requestAnimationFrame(() => next())))))
+      .then(() => {
+        if (this.dead) return drop(tex);
         s.tex = tex;
         const m = s.mesh.material.uniforms;
         const { angle, y } = placeOf(n);
@@ -711,7 +747,7 @@ export class GalleryStage extends Stage {
     this.canvas.removeEventListener('pointerdown', this.onDown);
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onUp);
-    this.sharp.forEach((s) => s.tex?.dispose());
+    this.sharp.forEach((s) => drop(s.tex));
     super.dispose();
   }
 }

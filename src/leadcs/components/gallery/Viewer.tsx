@@ -2,10 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { PHOTO_COUNT, chapterOf, fullSrc, loadGallery, thumbSrc } from '../../gallery';
-import { getLenis, prefersReducedMotion } from '../../lib/motion';
+import { coverPage, getLenis, prefersReducedMotion } from '../../lib/motion';
 
 type Box = { left: number; top: number; width: number; height: number };
 type Props = { n: number; onGo: (n: number) => void; onClose: () => void; /** Where the photo is on the page: it opens from there. */ from?: Box | null };
+
+const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.05;
 
 /** One photo, large, in a thin gold frame. Arrow keys, swipes and the two buttons go through all of them. */
 export default function Viewer({ n, onGo, onClose, from }: Props) {
@@ -23,6 +25,11 @@ export default function Viewer({ n, onGo, onClose, from }: Props) {
     root.current!.focus();
     getLenis()?.stop();
     document.documentElement.style.overflow = 'hidden';
+    const uncover = coverPage();
+    // zoomed in with two fingers, one finger moves the photo around instead of changing it
+    const eye = window.visualViewport;
+    const onZoom = () => root.current?.toggleAttribute('data-zoomed', zoomed());
+    eye?.addEventListener('resize', onZoom);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') now.current.onClose();
       else if (e.key === 'ArrowRight') now.current.step(1);
@@ -38,6 +45,8 @@ export default function Viewer({ n, onGo, onClose, from }: Props) {
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
+      eye?.removeEventListener('resize', onZoom);
+      uncover();
       document.documentElement.style.overflow = '';
       getLenis()?.start();
       before?.focus({ preventScroll: true });
@@ -85,9 +94,10 @@ export default function Viewer({ n, onGo, onClose, from }: Props) {
       aria-label={label}
       tabIndex={-1}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      onPointerDown={(e) => (swipe.current = e.pointerType === 'mouse' ? null : e.clientX)}
+      onPointerDown={(e) => (swipe.current = e.pointerType === 'mouse' || !e.isPrimary || zoomed() ? null : e.clientX)}
+      onPointerCancel={() => (swipe.current = null)}
       onPointerUp={(e) => {
-        const dx = swipe.current === null ? 0 : e.clientX - swipe.current;
+        const dx = swipe.current === null || zoomed() ? 0 : e.clientX - swipe.current;
         swipe.current = null;
         if (Math.abs(dx) > 45) step(dx < 0 ? 1 : -1);
       }}

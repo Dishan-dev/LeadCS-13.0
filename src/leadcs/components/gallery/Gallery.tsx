@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import gsap from 'gsap';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { FLOORS, SCREENS, SCROLL, placeOf, screenOf } from '../../gallery';
+import { CHAPTERS, FLOORS, SCREENS, SCROLL, placeOf, screenOf } from '../../gallery';
 import { getLenis, isFinePointer, prefersReducedMotion, scrollToTarget } from '../../lib/motion';
 import type { GalleryStage } from './GalleryStage';
-import PhotoWall from './PhotoWall';
+import PhotoWall, { partId } from './PhotoWall';
 import Viewer from './Viewer';
+import YourPicture from './YourPicture';
 
 type Box = { left: number; top: number; width: number; height: number };
 
@@ -75,9 +77,9 @@ export default function Gallery() {
         if (canvas.dataset.cursor !== cursor) canvas.dataset.cursor = cursor;
       }
       fade(end, clamp((s - top - 0.4) / 0.35));
-      fade(dark, clamp((s - SCREENS) / 0.5));
+      fade(dark, clamp((s - SCREENS + 0.3) / 0.3)); // done before the tower moves off, so its lower edge is never seen
       let f = 0;
-      FLOORS.forEach((x, i) => s >= screenOf(x.sign - 0.3) && (f = i));
+      FLOORS.forEach((x, i) => s >= screenOf(x.from - 1.4) && (f = i));
       if (f !== last) setFloor((last = f));
     };
     gsap.ticker.add(tick);
@@ -92,11 +94,23 @@ export default function Gallery() {
     };
   }, [tower]);
 
+  // on a phone the parts are one row that slides: the one you are in stays in sight
+  useEffect(() => {
+    const row = ref.current?.querySelector<HTMLElement>('[data-rail] ul');
+    const now = row?.querySelector<HTMLElement>('[aria-current]');
+    if (row && now) row.scrollTo({ left: now.offsetLeft - (row.clientWidth - now.offsetWidth) / 2, behavior: 'smooth' });
+  }, [floor]);
+
   const yOf = (screens: number) => ref.current!.getBoundingClientRect().top + window.scrollY + screens * window.innerHeight;
   const swap = () => {
-    setFlat(!flat);
+    // from the tower to the same part laid out flat; back to the queen always starts with her
+    const part = tower && floor > 0 ? floor : 0;
+    flushSync(() => setFlat(!flat));
     const lenis = getLenis();
-    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    lenis?.resize(); // the page has another length now
+    const to = part ? partId(part) : 0;
+    if (lenis) lenis.scrollTo(to ? `#${to}` : 0, { immediate: true, force: true });
+    else if (to) document.getElementById(to)?.scrollIntoView();
     else window.scrollTo(0, 0);
   };
 
@@ -109,6 +123,13 @@ export default function Gallery() {
     const s = stage.current;
     const n = open?.n ?? 0;
     setOpen(null);
+    if (!s && n)
+      window.setTimeout(() => {
+        const photo = document.getElementById(`photo-${n}`);
+        const r = photo?.getBoundingClientRect();
+        if (r && (r.top < 160 || r.bottom > window.innerHeight)) photo!.scrollIntoView({ block: 'center' });
+        photo?.focus({ preventScroll: true });
+      }, 30); // once scrolling is allowed again
     if (!s || !n || !s.held) return;
     s.held = 0;
     if (s.rectOf(n)) return;
@@ -134,7 +155,7 @@ export default function Gallery() {
             />
             <div data-words className="tower__words">
               <h1 className="tower__title metal-gold">LeadCS 12.0</h1>
-              <p>Two days in 150 photos. She is made of all of them.</p>
+              <p>Last year, in 150 photos. The golden queen is made of all of them.</p>
               <button type="button" className="stone-btn" onClick={swap}>
                 See them side by side
               </button>
@@ -143,7 +164,7 @@ export default function Gallery() {
               <ul>
                 {FLOORS.map((f, i) => (
                   <li key={f.chapter.label}>
-                    <button type="button" aria-current={floor === i ? 'true' : undefined} onClick={() => scrollToTarget(yOf(screenOf(f.sign + 1.6)))}>
+                    <button type="button" aria-current={floor === i ? 'true' : undefined} onClick={() => (stage.current?.straighten(), scrollToTarget(yOf(screenOf(f.sign - 1.6))))}>
                       {f.chapter.label}
                     </button>
                   </li>
@@ -166,7 +187,7 @@ export default function Gallery() {
               </button>
             </div>
             <div data-end className="tower__end">
-              <p>This year, you are in the picture.</p>
+              <YourPicture />
             </div>
             <div data-dark aria-hidden="true" className="tower__dark" />
           </div>
@@ -175,14 +196,26 @@ export default function Gallery() {
         <div className="flat-page">
           <header>
             <h1 className="tower__title metal-gold">LeadCS 12.0</h1>
-            <p>Two days in 150 photos.</p>
+            <p>Last year, in 150 photos.</p>
             {can3d && (
               <button type="button" className="stone-btn" onClick={swap}>
-                Back to the queen
+                Back to the 3D gallery
               </button>
             )}
           </header>
+          <nav aria-label="Parts of the event" className="flat__parts">
+            <ul>
+              {CHAPTERS.map((c, i) => (
+                <li key={c.label}>
+                  <button type="button" onClick={() => scrollToTarget(`#${partId(i)}`)}>
+                    {c.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <PhotoWall onOpen={(n, el) => setOpen({ n, from: el.getBoundingClientRect() })} />
+          <YourPicture />
         </div>
       )}
       {open && (
