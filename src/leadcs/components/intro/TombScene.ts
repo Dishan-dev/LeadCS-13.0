@@ -780,14 +780,14 @@ export class TombScene {
       pos.x += this.mouse.x * 0.9 * (1 - o);
       pos.y += this.mouse.y * 0.45 * (1 - o);
     } else {
-      const w = easeInOut(this.walkP);
+      // nearly even: with a slow start and end it felt as if the walk got stuck there
+      const w = this.walkP * 0.75 + easeInOut(this.walkP) * 0.25;
       const z = THREE.MathUtils.lerp(CAM_THRESHOLD.z, WALK_END_Z, w);
       pos.set(0, 2.5 + Math.sin(z * 1.3) * 0.025, z);
       look.set(this.mouse.x * 1.4, 2.4 + this.mouse.y * 0.6, z - 10);
       if (this.mode === 'finale') {
-        const f = easeInOut(this.finaleT);
-        pos.lerp(CAM_CHAMBER, f);
-        look.lerp(LOOK_ISIS, f);
+        pos.lerp(CAM_CHAMBER, this.finaleT);
+        look.lerp(LOOK_ISIS, easeInOut(this.finaleT));
       }
     }
     this.camPos.lerp(pos, 1 - Math.pow(0.002, dt));

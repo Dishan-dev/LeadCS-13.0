@@ -335,15 +335,15 @@ html.is-autoplay {
   transition-property: opacity, filter, transform, color;
 }
 .is-read .inscription i {
-  animation: sign-burn 0.6s ease-in calc(var(--at) * 0.9s) both;
+  animation: sign-burn 0.45s ease-in calc(var(--at) * 0.5s) both;
 }
 .is-read .inscription b {
   opacity: 1;
   color: inherit;
   filter: none;
   transform: none;
-  transition-delay: calc(var(--at) * 0.9s + 0.3s);
-  transition-duration: 0.5s, 0.5s, 0.5s, 1.4s;
+  transition-delay: calc(var(--at) * 0.5s + 0.15s);
+  transition-duration: 0.4s, 0.4s, 0.4s, 1.2s;
 }
 @keyframes sign-burn {
   35% {

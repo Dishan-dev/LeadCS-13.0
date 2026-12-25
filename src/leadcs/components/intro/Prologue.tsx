@@ -17,8 +17,8 @@ import { TombScene } from './TombScene';
         Enter swings the doors open and steps to the threshold.
      1. Scrolling walks the camera down a corridor of tomb paintings;
         the three story lines appear on the way, in hieroglyphs that turn
-        into English. The walk never outruns them: whoever scrolls faster
-        waits a moment at each line until it can be read.
+        into English. The walk never stops for them: whoever scrolls faster
+        glides past each line at a pace at which it can be read.
      2. Near the end the rest plays by itself with scrolling paused: into
         the chamber of the winged Isis, the light swells to dawn,
         "<presenter> presents" holds, then the scene dissolves. The page
@@ -32,17 +32,18 @@ const T = {
   cueOut: [0, 0.035],
   /** Each line of INTRO.narration: when it comes and when it goes. The first one comes by itself after Enter. */
   lines: [
-    { in: [0, 0], out: [0.17, 0.23] },
-    { in: [0.28, 0.34], out: [0.47, 0.53] },
-    { in: [0.58, 0.64], out: [0.78, 0.84] },
+    { in: [0, 0], out: [0.2, 0.25] },
+    { in: [0.25, 0.3], out: [0.5, 0.55] },
+    { in: [0.55, 0.6], out: [0.8, 0.85] },
   ],
 } as const;
 
 /** Scroll progress where the corridor ends and the chamber plays by itself. */
 const AUTO_FROM = 0.86;
-/** Seconds each line stands there from the moment it starts to turn into English. */
-const READING = 2.4;
-/** The fastest walk, in shares of the prologue per second. */
+/** Seconds it takes to read a line, from the moment it starts to turn into English. */
+const READING = 2;
+/** The fastest walk, in shares of the prologue per second: past a line that has not been read yet, and everywhere else. */
+const PAST_A_LINE = 0.11;
 const TOP_SPEED = 0.3;
 /** Seconds to glide into the chamber and let the light swell. */
 const FINALE_SECONDS = 3.2;
@@ -204,7 +205,7 @@ export default function Prologue() {
       fade(skipBtn, 0);
       const f = { t: 0 };
       auto
-        .to(f, { t: 1, duration: FINALE_SECONDS, ease: 'power2.inOut', onUpdate: () => scene?.finale(f.t) })
+        .to(f, { t: 1, duration: FINALE_SECONDS, ease: 'sine.out', onUpdate: () => scene?.finale(f.t) })
         .to(dawn, { opacity: 1, duration: 1.3, ease: 'power2.in' }, FINALE_SECONDS * 0.55)
         .add(() => scene?.rest(), FINALE_SECONDS)
         .fromTo(presents, { autoAlpha: 0, y: 26, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.4, ease: 'power3.out' }, '+=0.2')
@@ -223,14 +224,16 @@ export default function Prologue() {
     let here = 0;
     let ahead = false;
     const read = lines.map(() => 0);
+    let pace = PAST_A_LINE;
     const follow = (_t: number, ms: number) => {
       if (!entered || auto || skipping) return;
       const dt = Math.min(ms / 1000, 0.05);
       lines.forEach((l, i) => l.classList.contains('is-read') && (read[i] += dt));
-      const unread = read.findIndex((s) => s < READING);
-      const to = unread < 0 ? goal : Math.min(goal, T.lines[unread].out[0]);
-      const step = (to - here) * (1 - Math.exp(-dt * 14));
-      here += to > here ? Math.min(step, TOP_SPEED * dt) : step;
+      const reading = T.lines.some((l, i) => read[i] < READING && here >= l.in[0] && here < l.out[0]);
+      // the pace changes gently, and never comes to nothing
+      pace += ((reading ? PAST_A_LINE : TOP_SPEED) - pace) * (1 - Math.exp(-dt * 3.5));
+      const step = (goal - here) * (1 - Math.exp(-dt * 14));
+      here += goal > here ? Math.min(step, pace * dt) : step;
       if (Math.abs(here - lastP) > 0.00005) render(here);
       if (ahead && here >= AUTO_FROM - 0.005) startAuto();
     };
