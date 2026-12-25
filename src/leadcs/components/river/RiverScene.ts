@@ -82,7 +82,7 @@ export class RiverScene extends WorldScene {
     const hide = <T extends THREE.Object3D>(o: T) => (o.traverse((c) => c.layers.set(UNMIRRORED)), o);
 
     /* ---------- light and sky: the sun comes up beside the temple ---------- */
-    this.sunAngle = this.tall ? 0.154 : 0.176;
+    this.sunAngle = this.tall ? -0.12 : -0.2;
     const { sunAngle } = this;
     const toSun = new THREE.Vector3(Math.sin(sunAngle), 0.075, -Math.cos(sunAngle)).normalize();
     add(this.hemi);
@@ -370,15 +370,6 @@ export class RiverScene extends WorldScene {
     if (this.dawn < 0) this.dawn = 0;
   }
 
-  /** Where the buttons on the map lie (see chart.ts) and how much is to be seen of them, or null once the visitor looks up. */
-  buttons() {
-    const seen = 1 - clamp01((this.here + 0.96) / 0.3);
-    return seen > 0 ? { seen, corners: [this.chart.place(0, this.camera), this.chart.place(1, this.camera)] } : null;
-  }
-
-  /** The stop the boat is at. */
-  private here = 0;
-
   /** Is the painted veil under this point of the screen (-1..1)? */
   overVeil(x: number, y: number) {
     if (!this.showing) return false;
@@ -403,9 +394,9 @@ export class RiverScene extends WorldScene {
   private right = new THREE.Vector3();
   private over = new THREE.Vector3();
   private spot = new THREE.Vector3();
-  /** The side of the open water the voyage starts from. */
+  /** The side of the open water the voyage starts from: beside the words on a wide screen, below them on a narrow one. */
   private get fromX() {
-    return this.tall ? 5 : 13.5;
+    return this.tall ? 0 : 10;
   }
   private lookOf(s: RiverStop, out: THREE.Vector3) {
     const [side, height, ahead] = (this.tall && s.lookTall) || s.look;
@@ -448,38 +439,36 @@ export class RiverScene extends WorldScene {
     this.sky.position.copy(camera.position);
   }
 
-  frame(along: number, dt: number, t: number) {
-    /** 0 = bent over the map, 1 = looking up. */
-    const gaze = clamp01(along + 1);
-    const at = Math.max(0, along);
-    this.here = along;
+  frame(at: number, dt: number, t: number) {
+    /** 0 = the map in their hands, 1 = under way. */
+    const gaze = clamp01(at / 0.5);
     this.count++;
     if (at > 0.4) this.land();
-    // the sun waits until somebody looks
-    if (this.dawn >= 0 && gaze > 0.3) this.dawn += dt;
+    if (this.dawn >= 0) this.dawn += dt;
     const { dawn, camera } = this;
     this.place(at, t);
     this.chart.read(camera, gaze, this.mouse, dt, t);
 
-    /* While the visitor reads the map the river lies in the last of the night; the day breaks as they look up. */
+    /* While the visitor holds the map the river lies in a warm dusk, so that the name and the fires stand out; the day breaks as the boat sets off. */
     const inside = ramp(camera.position.z, GATE_Z + 4, GATE_Z - 16);
     const daybreak = smooth(gaze);
-    const day = ramp(dawn, 0.2, 3.6) * (0.2 + 0.8 * daybreak);
+    const day = ramp(dawn, 0.2, 3.6) * (0.3 + 0.7 * daybreak);
     this.sun.intensity = (0.2 + 2.15 * ramp(dawn, 0.6, 3.6) * (0.2 + 0.8 * daybreak)) * (1 - inside);
     this.rim.intensity = (0.6 + 3.4 * day) * (1 - inside);
     this.hemi.intensity = 0.5 - 0.42 * inside;
     this.scene.environmentIntensity = (0.3 + 0.34 * day) * (1 - 0.93 * inside);
     const fog = this.scene.fog as THREE.FogExp2;
     fog.density = 0.0032 + 0.027 * inside * inside;
-    fog.color.set(0x4a2a35).lerp(this.tint.set(0x8d6a78), day).lerp(this.tint.set(0x07060b), inside);
+    fog.color.set(0x382c36).lerp(this.tint.set(0x8d6a78), day).lerp(this.tint.set(0x07060b), inside);
     this.exposure = 1.05 + 0.1 * inside;
     this.sky.material.uniforms.day.value = 0.85 * day + 0.15 * clamp01(at / 5);
+    this.sky.material.uniforms.dusk.value = 1 - smooth(clamp01(gaze * 1.25));
     this.sky.material.uniforms.time.value = t;
     this.sky.visible = inside < 1;
     this.rays.visible = at < 1.1 && dawn > 0.8;
     if (this.rays.visible) {
       this.rays.material.uniforms.time.value = t;
-      this.rays.material.uniforms.power.value = ramp(dawn, 0.8, 3.6) * 0.42 * daybreak * clamp01(1.1 - at);
+      this.rays.material.uniforms.power.value = ramp(dawn, 0.8, 3.6) * 0.42 * (0.35 + 0.65 * daybreak) * clamp01(1.1 - at);
       this.rays.position.set(camera.position.x + Math.sin(this.sunAngle) * 365, 14, camera.position.z - Math.cos(this.sunAngle) * 365);
       this.rays.lookAt(camera.position);
     }
@@ -508,7 +497,7 @@ export class RiverScene extends WorldScene {
     }
     this.birds.material.uniforms.t.value = dawn - 1.4;
     this.birds.visible = dawn > 1.4 && dawn < 18 && at < 2;
-    const lifting = 0.44 - 0.28 * ramp(dawn, 0, 6);
+    const lifting = (0.44 - 0.28 * ramp(dawn, 0, 6)) * (0.35 + 0.65 * daybreak);
     this.mist.forEach((m, i) => {
       m.position.x += dt * (i % 2 ? 0.5 : -0.4);
       m.material.opacity = lifting * (0.5 + 0.3 * Math.sin(t * 0.3 + i)) * clamp01((camera.position.z - m.position.z - 5) / 14);

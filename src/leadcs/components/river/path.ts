@@ -12,7 +12,7 @@ const smooth = (x: number, a: number, b: number) => {
 };
 
 /** Where the boat lies while the visitor reads the map. Nothing is built behind it. */
-export const START_Z = -88;
+export const START_Z = -110;
 export const GATE_Z = -374;
 /** First pair of columns inside the gate, measured from it. */
 export const HALL_START = 14;
@@ -21,7 +21,7 @@ export const HALL_START = 14;
 export const riverX = (z: number) => 9 * Math.sin((z + 130) / 42) * smooth(-z, 90, 140) * (1 - smooth(-z, 330, 366));
 export const riverHalf = (z: number) => 52 - 37 * smooth(-z, 88, 140);
 /** The course the boat takes: from `fromX`, on one side of the open water, into the middle of the river. */
-export const courseX = (z: number, fromX: number) => fromX + (riverX(z) - fromX) * smooth(-z, 86, 132);
+export const courseX = (z: number, fromX: number) => fromX + (riverX(z) - fromX) * smooth(-z, 110, 152);
 
 export type RiverStop = {
   /** Scroll needed to get here, in % of screen height. */
@@ -36,12 +36,9 @@ export type RiverStop = {
 export const RIVER_STOPS: RiverStop[] = [];
 const add = (s: RiverStop) => RIVER_STOPS.push(s) - 1;
 
-/** Before the voyage the visitor reads their map (see chart.ts): a stop of its own in front of the others, so it counts as -1. */
-export const AT_MAP = -1;
-const LOOK_UP = 105;
-
-export const AT_START = add({ scroll: 0, z: START_Z, look: [0, 5, 60], lookTall: [0, 7, 60] });
-export const AT_ABOUT = add({ scroll: 85, z: -128, look: [0, 4.5, 60] });
+/** The visitor holds the map in their hands (see chart.ts). They let it sink as the boat sets off. */
+export const AT_MAP = add({ scroll: 0, z: START_Z, look: [0, 5, 60], lookTall: [7, 6.5, 60] });
+export const AT_ABOUT = add({ scroll: 115, z: -128, look: [0, 4.5, 60] });
 
 /** Where the obelisks stand: side of the river and z. */
 export const OBELISKS = [-1, 1, -1].map((side, i) => ({ side, z: -176 - i * 27 }));
@@ -61,5 +58,4 @@ export const AT_GATE = add({ scroll: 60, z: GATE_Z + 15, look: [0, 4.6, 30] });
 /** The voyage ends in the flooded hall; the temple scene begins in the same hall, at the same spot (see hall.ts and journey/path.ts). */
 export const AT_HALL = add({ scroll: 70, z: GATE_Z - 16.2, look: [0, 4.1, 40] });
 
-const route = makeRoute([{ scroll: 0 }, { scroll: LOOK_UP }, ...RIVER_STOPS.slice(1)]);
-export const RIVER: typeof route = { ...route, progressAt: (stop) => route.progressAt(stop + 1), stopAt: (p) => route.stopAt(p) - 1 };
+export const RIVER = makeRoute(RIVER_STOPS);

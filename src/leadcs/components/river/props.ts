@@ -255,10 +255,10 @@ export function buildSky(map: THREE.Texture, sunAngle: number) {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: { map: { value: map }, angle: { value: sunAngle }, day: { value: 0 }, time: { value: 0 } },
+    uniforms: { map: { value: map }, angle: { value: sunAngle }, day: { value: 0 }, dusk: { value: 0 }, time: { value: 0 } },
     vertexShader: `varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `
-      uniform sampler2D map; uniform float angle; uniform float day; uniform float time; varying vec3 d;
+      uniform sampler2D map; uniform float angle; uniform float day; uniform float dusk; uniform float time; varying vec3 d;
       void main() {
         vec3 v = normalize(d);
         float up = asin(clamp(v.y, 0.0, 1.0)) / 1.5708;
@@ -275,6 +275,16 @@ export function buildSky(map: THREE.Texture, sunAngle: number) {
         float near = exp(-abs(side) * 5.0 - up * 5.0);
         c = mix(dark, c, clamp(day * 1.25 + near * 0.4, 0.0, 1.0));
         c += vec3(1.0, 0.42, 0.1) * exp(-abs(side) * 16.0 - up * 24.0) * (0.35 + day * 2.4);
+        // before the voyage: the same clouds in dusty violet and gold, and the sun low over the water
+        if (dusk > 0.0) {
+          vec3 e = mix(vec3(0.036, 0.031, 0.060), vec3(0.135, 0.096, 0.128), smoothstep(0.08, 0.42, l));
+          e = mix(e, vec3(0.70, 0.46, 0.29), smoothstep(0.40, 0.95, l));
+          e *= mix(vec3(1.0), vec3(0.42, 0.42, 0.66), smoothstep(0.06, 0.42, up));
+          float a = acos(clamp(dot(v, normalize(vec3(sin(angle), 0.066, -cos(angle)))), -1.0, 1.0));
+          e += vec3(1.0, 0.50, 0.17) * (exp(-a * 5.5) * 0.46 + exp(-a * 22.0) * 0.75) + vec3(1.0, 0.52, 0.28) * exp(-up * 16.0) * 0.1;
+          e = mix(e, vec3(2.6, 1.55, 0.50), 1.0 - smoothstep(0.027, 0.031, a));
+          c = mix(c, e, dusk);
+        }
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
