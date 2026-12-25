@@ -25,11 +25,14 @@ export function torchWeights(distances: number[], lights: number) {
   });
 }
 
+/** The paintings along its walls, people at work: weavers, and work in the fields. File id and width over height. */
+export const HALL_MURALS: [string, number][] = [['548575', 1.561], ['548438', 1.349]];
+
 /**
  * Columns stand at z = 0, -HALL_BAY, ... with the water at y = 0; walls run from zNear to zFar.
  * Returns where the torches burn.
  */
-export function buildHall(opts: { count: number; zNear: number; zFar: number; blocks: THREE.Material; stone: THREE.Material; gold: THREE.Material; murals: THREE.Material[]; frieze: THREE.Material }) {
+export function buildHall(opts: { count: number; zNear: number; zFar: number; blocks: THREE.Material; stone: THREE.Material; gold: THREE.Material; /** One material for each of HALL_MURALS. */ murals: THREE.Material[]; frieze: THREE.Material }) {
   const { count, zNear, zFar, blocks, stone, gold, murals, frieze } = opts;
   const group = new THREE.Group();
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material) => {
@@ -75,7 +78,8 @@ export function buildHall(opts: { count: number; zNear: number; zFar: number; bl
       // gods and kings along the top of the wall
       add(panel('gods', HALL_BAY, 1.83, 0, 8.6, 0).rotateY((-s * Math.PI) / 2).translate(s * (HALL_HALF - 0.02), 0, z), frieze);
       if (!murals.length) continue;
-      const m = add(new THREE.PlaneGeometry(5, 2.7), murals[(i * 2 + (s > 0 ? 1 : 0)) % murals.length]);
+      const k = s > 0 ? 1 : 0;
+      const m = add(new THREE.PlaneGeometry(2.7 * HALL_MURALS[k][1], 2.7), murals[k]);
       m.position.set(s * (HALL_HALF - 0.02), 6.6, z);
       m.rotation.y = (-s * Math.PI) / 2;
     }

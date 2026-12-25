@@ -136,6 +136,17 @@ export const palms = (kit: Kit) => cutouts(kit, 'palms', 4, 3, 5.7, 7.6, 0.14);
 /** Papyrus, about 3 tall: two pictures. */
 export const papyrus = (kit: Kit) => cutouts(kit, 'reeds', 2, 1, 2.5, 3.1, 0.12, [1.2, 0.8, 0.46]);
 
+export const SAND = new THREE.Color(0xc4b090);
+/** The ground; its geometry brings the colours. */
+export function sandGround(kit: Kit) {
+  // the photo of the sand is grey: it brings the grain, the colours below bring the warmth
+  const ground = new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 1, map: kit.tex('/assets/river/sand.webp'), normalMap: kit.tex('/assets/river/sand_nor.webp', false), normalScale: new THREE.Vector2(1.5, 1.5),
+  });
+  ground.color.setScalar(4);
+  return ground;
+}
+
 /** The Great Pyramid as it stands today, from a scan. */
 export function pyramidStone(kit: Kit, color: number) {
   const m = picture(kit, 'pyramid', { normalMap: kit.tex('/assets/river/pyramid_nor.webp', false), normalScale: new THREE.Vector2(0.55, 0.55), color });

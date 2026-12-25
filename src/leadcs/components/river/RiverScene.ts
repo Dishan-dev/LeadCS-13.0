@@ -1,17 +1,19 @@
 import * as THREE from 'three';
-import { AGENDA, SITE } from '../../data';
+import { SITE } from '../../data';
 import { worldUV } from '../intro/TombScene';
-import { UNMIRRORED, builder, clamp01, live, placed, ramp, rnd, smooth, type Models, type Steps } from '../world/kit';
+import { UNMIRRORED, builder, clamp01, live, placed, ramp, rnd, smooth, type Steps } from '../world/kit';
 import { WorldScene, type Gear } from '../world/World';
-import { HALL_BAY, buildHall, torchWeights } from './hall';
+import { HALL_BAY, HALL_MURALS, buildHall, torchWeights } from './hall';
 import { carvedStone, cornice, panel, roll, towerFace } from './carved';
-import { advance, buildTitle, granite, letterBody, letterFace, letterGold, type Title } from './letters';
+import { countdown, highlights, type Board } from './boards';
+import { buildTitle, granite, BASE_Y, type Letter, type Title, type TitleParts } from './letters';
 import { buildMonument, buildVeil, type Monument } from './monuments';
 import {
   AT_OBELISK, AT_TITLE, AT_VEIL, AT_VEIL_END, GATE_Z, LETTERS_Z, MONUMENT_X, OBELISKS, PAVILIONS, HALL_START, RIVER_STOPS, VEIL_Z, courseX, riverHalf, riverX, type RiverStop,
 } from './path';
 import {
   buildBirds, buildBoat, buildRays, buildSky, buildWater, canvasTexture, dawnSky, lotusGeometry, palms, papyrus, pyramidStone,
+  SAND, sandGround,
 } from './props';
 
 /* ------------------------------------------------------------------
@@ -49,6 +51,7 @@ export class RiverScene extends WorldScene {
   private boat!: THREE.Group;
   private hall!: THREE.Group;
   private monuments: Monument[] = [];
+  private boards: Board[] = [];
   private veil!: ReturnType<typeof buildVeil>;
   /** The painting hangs closed in front of the visitor: it can be pressed. */
   private showing = false;
@@ -71,7 +74,7 @@ export class RiverScene extends WorldScene {
     const { add, mesh, block, many } = builder(this.scene);
     const nature = yield* kit.models('nature');
     const ridges = yield* kit.models('letters');
-    const { cat } = yield* kit.models('bastet');
+    this.cat = (yield* kit.models('bastet')).cat;
     const blocks = kit.pbr('sandstone_blocks_08', 0xd9c4a6);
     const stone = kit.pbr('old_sandstone_02', 0xd6b080);
     const gold = new THREE.MeshStandardMaterial({ color: 0xe6b777, metalness: 0.9, roughness: 0.32, emissive: 0x2a1708 });
@@ -79,14 +82,12 @@ export class RiverScene extends WorldScene {
     const hide = <T extends THREE.Object3D>(o: T) => (o.traverse((c) => c.layers.set(UNMIRRORED)), o);
 
     /* ---------- LEAD CS 13.0 ---------- */
-    this.titles = { blocks, relief: stone.normalMap, ridges };
+    this.titles = { kit, blocks, stone, ridges };
     // only the arrangement this screen needs; the other is built if a phone is turned
-    const title = yield* buildTitle(this.tall, blocks, stone.normalMap, ridges);
-    title.group.position.z = LETTERS_Z;
-    add(title.group);
+    const title = yield* buildTitle(this.tall, this.titles);
+    add(this.stand(title));
     if (this.tall) this.stacked = title;
     else this.wide = title;
-    if (this.tall) live(title.group);
 
     /* ---------- light and sky: the sun comes up exactly in the opening between the letters ---------- */
     this.sunAngle = Math.atan2(this.tall ? 11.8 : title.gapX, 76);
@@ -120,16 +121,11 @@ export class RiverScene extends WorldScene {
     yield;
 
     /* ---------- the banks, in strips, so the ones behind the boat are skipped ---------- */
-    const sand = new THREE.Color(0xc4b090);
     const pale = new THREE.Color(0xe4d8be);
     const green = new THREE.Color(0x5b6233);
     const wet = new THREE.Color(0x4a3524);
     const c = new THREE.Color();
-    // the photo of the sand is grey: it brings the grain, the colours below bring the warmth
-    const ground = new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 1, map: kit.tex('/assets/river/sand.webp'), normalMap: kit.tex('/assets/river/sand_nor.webp', false), normalScale: new THREE.Vector2(1.5, 1.5),
-    });
-    ground.color.setScalar(4);
+    const ground = sandGround(kit);
     const n = new THREE.Vector3();
     for (let k = 0; k < 6; k++) {
       const land = new THREE.PlaneGeometry(400, 78.4, phone ? 80 : 120, phone ? 16 : 24).rotateX(-Math.PI / 2).translate(0, 0, 6 - k * 78.33);
@@ -145,7 +141,7 @@ export class RiverScene extends WorldScene {
         n.set(h - bank(x + 1, z), 1, h - bank(x, z + 1)).normalize();
         land.attributes.normal.setXYZ(i, n.x, n.y, n.z);
         uv.setXY(i, x / 10, z / 11.19);
-        c.copy(wet).lerp(green, ramp(d, 0, 2.5)).lerp(sand, ramp(d + Math.sin(x * 0.4 + z * 0.3) * 2, 5, 14)).lerp(pale, 0.5 * ramp(h, 2, 13) + 0.18 * Math.sin(x * 0.11 + Math.sin(z * 0.09) * 2));
+        c.copy(wet).lerp(green, ramp(d, 0, 2.5)).lerp(SAND, ramp(d + Math.sin(x * 0.4 + z * 0.3) * 2, 5, 14)).lerp(pale, 0.5 * ramp(h, 2, 13) + 0.18 * Math.sin(x * 0.11 + Math.sin(z * 0.09) * 2));
         c.toArray(colors, i * 3);
       }
       land.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -162,6 +158,7 @@ export class RiverScene extends WorldScene {
     const buried = (x: number, z: number) => pyramids.some(([px, pz, h]) => Math.max(Math.abs(x - px), Math.abs(z - pz)) < h * 0.9 + 3);
     for (const [x, z, h, turn] of pyramids) {
       const p = mesh(nature.pyramid, old);
+      p.userData.keep = true; // no shadow: the long one of the first fell on the temple like a pyramid poking through
       p.scale.set(h, h, h);
       p.position.set(x, -1, z);
       p.rotation.y = turn;
@@ -200,10 +197,14 @@ export class RiverScene extends WorldScene {
       .flat()
       .filter(([x, z]) => !buried(x, z))
       .map(([x, z]) => placed(x, bank(x, z) - 0.12, z, 0, rnd(0.8, 1.55)));
+    // a few at the ends of the title, where its sandbanks leave the shore
+    if (!this.tall) for (const s of [-1, 1]) for (const [x, z, size] of [[50, -5, 1.2], [53, 2, 0.95], [56.5, -8, 1.4], [59, 3, 1.1]]) groves.push(placed(s * x, 0.7, LETTERS_Z + z, 0, size));
     grow(trees, groves);
-    // nothing grows in front of the day stones, so they can be read from the boat
+    // nothing grows in front of the kiosks, so they can be read from the boat
     const clear = (m: THREE.Matrix4) => PAVILIONS.every((o) => Math.sign(m.elements[12] - riverX(o.z)) !== o.side || m.elements[14] < o.z - 4 || m.elements[14] > o.z + 18);
-    grow(reeds, scatter(phone ? 110 : 260, -1.1, 1.6, [0.45, 1.05]).filter(clear)).forEach(hide);
+    // and some along the sandbanks of the title, thickest near the shores
+    const byTheSteps = Array.from({ length: phone ? 26 : 64 }, (_, i) => placed((i % 2 ? 1 : -1) * (54 - 30 * Math.random() ** 1.7), -0.45, LETTERS_Z + rnd(11.2, 14), rnd(0, 6.3), rnd(0.35, 0.8)));
+    grow(reeds, [...scatter(phone ? 110 : 260, -1.1, 1.6, [0.45, 1.05]).filter(clear), ...byTheSteps]).forEach(hide);
     yield;
     // lotus in the shallows, and a few drifting further out
     const [pad, flower] = lotusGeometry();
@@ -239,9 +240,9 @@ export class RiverScene extends WorldScene {
     /* ---------- the three facts of the event ---------- */
     const dark = granite(stone.normalMap);
     dark.color.set(0x43302a);
-    for (const [i, lines] of [['02', 'DAYS'], ['FEB', '13-14'], ['VENUE', 'SEALED']].entries()) {
+    for (const [i, lines] of [['02', 'DAYS'], ['FEB', '13-14'], ['VENUE', 'TBA']].entries()) {
       const o = OBELISKS[i];
-      const m = buildMonument(lines, { granite: dark, blocks, gold, relief: stone.normalMap, ridges });
+      const m = buildMonument(lines, { kit, granite: dark, blocks, gold, relief: stone.normalMap, ridges });
       m.group.position.set(riverX(o.z) + o.side * MONUMENT_X, 0, o.z);
       m.group.rotation.y = -o.side * 0.3;
       add(m.group);
@@ -249,12 +250,11 @@ export class RiverScene extends WorldScene {
       yield;
     }
 
-    /* ---------- the kiosks of day one and day two: the day stands in gold on a stone between the columns ---------- */
+    /* ---------- two kiosks: the time that is left, and what is waiting, in glowing stone between the columns ---------- */
     const column = new THREE.LatheGeometry([[0.56, 0], [0.56, 0.25], [0.36, 0.34], [0.42, 1], [0.4, 2.2], [0.31, 3.9], [0.33, 4.1], [0.4, 4.4], [0.62, 4.86], [0.64, 4.96], [0.3, 5]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
     const turns = column.attributes.uv as THREE.BufferAttribute;
     for (let i = 0; i < turns.count; i++) turns.setXY(i, turns.getX(i), turns.getY(i) * 2);
-    const letters = letterGold(stone.normalMap);
-    letters.emissiveIntensity = 0.12;
+    const board = kit.pbr('old_sandstone_02', 0x7d5a3a);
     for (const [i, o] of PAVILIONS.entries()) {
       const g = add(new THREE.Group());
       g.position.set(riverX(o.z) + o.side * (riverHalf(o.z) + 1.5), 0, o.z);
@@ -267,20 +267,9 @@ export class RiverScene extends WorldScene {
       mesh(panel('row', 9.1, 1.25, 0, 6.2, 3.21), carved.portal, g);
       mesh(roll([-4.6, 7.5, 3.25], [4.6, 7.5, 3.25], 0.13), carved.lime, g);
       mesh(cornice(9.2, 1.5, 6.5, 0, 7.55, 0), carved.portal, g);
-      // the stone of the day
-      block(6.6, 4.5, 0.55, 0, 1.2, 2.4, dark, g, 4);
+      block(6.6, 4.5, 0.55, 0, 1.2, 2.4, board, g, 4);
       block(6.9, 0.32, 0.85, 0, 5.62, 2.4, carved.lime, g, 4);
-      let y = 1.62;
-      for (const text of [AGENDA[i].date, AGENDA[i].day].map((w) => w.toUpperCase())) {
-        const size = Math.min(2.5, 5.3 / advance(text));
-        let x = (-advance(text) * size) / 2;
-        mesh(letterBody(text, size, 0.12, x, 2.68).translate(0, y, 0), dark, g);
-        for (const ch of text) {
-          if (ch !== ' ') mesh(letterFace(ridges, ch, size, x, 2.84, 0.8).translate(0, y, 0), letters, g);
-          x += advance(ch) * size;
-        }
-        y += size * 0.7 + 0.42;
-      }
+      this.boards.push((i ? highlights : countdown)(g, { kit, ridges, relief: stone.normalMap }));
       yield;
     }
 
@@ -316,7 +305,7 @@ export class RiverScene extends WorldScene {
       block(2.4, 11.2, 11, s * 6.8, -2, -3.4, blocks, gate);
       mesh(panel('jamb', 2.3, 9.2, s * 6.8, 0, 2.13, s > 0), carved.portal, gate);
       block(3.8, 3, 5, s * 11.2, -2, 4, blocks, gate);
-      const guard = mesh(cat, onyx, gate);
+      const guard = mesh(this.cat, onyx, gate);
       guard.scale.setScalar(4.8);
       guard.position.set(s * 11.2, 1, 4);
       guard.rotation.y = -s * 0.3;
@@ -329,19 +318,28 @@ export class RiverScene extends WorldScene {
     mesh(new THREE.SphereGeometry(0.86, 28, 16).scale(1, 1, 0.4).translate(0, 14.95, 2.5), gold, gate);
     yield;
     // the flooded hall inside, where the temple scene takes over
-    const paint = ['mural_545140', 'mural_548576'].map((m) => new THREE.MeshStandardMaterial({ map: kit.tex(`/assets/tomb/${m}.webp`), roughness: 0.9, color: 0xe6d6bd }));
+    const paint = HALL_MURALS.map(([id]) => new THREE.MeshStandardMaterial({ map: kit.tex(`/assets/tomb/mural_${id}.webp`), roughness: 0.9, color: 0xe6d6bd }));
     const hall = buildHall({ count: 9, zNear: 10 - 0.4, zFar: -8 * HALL_BAY, blocks, stone, gold, murals: paint, frieze: carved.portal });
     this.hall = add(live(hall.group), gate);
     this.hall.position.z = -HALL_START;
     for (const t of hall.torches) torch(t.setY(4.5), 1.7, this.hall);
-    // far ahead, the seal of the temple
+    // far ahead the wall with the sealed door, where the temple scene has its own
+    block(16, 14, 1, 0, -2, -62.5, blocks, gate);
+    block(3.2, 4.6, 0.3, 0, 1.75, -61.95, stone, gate);
+    block(4.4, 0.8, 0.7, 0, 6.35, -61.9, stone, gate);
+    for (const s of [-1, 1]) {
+      block(0.6, 5.1, 0.6, s * 1.9, 1.75, -61.9, stone, gate);
+      const fire = add(kit.halo(1.4, 0.85), gate);
+      fire.material.color.setRGB(2.4, 1.05, 0.34);
+      fire.position.set(s * 3.2, 3.7, -60.4);
+    }
     const seal = add(kit.halo(3, 0.7, 0xffb060), gate);
-    seal.position.set(0, 4.1, -64);
+    seal.position.set(0, 4.45, -61.5);
     mesh(new THREE.PlaneGeometry(20, 20).translate(0, 5, -76), new THREE.MeshBasicMaterial({ color: 0x07060b, fog: false }), gate);
     for (let i = 0; i < (phone ? 2 : 4); i++) this.torchLights.push(add(new THREE.PointLight(0xff9a48, 0, 20, 1.4)));
     add(this.lead);
   }
-  private titles!: { blocks: THREE.Material; relief: THREE.Texture | null; ridges: Models };
+  private titles!: TitleParts;
 
   finish() {
     const { renderer, kit } = this.gear;
@@ -368,6 +366,21 @@ export class RiverScene extends WorldScene {
 
   /* ---------- inputs ---------- */
 
+  private cat!: THREE.BufferGeometry;
+  /** Puts a title in the river, with two cats who keep watch where the boat goes through. */
+  private stand({ group, gapX, stone }: Title) {
+    for (const s of [-1, 1]) {
+      const guard = new THREE.Mesh(this.cat, stone);
+      guard.scale.setScalar(this.tall ? 2 : 3.1);
+      guard.position.set(gapX + s * (this.tall ? 4.2 : 6.6), BASE_Y - 0.04, 1.2);
+      guard.rotation.y = s * -0.25;
+      group.add(guard);
+    }
+    group.position.z = LETTERS_Z;
+    // kept together, so it can be hidden as a whole when the other arrangement takes over
+    return live(group);
+  }
+
   resize(aspect: number) {
     super.resize(aspect);
     this.camera.fov = this.tall ? 62 : 50;
@@ -375,12 +388,11 @@ export class RiverScene extends WorldScene {
     this.veil?.group.scale.setScalar(this.tall ? 0.66 : 1);
     if (!this.wide && !this.stacked) return; // still building
     if (!(this.tall ? this.stacked : this.wide)) {
-      const steps = buildTitle(this.tall, this.titles.blocks, this.titles.relief, this.titles.ridges);
+      const steps = buildTitle(this.tall, this.titles);
       let s = steps.next();
       while (!s.done) s = steps.next();
       const t = s.value;
-      t.group.position.z = LETTERS_Z;
-      this.scene.add(t.group);
+      this.scene.add(this.stand(t));
       if (this.tall) this.stacked = t;
       else this.wide = t;
     }
@@ -392,6 +404,25 @@ export class RiverScene extends WorldScene {
   land() {
     if (this.dawn < 0) this.dawn = 0;
   }
+
+  /** A hand on the great letters: the one it touches lights up. Returns its place in the name when it is a new touch, else -1. */
+  touch(x: number, y: number) {
+    if (this.here > 1.2 || this.dawn < 4) return -1;
+    this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
+    const { origin, direction } = this.ray.ray;
+    const group = this.title.group;
+    // the point where the look meets the faces of the letters
+    const k = (group.position.z + 1.2 - origin.z) / direction.z;
+    if (!(k > 0)) return -1;
+    const p = new THREE.Vector2(origin.x + direction.x * k - group.position.x, origin.y + direction.y * k - group.position.y);
+    const l = this.title.letters.find((q) => q.box.containsPoint(p)) ?? null;
+    const fresh = l !== null && l !== this.touched;
+    this.touched = l;
+    return fresh ? l.order : -1;
+  }
+  private touched: Letter | null = null;
+  /** The stop the boat is at. */
+  private here = 0;
 
   /** Is the painted veil under this point of the screen (-1..1)? */
   overVeil(x: number, y: number) {
@@ -466,16 +497,19 @@ export class RiverScene extends WorldScene {
   }
 
   frame(at: number, dt: number, t: number) {
+    this.here = at;
     this.count++;
     if (at > 0.4) this.land();
     if (this.dawn >= 0) this.dawn += dt;
     const { dawn, camera } = this;
     this.place(at, t);
 
-    /* sunrise: the letters rise out of the river one after the other, the light runs along them, then the birds go up */
+    /* The river lies in the last of the night, so that the title is the brightest thing on it: the first light runs along the old
+       stone and it glows. The day itself breaks as the boat sails through the name. */
     const inside = ramp(camera.position.z, GATE_Z + 4, GATE_Z - 16);
-    const day = ramp(dawn, 0.4, 5.5);
-    this.sun.intensity = (0.25 + 2.1 * ramp(dawn, 1.6, 5)) * (1 - inside);
+    const daybreak = ramp(at, 0.55, 1.4);
+    const day = ramp(dawn, 0.4, 5.5) * (0.2 + 0.8 * daybreak);
+    this.sun.intensity = (0.2 + 2.15 * ramp(dawn, 1.6, 5) * (0.2 + 0.8 * daybreak)) * (1 - inside);
     this.rim.intensity = (0.6 + 3.4 * day) * (1 - inside);
     this.hemi.intensity = 0.5 - 0.42 * inside;
     this.scene.environmentIntensity = (0.3 + 0.34 * day) * (1 - 0.93 * inside);
@@ -489,27 +523,29 @@ export class RiverScene extends WorldScene {
     this.rays.visible = at < 1.9 && dawn > 1.8;
     if (this.rays.visible) {
       this.rays.material.uniforms.time.value = t;
-      this.rays.material.uniforms.power.value = ramp(dawn, 1.8, 4.6) * 0.42 * clamp01(1.9 - at);
+      this.rays.material.uniforms.power.value = ramp(dawn, 1.8, 4.6) * (0.12 + 0.3 * daybreak) * clamp01(1.9 - at);
       this.rays.lookAt(camera.position);
     }
     if (at < 2) {
+      const { glow, halos } = this.title;
+      glow.value = ramp(dawn, 1.6, 4.4);
+      halos.forEach((h, i) => (h.material.opacity = 0.34 * ramp(dawn, 1.8 + i * 0.9, 4.2 + i * 0.6) * (1 + 0.08 * Math.sin(t * 0.7 + i))));
       for (const l of this.title.letters) {
-        const up = clamp01((dawn - 0.5 - l.order * 0.1) / 2.6);
-        if (!this.tall) l.rise.position.y = -11.5 * Math.pow(1 - up, 3);
-        const k = ramp(dawn, 2.3 + l.order * 0.12, 3.2 + l.order * 0.12);
-        l.face.emissiveIntensity = k * 0.05 + Math.sin(k * Math.PI) * 0.9;
+        const k = ramp(dawn, 1.2 + l.order * 0.2, 2.7 + l.order * 0.2);
+        l.face.color.copy(this.tint.set(0x7a6664)).lerp(l.lit, k);
+        // lit from within once the sun has found it, with a slow shimmer that wanders along the words
+        l.face.emissiveIntensity = k * (0.62 - 0.26 * daybreak + 0.08 * Math.sin(t * 0.9 - l.order * 0.55)) + Math.sin(k * Math.PI) * 0.35 + l.hot * 1.5;
+        l.hot = l === this.touched ? Math.min(1, l.hot + dt * 9) : l.hot * Math.exp(-dt * 1.7);
       }
-      // on tall screens the whole gateway comes up, letters and all
-      if (this.stacked) this.stacked.group.position.y = -27 * Math.pow(1 - clamp01((dawn - 0.5) / 3.4), 3);
     }
     for (const p of this.plants) {
       p.time.value = t;
       p.light.setRGB(0.34, 0.3, 0.42).lerp(this.tint.setRGB(1, 0.95, 0.9), day);
     }
-    // the shadows only change when the boat has moved on, or while something rises or the veil moves
+    // the shadows only change when the boat has moved on, or while the monuments rise or the veil moves
     if (this.sun.castShadow && inside < 1) {
       const z = Math.round((camera.position.z - 34) / 16) * 16;
-      if (z !== this.shadowZ || (dawn > 0 && dawn < 6 && this.count % 4 === 0) || (at > AT_OBELISK[0] - 1 && at < AT_VEIL_END + 1 && this.count % 10 === 0)) {
+      if (z !== this.shadowZ || (at > AT_OBELISK[0] - 1 && at < AT_VEIL_END + 1 && this.count % 10 === 0)) {
         this.shadowZ = z;
         // moved in whole texels, or every shadow edge would shimmer as the boat advances
         const texel = 124 / 2048;
@@ -542,13 +578,15 @@ export class RiverScene extends WorldScene {
       if (m.group.visible) m.wake(clamp01((at - AT_OBELISK[i] + 0.8) / 0.72), t);
     });
 
+    if (at > AT_OBELISK[0] && at < AT_VEIL_END + 1) for (const b of this.boards) b.update(t);
+
     /* the veil: dawn shines through the painting, then it parts for the boat */
     this.veil.group.visible = at > AT_VEIL - 4.5 && at < AT_VEIL_END + 1;
     this.showing = false;
     if (this.veil.group.visible) {
       const open = clamp01((at - AT_VEIL_END - 0.02) / 0.32);
       this.showing = at > AT_VEIL - 0.45 && open < 0.05;
-      this.veil.move(open, 0.06 + 0.24 * ramp(at, AT_VEIL - 0.9, AT_VEIL - 0.1), t);
+      this.veil.move(open, 0.05 + 0.18 * ramp(at, AT_VEIL - 0.9, AT_VEIL - 0.1), t);
     }
 
     /* torches: the nearest ones cast real light */

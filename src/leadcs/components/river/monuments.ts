@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { worldUV } from '../intro/TombScene';
 import { cornice, panel, roll, type Carved } from './carved';
-import { clamp01, live, smooth, type Models } from '../world/kit';
-import { advance, letterBody, letterFace, letterGold } from './letters';
+import { clamp01, live, smooth, type Kit, type Models } from '../world/kit';
+import { advance, letterBody, letterFace, letterStone } from './letters';
 import { canvasTexture } from './props';
 
 /* By Dishan (github.com/Dishan-dev/LeadCS-13.0): the three facts of the event, and the painted veil of last year. */
@@ -15,9 +15,9 @@ export type Monument = {
   wake: (k: number, time: number) => void;
 };
 
-type MonumentMaterials = { granite: THREE.Material; blocks: THREE.Material; gold: THREE.MeshStandardMaterial; relief: THREE.Texture | null; ridges: Models };
+type MonumentMaterials = { kit: Kit; granite: THREE.Material; blocks: THREE.Material; gold: THREE.MeshStandardMaterial; relief: THREE.Texture | null; ridges: Models };
 
-/** A dark granite obelisk with gold signs, and the fact itself in great gold letters at its foot. */
+/** A dark granite obelisk with gold signs, and the fact itself at its foot, in the glowing stone of the title. */
 export function buildMonument(lines: string[], m: MonumentMaterials): Monument {
   const group = live(new THREE.Group());
   const add = <T extends THREE.Object3D>(o: T) => (group.add(o), o);
@@ -39,7 +39,7 @@ export function buildMonument(lines: string[], m: MonumentMaterials): Monument {
     k.textAlign = 'center';
     k.textBaseline = 'middle';
     k.font = '92px "Noto Sans Egyptian Hieroglyphs", serif';
-    [...'𓇳𓋹𓆣𓂀𓊽𓅓𓊹'].forEach((s, i) => k.fillText(s, 64, 84 + i * 142));
+    /* the sun, then twice: life, stability, becoming */ [...'𓇳𓋹𓊽𓆣𓋹𓊽𓆣'].forEach((s, i) => k.fillText(s, 64, 84 + i * 142));
     k.fillRect(4, 0, 4, 1024);
     k.fillRect(120, 0, 4, 1024);
   });
@@ -83,13 +83,14 @@ export function buildMonument(lines: string[], m: MonumentMaterials): Monument {
 
   // the fact: two lines, each as large as the platform allows
   const words = add(new THREE.Group());
-  const face = letterGold(m.relief);
+  const { glow: edges, edge, body, worn } = letterStone(m.kit, m.relief);
+  const face = edge(worn);
   let y = 0.92;
   const meshes = [...lines].reverse().map((text, i) => {
     const wide = advance(text);
     const size = Math.min(3.9, 7.9 / wide);
     const row = live(new THREE.Group());
-    row.add(new THREE.Mesh(letterBody(text, size, 0.6, (-wide * size) / 2, 1.1), m.granite));
+    row.add(new THREE.Mesh(letterBody(text, size, 0.6, (-wide * size) / 2, 1.1), body));
     let x = (-wide * size) / 2;
     for (const ch of text) {
       row.add(new THREE.Mesh(letterFace(m.ridges, ch, size, x, 1.76, 1.15), face));
@@ -111,7 +112,8 @@ export function buildMonument(lines: string[], m: MonumentMaterials): Monument {
       }
       const glow = clamp01((k - 0.45) / 0.55);
       burn.value = smooth(glow);
-      face.emissiveIntensity = 0.06 * k + Math.sin(glow * Math.PI) * 0.8 + glow * 0.12;
+      edges.value = glow;
+      face.emissiveIntensity = 0.06 * k + Math.sin(glow * Math.PI) * 0.45 + glow * 0.34;
       tip.emissiveIntensity = 1 + glow * 6;
       beam.material.opacity = glow * (0.42 + 0.05 * Math.sin(time * 1.7));
     },
@@ -147,7 +149,7 @@ function paintLinen(picture: CanvasImageSource & { width: number; height: number
       const py = Math.floor(i / 4 / w);
       let l = (d[i] * 0.4 + d[i + 1] * 0.45 + d[i + 2] * 0.15) / 255;
       l = clamp01((l - 0.06) * 1.18);
-      l = l * 0.45 + smooth(l) * 0.55;
+      l = l * 0.2 + smooth(l) * 0.8;
       // the edges of the painting have worn away
       const near = Math.min(px, py, w - px, h - py);
       const along = Math.min(px, w - px) < Math.min(py, h - py) ? py : px;
@@ -172,7 +174,7 @@ function paintLinen(picture: CanvasImageSource & { width: number; height: number
     k.textAlign = 'center';
     k.textBaseline = 'middle';
     k.font = '24px "Noto Sans Egyptian Hieroglyphs", serif';
-    const signs = [...'𓋹𓇳𓂀𓆣𓊽𓅓'];
+    const signs = [...'𓋹𓊽𓆣𓋹𓊽𓆣'];
     for (let i = 0; i < 26; i++) for (const by of [37, H - 37]) k.fillText(signs[i % 6], 72 + (i * (W - 144)) / 25, by);
     for (let i = 1; i < 13; i++) for (const bx of [37, W - 37]) k.fillText(signs[(i + 2) % 6], bx, 37 + (i * (H - 74)) / 13);
   });
@@ -204,7 +206,7 @@ export function buildVeil(m: { carved: Carved; blocks: THREE.Material; gold: THR
   add(new THREE.SphereGeometry(0.58, 24, 14).scale(1, 1, 0.4).translate(0, 13, 1.32), m.gold);
   add(new THREE.CylinderGeometry(0.09, 0.09, VEIL_W + 0.8, 10).rotateZ(Math.PI / 2).translate(0, TOP, 0.35), m.gold);
 
-  const linen = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.95, emissive: 0xffc890, emissiveIntensity: 0 });
+  const linen = new THREE.MeshStandardMaterial({ color: 0xe2dad2, side: THREE.DoubleSide, roughness: 0.95, emissive: 0xffc890, emissiveIntensity: 0 });
   const halves = [-1, 1].map((s) => {
     const geo = new THREE.PlaneGeometry(VEIL_W / 2, VEIL_H, NX, NY);
     const uv = geo.attributes.uv as THREE.BufferAttribute;
