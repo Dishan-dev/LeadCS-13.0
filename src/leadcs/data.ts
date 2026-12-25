@@ -7,6 +7,8 @@ export const SITE = {
   name: 'LeadCS',
   edition: '13.0',
   org: 'AIESEC in CS',
+  /** The whole name, for the copyright line. */
+  orgFull: 'AIESEC in Colombo South',
   dates: 'Feb 13 & 14',
   /** Check-in on the first day, Sri Lankan time: what the countdown by the river runs to. Also in public/leadcs-13.ics. */
   starts: '2027-02-13T08:00:00+05:30',

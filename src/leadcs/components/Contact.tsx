@@ -178,7 +178,7 @@ export default function Contact({ shared = false }: { shared?: boolean }) {
             )}
             {/* one line, so that the foot stays low enough on a phone */}
             <p>
-              © {SITE.org}
+              © {SITE.orgFull}
               {socials.map((s) => (
                 <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="ml-4">
                   {s.label}
