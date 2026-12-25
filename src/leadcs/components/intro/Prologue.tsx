@@ -137,6 +137,29 @@ export default function Prologue() {
       else getLenis()?.start();
     };
 
+    /**
+     * Whoever has just walked the corridor is often still scrolling, or their wheel is still running out: that must not carry
+     * them on down the river. So the page is let go when the wheel has been quiet for a moment, or soon anyway.
+     */
+    const letGo = () => {
+      const from = performance.now();
+      let quiet = 0;
+      const free = () => {
+        window.clearTimeout(quiet);
+        window.removeEventListener('wheel', heard);
+        lockScroll(false);
+      };
+      const heard = () => {
+        window.clearTimeout(quiet);
+        if (performance.now() - from > 1200) free();
+        else quiet = window.setTimeout(free, 160);
+      };
+      lockScroll(true);
+      window.addEventListener('wheel', heard, { passive: true });
+      quiet = window.setTimeout(free, 160);
+      offs.push(free);
+    };
+
     /** The hero has landed: take the prologue out of the page so it can't be scrolled back to. */
     const retire = () => {
       el.style.display = 'none';
@@ -147,7 +170,6 @@ export default function Prologue() {
       if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
       else window.scrollTo(0, 0);
       st?.kill();
-      lockScroll(false);
       gsap.ticker.remove(follow);
       scene?.retire();
       scene = null;
@@ -155,7 +177,13 @@ export default function Prologue() {
       ScrollTrigger.refresh();
       // a link from another page, such as /#contact: go on to that place
       const goal = location.hash.slice(1);
-      if (goal && document.getElementById(goal)) scrollToTarget(`#${goal}`);
+      if (!goal || !document.getElementById(goal)) letGo();
+      else {
+        lockScroll(false);
+        scrollToTarget(`#${goal}`);
+        // once: after a refresh the page must not move by itself again
+        history.replaceState(history.state, '', location.pathname + location.search);
+      }
     };
 
     /* the river may still be on its way: nobody is let out onto an empty one, but nobody waits long either */
