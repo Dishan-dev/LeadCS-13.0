@@ -141,13 +141,12 @@ export default function River({ onFail }: { onFail: () => void }) {
 
           <div className="voyage__words">
             <Caption from={AT_MAP} className="voyage__title">
-              {/* the map says this */}
+              {/* the map shows the name; the rest is for screen readers and search engines */}
               <h1 className="sr-only">Lead CS {SITE.edition}</h1>
-              <p className="hero-tagline">{SITE.tagline}</p>
-              <p className="voyage__what">The two-day leadership conference of {SITE.org}</p>
-              <p className="voyage__cue">
-                <span className="voyage__short">Leadership conference · </span>
-                {SITE.dates} · Scroll to look up</p>
+              <p className="sr-only">
+                {SITE.tagline}. The two-day leadership conference of {SITE.org}, {SITE.dates}.
+              </p>
+              <p className="voyage__cue">Scroll to look up</p>
             </Caption>
             <Caption from={AT_START} className="voyage__title voyage__title--sail">
               <p className="voyage__cue">Scroll to set sail</p>

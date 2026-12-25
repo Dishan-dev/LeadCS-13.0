@@ -2378,19 +2378,6 @@
   justify-content: center;
   margin-top: clamp(0.9rem, 2.4svh, 1.6rem);
 }
-/* what this is, for whoever has only got a link; short screens keep the date below instead */
-.voyage__what {
-  text-wrap: balance;
-  margin-top: 0.25rem;
-  font-weight: 600;
-  font-size: 1rem;
-  color: #f1dcb4;
-}
-@media (max-height: 700px) {
-  .voyage__what {
-    display: none;
-  }
-}
 /* the two buttons that lie on the map: laid in its perspective by River.tsx */
 .voyage__laid {
   position: absolute;
@@ -3233,7 +3220,6 @@ button {
   .hero-tagline {
     font-size: 1.5rem;
   }
-  .voyage__what,
   .voyage__cue {
     font-size: 1.2rem;
   }
@@ -3356,16 +3342,6 @@ button {
   .ending__base :is(a, p) {
     white-space: nowrap;
     font-size: 0.86rem;
-  }
-}
-
-/* where the line about what this is does not fit, the last line says it */
-.voyage__short {
-  display: none;
-}
-@media (max-height: 699px) and (min-aspect-ratio: 1/1) {
-  .voyage__short {
-    display: inline;
   }
 }
 
