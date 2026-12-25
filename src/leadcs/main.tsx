@@ -4,9 +4,6 @@ import './fonts.css';
 import './leadcs.css';
 import './sections.css';
 import App from './App';
-import { rememberSource } from './platform/source';
-
-rememberSource();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

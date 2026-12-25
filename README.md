@@ -22,29 +22,13 @@ Outputs static assets to `dist/` (ready for Vercel, Netlify or Cloudflare Pages)
 - Host at the root of a domain (`/`). Asset links start with `/assets`, so a sub-path such as `user.github.io/repo/` will not work.
 - Link previews need the full address. Vercel and Netlify provide it by themselves; anywhere else, build with `SITE_URL=https://your-domain npm run build`.
 - Attribution required by the 3D model licences lives in `public/credits.html`.
-- The form needs a host that runs `api/register.js`, such as Vercel. On a static-only host the pages work but registrations do not.
+- The registration form needs a host that runs `api/register.js`, such as Vercel. On a static-only host the pages work but registrations do not.
 
-## Registrations in Google Sheets
+## Registrations
 
-`/register` is the site's own form. It asks the questions of the OC's Tally form, and each registration becomes a row in a private Google Sheet, one column per question, as Tally does. There is no sign-in, admin page or database.
+`/register` is the site's own page, but the registrations go to the OC's Tally form (tally.so/r/YjGEo0). Everything set up in Tally, such as its Google Sheet or emails, keeps working. There is nothing to configure.
 
-Links such as `/register?source=instagram` record where someone came from.
-
-### Connecting the sheet (once)
-
-1. Open the Google Sheet, then Extensions, Apps Script. Replace what is there with `google/Code.gs` and save.
-2. Deploy, New deployment, type "Web app". Execute as: Me. Who has access: Anyone. Deploy, and allow access when Google asks.
-3. Copy the address that ends in `/exec`. In Vercel, Settings, Environment Variables, add it as `SHEET_URL`. For your own computer, put it in `.env.local`.
-4. Deploy the site again and register once as a test. Then delete the test row.
-
-"Anyone" only lets the site add rows. Who can read the sheet is decided by its Share button: keep that to the OC, because it holds phone numbers.
-
-If `google/Code.gs` changes: Deploy, Manage deployments, Edit, New version. The address stays the same.
-
-### Working in the sheet
-
-- Set **Payment** to "Slip received" or "Confirmed" by hand.
-- **Notes** is yours. Rows can be sorted, filtered and deleted; please keep the order of the columns. New rows go to the tab "Website registrations", which the script makes by itself.
-- To close registration: Deploy, Manage deployments, Archive.
-
-The questions and their rules are in `shared/form.js`, the server part in `api/register.js`. `npm test` checks both, and the sheet's script.
+- The questions and their rules are in `shared/form.js`. Which Tally question and option each answer belongs to is in `shared/tally.js`.
+- If a question or option is added, removed or replaced in Tally, change both files. Changing only the wording in Tally is fine.
+- Tally has no official way to submit from another site. `api/register.js` sends what Tally's own page sends, so register once as a test before every big announcement.
+- `npm test` checks the form and the server part with a pretend Tally.

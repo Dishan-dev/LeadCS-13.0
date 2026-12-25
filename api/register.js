@@ -1,13 +1,12 @@
 // @ts-check
-/** Checks a registration and hands it to the Google Sheet (google/Code.gs). The sheet's address stays on the server. */
-import { checkAnswers, cleanSource } from '../shared/form.js';
+/** Checks a registration and submits it to the OC's Tally form, the way Tally's own page does. */
+import { checkAnswers } from '../shared/form.js';
+import { FORM_ID, toTally } from '../shared/tally.js';
 
-export const maxDuration = 60;
+export const maxDuration = 30;
 
 const MESSAGES = {
   INVALID: [400, 'Please check what you entered.'],
-  ALREADY_REGISTERED: [409, 'This email address or WhatsApp number is already registered.'],
-  CLOSED: [503, 'Registration is not open yet. Please come back soon.'],
   UNAVAILABLE: [502, 'Something went wrong on our side. Your answers are still here, so please try again in a moment.'],
 };
 /** @param {keyof typeof MESSAGES} error @param {object} [more] */
@@ -25,29 +24,31 @@ export async function POST(request) {
   try {
     b = body.length < 20000 && JSON.parse(body);
   } catch {}
-  const { errors, value: a } = checkAnswers(b?.answers);
+  const { errors, value } = checkAnswers(b?.answers);
   if (Object.keys(errors).length) return refuse('INVALID', { fields: errors });
 
-  const { SHEET_URL } = process.env;
-  if (!SHEET_URL) {
-    console.error('SHEET_URL is not set');
-    return refuse('CLOSED');
-  }
   try {
-    const res = await fetch(SHEET_URL, {
+    const res = await fetch(`${process.env.TALLY_API || 'https://tally.so/api'}/forms/${FORM_ID}/respond`, {
       method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json', 'tally-version': '2025-01-15' },
       body: JSON.stringify({
-        ...a, boFunctions: a.boFunctions.join(', '),
-        source: cleanSource(b.source) || 'direct', formId: /^[0-9a-f-]{36}$/.test(b.submission) ? b.submission : '',
+        // the same for a form that is sent again after a lost connection
+        sessionUuid: /^[0-9a-f-]{36}$/.test(b.submission) ? b.submission : crypto.randomUUID(),
+        respondentUuid: crypto.randomUUID(),
+        responses: toTally(value),
+        captchas: {},
+        isCompleted: true,
       }),
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(20000),
     });
-    const { number, error } = await res.json();
-    if (error === 'ALREADY_REGISTERED') return refuse('ALREADY_REGISTERED');
-    if (!number) throw new Error(error ?? 'no number');
-    return Response.json({ number });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 300)}`);
+    const { submissionId } = JSON.parse(text);
+    if (!submissionId) throw new Error('no submission id');
+    // found again in Tally by its Submission ID, which starts with the same letters
+    return Response.json({ number: `CS13-${String(submissionId).slice(0, 6)}` });
   } catch (e) {
-    console.error('sheet:', /** @type {Error} */ (e).message);
+    console.error('tally:', /** @type {Error} */ (e).message);
     return refuse('UNAVAILABLE');
   }
 }

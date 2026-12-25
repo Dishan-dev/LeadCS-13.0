@@ -118,6 +118,3 @@ export function checkAnswers(input) {
   else if (value.clarify.length > 1000) errors.clarify = 'Please keep this under 1,000 characters.';
   return { errors, value };
 }
-
-/** @param {unknown} v */
-export const cleanSource = (v) => (typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/i.test(v) ? v.toLowerCase() : '');

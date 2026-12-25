@@ -5,6 +5,5 @@ dist
 *.tsbuildinfo
 .env
 .env.*
-!.env.example
 supabase/.temp
 .backup

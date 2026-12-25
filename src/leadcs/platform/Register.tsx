@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BACK_OFFICE, EMPTY, EXCITEMENT, FACULTIES, FRONT_OFFICE, GENDERS, MERCH_PACK, NEWBIE, ROLES, SECTIONS, UNIVERSITIES, YEARS, checkAnswers, type Answers, type Field, type Option } from '../../../shared/form.js';
 import DelegateCard from './DelegateCard';
 import { Chamber, Maat, Problem, Sign } from './parts';
-import { forgetSource, getSource } from './source';
 
 const DONE = 'lead.registered';
 const DRAFT = 'lead.draft';
@@ -132,12 +131,11 @@ function Form({ onDone }: { onDone: (r: Result) => void }) {
       const res = await fetch('/api/register', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ answers: value, submission: draft.submission, source: getSource() }),
+        body: JSON.stringify({ answers: value, submission: draft.submission }),
       }).catch(() => null);
       const data = await res?.json().catch(() => null);
       if (res?.ok && data?.number) {
         sessionStorage.removeItem(DRAFT);
-        forgetSource();
         return onDone({ name: value.name, number: data.number });
       }
       if (data?.fields) correct(data.fields);
@@ -295,7 +293,6 @@ function Form({ onDone }: { onDone: (r: Result) => void }) {
       {failure && (
         <Problem>
           {failure.message}
-          {failure.error === 'ALREADY_REGISTERED' && <> To change something, please <a href="/#contact">contact us</a>.</>}
         </Problem>
       )}
       <div className="actions">
@@ -326,7 +323,7 @@ function Privacy() {
       <ul>
         <li>LEAD CS 13.0 is organized by AIESEC in University of Moratuwa. Only authorized members of its Organizing Committee can see your answers.</li>
         <li>We use them to run the conference: to contact you, plan the two days, and help you take part.</li>
-        <li>We do not sell your information or use it for advertising. It is kept in a private Google Sheet.</li>
+        <li>We do not sell your information or use it for advertising. It is kept in our registration form on Tally.</li>
         <li>You can ask us to correct or delete your information at any time.</li>
       </ul>
     </details>
@@ -337,14 +334,14 @@ function Privacy() {
 function Welcome({ result, onAgain }: { result: Result; onAgain: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
-  const message = `I have registered for LEAD CS 13.0, 13 & 14 February 2027. Two days of leadership, adventure and unforgettable memories. Come with me: ${location.origin}/register?source=friend`;
+  const message = `I have registered for LEAD CS 13.0, 13 & 14 February 2027. Two days of leadership, adventure and unforgettable memories. Come with me: ${location.origin}/register`;
   return (
     <Chamber title="Your journey has begun">
       <div className="welcome">
         <div className="welcome__card"><DelegateCard name={result.name} number={result.number} /></div>
         <div className="welcome__words">
           <h1 ref={heading} tabIndex={-1}>Your journey has begun.</h1>
-          <p>You're registered for LEAD CS 13.0! Your delegate number is <b>{result.number}</b>. We'll notify you when payments open.</p>
+          <p>You're registered for LEAD CS 13.0! Your registration code is <b>{result.number}</b>. We'll notify you when payments open.</p>
           <p className="hint">Registering does not confirm your place yet. Your place is confirmed once your payment has been verified.</p>
           <div className="actions">
             <a className="gold" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">Invite Your Friends</a>

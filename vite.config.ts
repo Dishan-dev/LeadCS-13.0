@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv, type Connect } from 'vite';
+import { defineConfig, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { resolve } from 'node:path';
@@ -14,10 +14,6 @@ function local(middlewares: Connect.Server) {
     if (path === '/register') req.url = `/register.html${req.url!.slice(path.length)}`;
     if (path !== '/api/register' || req.method !== 'POST') return next();
     try {
-      // read each time, so a changed .env.local counts at once
-      const { SHEET_URL: before } = process.env;
-      delete process.env.SHEET_URL;
-      process.env.SHEET_URL = loadEnv('', __dirname, 'SHEET_URL').SHEET_URL || before || '';
       const { POST } = await import('./api/register.js');
       const chunks: Buffer[] = [];
       for await (const c of req) chunks.push(c);
