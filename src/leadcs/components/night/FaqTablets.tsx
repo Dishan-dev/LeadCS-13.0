@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { FAQS, type FaqItem } from '../../data';
 import { Sand } from './sand';
 
-const SIGNS = [...'𓋹𓊽𓆣𓂀𓇳𓅓'];
+/** One for each question, in the order of FAQS: life, stability, folded cloth, the scarab charm, water, the watching eye. */
+const SIGNS = [...'𓋹𓊽𓋴𓆣𓈖𓂀'];
 
 /** A stone tablet: the question is carved on it, the answer lies under sand until it is brushed away. */
 function Tablet({ item, index, open, onToggle }: { item: FaqItem; index: number; open: boolean; onToggle: () => void }) {
@@ -89,9 +90,9 @@ export default function FaqTablets() {
       <div id="faq" aria-hidden="true" className="tablets__anchor" />
       <div className="tablets__in">
         <h2 id="faq-title" className="section-title">
-          Before <span className="metal-gold">you enter</span>
+          Before <span className="metal-gold">night falls</span>
         </h2>
-        <p>Press a tablet to brush the sand away.</p>
+        <p>Press a stone to brush the sand away.</p>
         <ul ref={list}>
           {FAQS.map((item, i) => (
             <Tablet key={item.q} item={item} index={i} open={open.has(i)} onToggle={() => toggle(i)} />

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import Contact, { risen } from '../Contact';
+import Contact, { risen, tellNight } from '../Contact';
 import Faq from '../Faq';
 import Safe from '../Safe';
 import { setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld } from '../world/can';
 import FaqTablets from './FaqTablets';
+import type { NightScene } from './NightScene';
 
 /**
  * Evening on the river, the end of the journey: the questions at sunset, then lantern night.
@@ -33,7 +34,10 @@ export default function Evening() {
         return { on: top <= 0, at: clamp01((vh * 0.5 - q.top) / (q.height + vh * 0.2)) + risen(crown.getBoundingClientRect(), vh) };
       },
       onAway: () => setRiver('night', 0),
-      onFrame: () => setRiver('night', 0.8),
+      onFrame: (_at, scene) => {
+        if (scene) tellNight(scene as NightScene, crown.getBoundingClientRect(), window.innerHeight);
+        setRiver('night', 0.8);
+      },
       onFail: () => setFailed(true),
     });
   }, [failed]);

@@ -165,7 +165,9 @@ export class Sand {
     k.fillStyle = g;
     k.fillRect(0, 0, w, h);
     // written in the sand with a finger
-    k.font = `700 18px ${getComputedStyle(this.canvas).fontFamily}`;
+    // it grows with the other words on a very large screen
+    const size = Math.max(18, parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.15);
+    k.font = `700 ${size.toFixed(1)}px ${getComputedStyle(this.canvas).fontFamily}`;
     k.textAlign = 'center';
     k.textBaseline = 'middle';
     k.fillStyle = 'rgba(255,226,176,0.45)';
