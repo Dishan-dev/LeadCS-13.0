@@ -119,6 +119,15 @@ export function glowTexture() {
   return t;
 }
 
+const picturesOf = (root: THREE.Object3D) => {
+  const pictures = new Set<THREE.Texture>();
+  root.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+    if (m && !Array.isArray(m)) for (const v of Object.values(m)) if (v instanceof THREE.Texture && v.image) pictures.add(v);
+  });
+  return pictures;
+};
+
 type Flame = { pos: THREE.Vector3; sprite: THREE.Sprite; base: number; seed: number; size: number };
 
 /** Real lights are expensive per pixel: only this many flames cast light at once, the ones nearest the camera. */
@@ -132,8 +141,11 @@ export class TombScene {
   private disposed = false;
   private resting = false;
   private drawn = false;
+  private odd = false;
   private sized = '';
   private begun = false;
+  /** Brings the vessels of the chamber. */
+  private furnish?: () => Promise<void>;
   private clock = new THREE.Clock();
 
   private torch: THREE.PointLight;
@@ -146,6 +158,9 @@ export class TombScene {
   private glints: THREE.Points[] = [];
   /** Render scale, lowered on slow devices to keep the frame rate up. */
   private res = 1;
+  /** Never blurrier than this. */
+  private least = 0.75;
+  private phone = window.matchMedia('(pointer: coarse)').matches;
   private frameAvg = 16;
   private lastResCheck = 0;
   private dust!: THREE.Points;
@@ -167,8 +182,9 @@ export class TombScene {
 
   constructor(private canvas: HTMLCanvasElement, onReady: () => void) {
     const dpr = window.devicePixelRatio || 1;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
-    this.res = Math.min(dpr, 1.5);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5 || this.phone, powerPreference: 'high-performance' });
+    this.res = Math.min(dpr, this.phone ? 2 : 1.5);
+    this.least = Math.min(dpr, this.phone ? 1.3 : 0.75);
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking stalls the graphics chip
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -183,12 +199,24 @@ export class TombScene {
       (_url, done, total) => emit('loaded', done / total),
     );
     const aniso = this.renderer.capabilities.getMaxAnisotropy();
-    const tex = (file: string, color = true) => {
+    /** What is behind the doors comes once the gate is open, nearest first. */
+    const later: (() => Promise<void>)[] = [];
+    const tex = (file: string, color = true, behind?: THREE.Object3D) => {
       const t = new THREE.Texture();
-      manager.itemStart(file);
-      void loadPicture(t, A + file)
-        .catch((e) => console.warn(e))
-        .finally(() => manager.itemEnd(file));
+      if (behind) {
+        behind.visible = false;
+        later.push(async () => {
+          await loadPicture(t, A + file);
+          if (this.disposed) return;
+          this.renderer.initTexture(t);
+          behind.visible = true;
+        });
+      } else {
+        manager.itemStart(file);
+        void loadPicture(t, A + file)
+          .catch((e) => console.warn(e))
+          .finally(() => manager.itemEnd(file));
+      }
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = Math.min(8, aniso);
       if (color) t.colorSpace = THREE.SRGBColorSpace;
@@ -248,9 +276,9 @@ export class TombScene {
 
     /* ---------- painted reliefs on the tower faces ---------- */
     const relief = (file: string, aspect: number, h: number, x: number, y: number, z: number, rotY = 0) => {
-      const map = tex(file);
-      const mat = new THREE.MeshStandardMaterial({ map, normalMap: plasterNormal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.9, color: 0xe6d6bd });
+      const mat = new THREE.MeshStandardMaterial({ normalMap: plasterNormal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.9, color: 0xe6d6bd });
       const m = add(new THREE.PlaneGeometry(h * aspect, h), mat);
+      mat.map = tex(file, true, z < -1 ? m : undefined);
       m.position.set(x, y, z);
       m.rotation.y = rotY;
       return m;
@@ -395,9 +423,8 @@ export class TombScene {
     // a low stone offering table before Isis, and a plinth for the Apis bull
     box(1.9, 0.62, 0.8, 0, 0.31, CHAMBER_END + 1.05, frame, 1.2);
     box(0.8, 1.1, 0.8, 3.55, 0.55, -70.6, frame, 1.2);
-    const gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
-    // each vessel is loaded once, however often it stands here
-    const vessels = new Map<string, Promise<THREE.Object3D>>();
+    // the vessels stand at the far end of the corridor: they come once the gate is open, so nobody waits for them outside
+    const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const vessel = (file: string, gild: boolean) =>
       gltf.loadAsync(A + 'models/' + file + '.glb').then((g) => {
         g.scene.traverse((c) => {
@@ -411,22 +438,39 @@ export class TombScene {
         });
         return g.scene;
       });
-    const place = (file: string, x: number, y: number, z: number, rotY: number, scale: number, gild = true) => {
-      if (!vessels.has(file)) vessels.set(file, vessel(file, gild));
-      // the gate waits for all of them; one that is missing only leaves its place empty
-      const spot = `${file} ${x} ${z}`;
-      manager.itemStart(spot);
-      void vessels
-        .get(file)!
-        .then((v) => {
-          const o = v.clone();
-          o.position.set(x, y, z);
-          o.rotation.y = rotY;
-          o.scale.setScalar(scale);
-          this.scene.add(o);
-        })
-        .catch((e) => console.warn(e))
-        .finally(() => manager.itemEnd(spot));
+    type Spot = { at: [number, number, number]; turn: number; scale: number };
+    const wanted = new Map<string, { gild: boolean; spots: Spot[] }>();
+    const place = (file: string, x: number, y: number, z: number, turn: number, scale: number, gild = true) => {
+      if (!wanted.has(file)) wanted.set(file, { gild, spots: [] });
+      wanted.get(file)!.spots.push({ at: [x, y, z], turn, scale });
+    };
+    // each is loaded once, however often it stands here; one that is missing only leaves its places empty
+    this.furnish = async () => {
+      for (const get of later) {
+        if (this.disposed) return;
+        await get().catch((e) => console.warn(e));
+      }
+      for (const [file, { gild, spots }] of wanted) {
+        try {
+          const v = await vessel(file, gild);
+          if (this.disposed) return;
+          await this.renderer.compileAsync(v, this.camera, this.scene);
+          for (const t of picturesOf(v)) {
+            await new Promise((r) => setTimeout(r));
+            if (this.disposed) return;
+            this.renderer.initTexture(t);
+          }
+          for (const { at, turn, scale } of spots) {
+            const o = v.clone();
+            o.position.set(...at);
+            o.rotation.y = turn;
+            o.scale.setScalar(scale);
+            this.scene.add(o);
+          }
+        } catch (e) {
+          console.warn(e);
+        }
+      }
     };
     // left of Isis: the chest, with brass and glazed jars heaped around it
     place('treasure_chest', -3.25, 0, -70.35, 0.5, 2.1, false);
@@ -629,12 +673,7 @@ export class TombScene {
     await this.renderer.compileAsync(this.scene, this.camera).catch(() => undefined);
     if (this.disposed) return;
     // hand every picture to the graphics card now, so walking in never stutters
-    const pictures = new Set<THREE.Texture>();
-    this.scene.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
-      if (m && !Array.isArray(m)) for (const v of Object.values(m)) if (v instanceof THREE.Texture && v.image) pictures.add(v);
-    });
-    for (const t of pictures) {
+    for (const t of picturesOf(this.scene)) {
       await new Promise((r) => setTimeout(r));
       if (this.disposed) return;
       this.renderer.initTexture(t);
@@ -670,6 +709,10 @@ export class TombScene {
   /** 0..100 while the site loads: the seam and the light behind the doors grow with it. */
   setLoad(pct: number) {
     this.load = clamp01(pct / 100);
+    if (this.load === 1 && this.furnish) {
+      void this.furnish();
+      this.furnish = undefined;
+    }
   }
 
   /** The visitor is reaching for Enter: the doors breathe brighter. */
@@ -715,6 +758,8 @@ export class TombScene {
     this.raf = requestAnimationFrame(this.loop);
     // behind the loading screen one picture is enough: the graphics chip has the rest of the site to prepare
     if (document.hidden || (this.drawn && this.load < 1)) return;
+    // at the gate a phone draws every other picture: only the torch moves, and the river behind it is being made
+    if (this.phone && this.mode === 'gate' && (this.odd = !this.odd)) return;
     this.drawn = true;
     const dt = Math.min(0.05, this.clock.getDelta());
     const t = this.clock.elapsedTime;
@@ -814,7 +859,8 @@ export class TombScene {
     this.frameAvg += (dt * 1000 - this.frameAvg) * 0.05;
     if (t > 2 && t - this.lastResCheck > 1.5) {
       this.lastResCheck = t;
-      const next = this.frameAvg > 30 ? Math.max(0.75, this.res * 0.72) : this.res;
+      // a phone saving its battery draws 30 pictures a second (33 ms) at any size: that is not slow
+      const next = this.frameAvg > (this.phone ? 37 : 30) ? Math.max(this.least, this.res * 0.72) : this.res;
       if (Math.abs(next - this.res) > 0.04) {
         this.res = next;
         this.onResize();
