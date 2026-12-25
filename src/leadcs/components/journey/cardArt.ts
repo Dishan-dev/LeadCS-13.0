@@ -19,16 +19,18 @@ const image = (src: string) =>
     img.onerror = () => resolve(null);
     img.src = src;
   });
-let art: Promise<(HTMLImageElement | null)[]> | null = null;
-/** The sandstone and the winged Maat, fetched once. */
-const cardImages = () => (art ??= Promise.all([image('/assets/tomb/old_sandstone_02_diff.webp'), image('/assets/tomb/mural_566408.webp')]));
+const kept = new Map<string, Promise<HTMLImageElement | null>>();
+/** Each picture is fetched once, however often the card is drawn. */
+const art = (src: string) => {
+  if (!kept.has(src)) kept.set(src, image(src));
+  return kept.get(src)!;
+};
 
 /** Fetches a Sinhala or Tamil typeface only when a name needs one. The name itself is never sent anywhere. */
 async function loadFonts(name: string) {
   const wanted = SCRIPTS.filter((s) => s.test.test(name));
   const load = Promise.all([
     document.fonts.load('700 100px Cinzel', 'A'),
-    document.fonts.load('100px "Caesar Dressing"', 'A'),
     ...wanted.map(async ({ family }) => {
       const id = `font-${family.replace(/\s/g, '-')}`;
       if (!document.getElementById(id)) {
@@ -80,9 +82,9 @@ function wrap(g: CanvasRenderingContext2D, text: string, max: number, breakWords
 
 /** The largest lettering at which the name fits its space. */
 function fitName(g: CanvasRenderingContext2D, name: string, maxW: number, maxH: number) {
-  const tall = SCRIPTS.some((s) => s.test.test(name)) ? 1.45 : 1.14;
-  for (let size = 136; ; size -= 4) {
-    g.font = `700 ${size}px ${NAME_FONT}`;
+  const tall = SCRIPTS.some((s) => s.test.test(name)) ? 1.4 : 1.02;
+  for (let size = 190; ; size -= 4) {
+    g.font = `800 ${size}px ${NAME_FONT}`;
     const last = size <= 48;
     const lines = wrap(g, name, maxW, last);
     const fits = lines.every((l) => g.measureText(l).width <= maxW) && lines.length * size * tall <= maxH;
@@ -90,185 +92,166 @@ function fitName(g: CanvasRenderingContext2D, name: string, maxW: number, maxH: 
   }
 }
 
-/** The crown at the end of the walk: the sun between golden horns, two plumes, a ring of cobras. */
-function drawCrown(g: CanvasRenderingContext2D, cx: number, cy: number) {
-  const metal = (x0: number, x1: number) => {
-    const m = g.createLinearGradient(x0, 0, x1, 0);
-    ['#8a5516', '#f2bd55', '#fff0bd', '#e8a93c', '#7c4a12'].forEach((c, i) => m.addColorStop(i / 4, c));
-    return m;
+const sheet = () => {
+  const c = Object.assign(document.createElement('canvas'), { width: CARD_W, height: CARD_H });
+  return [c, c.getContext('2d')!] as const;
+};
+
+/** Letters of thick polished gold, cut from real gold leaf, standing in the light of the fires. */
+function goldLetters(g: CanvasRenderingContext2D, lines: { text: string; y: number }[], size: number, leaf: HTMLImageElement | null) {
+  const [mask, m] = sheet();
+  m.font = `800 ${size}px ${NAME_FONT}`;
+  m.textAlign = 'center';
+  m.textBaseline = 'middle';
+  for (const l of lines) m.fillText(l.text, 540, l.y);
+  const tint = (fill: string) => {
+    const [c, k] = sheet();
+    k.drawImage(mask, 0, 0);
+    k.globalCompositeOperation = 'source-in';
+    k.fillStyle = fill;
+    k.fillRect(0, 0, CARD_W, CARD_H);
+    return c;
   };
+  // the glow of the fire around them, then their thickness
   g.save();
-  g.translate(cx, cy);
-  g.shadowColor = 'rgba(255,170,70,0.75)';
-  g.shadowBlur = 50;
-  for (const s of [-1, 1]) {
-    g.save();
-    g.scale(s, 1);
-    // a plume with its rib and barbs
-    g.fillStyle = metal(0, 112);
-    g.beginPath();
-    g.moveTo(16, 60);
-    g.bezierCurveTo(2, -90, 2, -210, 8, -270);
-    g.quadraticCurveTo(20, -330, 62, -334);
-    g.quadraticCurveTo(110, -326, 114, -260);
-    g.bezierCurveTo(118, -180, 108, -60, 92, 60);
-    g.fill();
-    g.shadowBlur = 0;
-    g.strokeStyle = 'rgba(90,46,12,0.75)';
-    g.lineWidth = 3;
-    for (let y = -286; y < 40; y += 15) {
-      g.beginPath();
-      g.moveTo(16, y - 18);
-      g.lineTo(59, y + 8);
-      g.lineTo(104, y - 18);
-      g.stroke();
+  g.shadowColor = 'rgba(255,140,40,0.75)';
+  g.shadowBlur = 60;
+  g.drawImage(tint('#5a2606'), 0, 6);
+  g.restore();
+  const depth = Math.max(5, Math.round(size / 13));
+  const side = tint('#7a3f0a');
+  for (let i = depth; i > 0; i--) g.drawImage(side, 0, i);
+  // the light on their upper edge
+  g.drawImage(tint('#fff6d0'), 0, -2);
+
+  const [face, f] = sheet();
+  f.drawImage(mask, 0, 0);
+  f.globalCompositeOperation = 'source-in';
+  if (leaf) {
+    f.fillStyle = f.createPattern(leaf, 'repeat')!;
+    f.fillRect(0, 0, CARD_W, CARD_H);
+  }
+  f.globalCompositeOperation = leaf ? 'source-atop' : 'source-in';
+  for (const l of lines) {
+    const metal = f.createLinearGradient(0, l.y - size * 0.4, 0, l.y + size * 0.4);
+    const a = leaf ? 0.86 : 1;
+    for (const [at, c] of [[0, `rgba(255,246,204,${a})`], [0.28, `rgba(255,205,84,${a})`], [0.5, `rgba(190,104,16,${a})`], [0.55, `rgba(255,234,158,${a})`], [0.78, `rgba(236,156,40,${a})`], [1, `rgba(122,60,6,${a})`]] as const) metal.addColorStop(at, c);
+    f.fillStyle = metal;
+    f.fillRect(0, l.y - size * 0.7, CARD_W, size * 1.4);
+  }
+  g.drawImage(face, 0, 0);
+
+  // a few glints where the light catches a corner
+  m.textAlign = 'left';
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  const glint = (x: number, y: number, r: number) => {
+    for (const [w, h] of [[r, r * 0.07], [r * 0.07, r], [r * 0.34, r * 0.34]]) {
+      const light = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      light.addColorStop(0, 'rgba(255,250,226,0.95)');
+      light.addColorStop(0.3, 'rgba(255,206,110,0.5)');
+      light.addColorStop(1, 'rgba(255,150,40,0)');
+      g.save();
+      g.translate(x, y);
+      g.scale(w, h);
+      g.fillStyle = light;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
     }
-    g.lineWidth = 5;
-    g.beginPath();
-    g.moveTo(59, -320);
-    g.lineTo(56, 60);
-    g.stroke();
-    // a horn
-    g.fillStyle = metal(20, 190);
-    g.beginPath();
-    g.moveTo(0, 116);
-    g.bezierCurveTo(110, 110, 176, 40, 168, -56);
-    g.bezierCurveTo(164, -106, 142, -140, 122, -164);
-    g.bezierCurveTo(132, -120, 140, -90, 138, -48);
-    g.bezierCurveTo(134, 30, 80, 78, 0, 84);
-    g.fill();
-    g.restore();
-    g.shadowBlur = 50;
-  }
-  // the sun
-  const sun = g.createRadialGradient(-34, -62, 8, 0, -20, 118);
-  [['0', '#ffb27a'], ['0.35', '#d9481c'], ['1', '#7d1a08']].forEach(([o, c]) => sun.addColorStop(Number(o), c));
-  g.fillStyle = sun;
-  g.beginPath();
-  g.arc(0, -20, 108, 0, 7);
-  g.fill();
-  g.shadowBlur = 0;
-  g.strokeStyle = metal(-108, 108);
-  g.lineWidth = 12;
-  g.stroke();
-  // the cobras that stand on the band
-  for (const i of [-3, 3, -2, 2, -1, 1, 0]) {
-    const x = Math.sin(i * 0.46) * 132;
-    const w = 7 + 13 * Math.cos(i * 0.46);
-    const y = 134 + Math.cos(i * 0.46) * 16;
-    g.fillStyle = metal(x - w, x + w);
-    g.beginPath();
-    g.moveTo(x - w * 0.3, y);
-    g.bezierCurveTo(x - w * 0.4, y - 20, x - w * 1.1, y - 26, x - w, y - 46);
-    g.quadraticCurveTo(x, y - 84, x + w, y - 46);
-    g.bezierCurveTo(x + w * 1.1, y - 26, x + w * 0.4, y - 20, x + w * 0.3, y);
-    g.fill();
-    g.fillStyle = '#a8290e';
-    g.beginPath();
-    g.ellipse(x, y - 76, w * 0.55, 10, 0, 0, 7);
-    g.fill();
-  }
-  // the band with its inlay
-  g.fillStyle = metal(-142, 142);
-  g.beginPath();
-  g.moveTo(-142, 128);
-  g.quadraticCurveTo(0, 168, 142, 128);
-  g.lineTo(136, 192);
-  g.quadraticCurveTo(0, 234, -136, 192);
-  g.fill();
-  for (let i = -5; i <= 5; i++) {
-    const x = Math.sin(i * 0.27) * 132;
-    g.fillStyle = ['#9c2410', '#2a8f8a', '#173f7a'][(i + 6) % 3];
-    g.fillRect(x - 8, 164 - (x / 142) ** 2 * 20, 16, 34);
-  }
+  };
+  const [first, end] = [lines[0], lines[lines.length - 1]];
+  const half = (text: string) => m.measureText(text).width / 2;
+  glint(540 - half(first.text) + size * 0.1, first.y - size * 0.32, size * 0.62);
+  glint(540 + half(end.text) - size * 0.12, end.y + size * 0.3, size * 0.5);
+  glint(540 + half(first.text) * 0.34, first.y - size * 0.34, size * 0.34);
   g.restore();
 }
 
-/** The crown cut into sandstone: its shape in the colour of the stone. */
-function carvedCrown() {
-  const make = () => Object.assign(document.createElement('canvas'), { width: 420, height: 620 });
-  const shape = make();
-  const s = shape.getContext('2d')!;
-  drawCrown(s, 210, 360);
-  const grey = make();
-  const g = grey.getContext('2d')!;
-  g.drawImage(shape, 0, 0);
-  g.globalCompositeOperation = 'color';
-  g.fillStyle = '#a2673a';
-  g.fillRect(0, 0, 420, 620);
-  g.globalCompositeOperation = 'destination-in';
-  g.drawImage(shape, 0, 0);
-  return grey;
+/** Where the sun stands on the picture, in pixels of the card. */
+export const SUN = { x: 540, y: 531, r: 364 };
+/** How the visitor's photo lies in the sun: moved by these pixels, enlarged this many times. */
+export type Place = { x: number; y: number; zoom: number };
+
+function drawPhoto(g: CanvasRenderingContext2D, photo: ImageBitmap, place: Place) {
+  const { x, y, r } = SUN;
+  const s = (Math.max((r * 2) / photo.width, (r * 2) / photo.height) + 0.001) * place.zoom;
+  const [w, h] = [photo.width * s, photo.height * s];
+  // never past its own edge
+  const keep = (v: number, over: number) => Math.max(-over, Math.min(over, v));
+  const [mx, my] = [keep(place.x, w / 2 - r), keep(place.y, h / 2 - r)];
+  g.save();
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.clip();
+  g.drawImage(photo, x - w / 2 + mx, y - h / 2 + my, w, h);
+  // the warmth of the hall, and the shade of the rim it is set in
+  g.globalCompositeOperation = 'soft-light';
+  g.fillStyle = 'rgba(255,150,50,0.34)';
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.globalCompositeOperation = 'source-over';
+  const rim = g.createRadialGradient(x, y, r * 0.7, x, y, r);
+  rim.addColorStop(0, 'rgba(40,12,2,0)');
+  rim.addColorStop(0.8, 'rgba(40,12,2,0.22)');
+  rim.addColorStop(1, 'rgba(24,6,0,0.82)');
+  g.fillStyle = rim;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.restore();
 }
 
-/** The delegate's card. Theirs from the moment they register. */
-export async function drawDelegateCard(canvas: HTMLCanvasElement, who: { name: string; number: string }, isCurrent: () => boolean = () => true) {
+/**
+ * The delegate's card, as tall as a phone's story: the golden queen in front of the sun, or the visitor themselves in it,
+ * and their name in gold over the hoard. What matters stays clear of the edges, where apps lay their own buttons.
+ */
+export async function drawDelegateCard(canvas: HTMLCanvasElement, who: { name: string; photo?: ImageBitmap | null; place?: Place }, isCurrent: () => boolean = () => true) {
   const name = cleanName(who.name);
-  const [[stone, mural]] = await Promise.all([cardImages(), loadFonts(name)]);
+  const [scene, leaf, logo] = await Promise.all([art(`/assets/card/${who.photo ? 'sun' : 'queen'}.webp`), art('/assets/gold-leaf.webp'), art(SITE.logoLarge), loadFonts(name)]);
   if (!isCurrent()) return;
 
-  canvas.width = CARD_W;
-  canvas.height = CARD_H;
+  if (canvas.width !== CARD_W || canvas.height !== CARD_H) Object.assign(canvas, { width: CARD_W, height: CARD_H });
   const g = canvas.getContext('2d')!;
-  g.fillStyle = '#c08a58';
+  g.fillStyle = '#1a0803';
   g.fillRect(0, 0, CARD_W, CARD_H);
-  if (stone) for (let y = 0; y < CARD_H; y += 1080) g.drawImage(stone, 0, y, 1080, 1080);
-  // lit from the top, as a slab standing by a doorway
-  const light = g.createRadialGradient(540, 420, 80, 540, 760, 1350);
-  light.addColorStop(0, 'rgba(255,226,170,0.62)');
-  light.addColorStop(0.5, 'rgba(226,160,98,0.22)');
-  light.addColorStop(1, 'rgba(58,24,10,0.62)');
-  g.fillStyle = light;
-  g.fillRect(0, 0, CARD_W, CARD_H);
-  if (mural) {
-    g.globalCompositeOperation = 'multiply';
-    g.globalAlpha = 0.2;
-    g.drawImage(mural, 60, 200, 960, 960 / 0.796);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'source-over';
-  }
+  if (scene) g.drawImage(scene, 0, 0, CARD_W, CARD_H);
+  if (who.photo) drawPhoto(g, who.photo, who.place ?? { x: 0, y: 0, zoom: 1 });
 
-  // cut lines: dark, with the light caught on their lower edge
-  const frame = (inset: number, width: number) => {
-    g.lineWidth = width;
-    g.strokeStyle = 'rgba(255,228,178,0.6)';
-    g.strokeRect(inset + 2, inset + 3, CARD_W - inset * 2, CARD_H - inset * 2);
-    g.strokeStyle = 'rgba(62,26,10,0.85)';
-    g.strokeRect(inset, inset, CARD_W - inset * 2, CARD_H - inset * 2);
-  };
-  frame(44, 9);
-  frame(66, 3);
-
-  const crown = carvedCrown();
-  g.globalAlpha = 0.5;
-  g.globalCompositeOperation = 'screen';
-  g.drawImage(crown, 333, 125);
-  g.globalAlpha = 0.95;
-  g.globalCompositeOperation = 'multiply';
-  g.drawImage(crown, 330, 120);
-  g.globalAlpha = 1;
-  g.globalCompositeOperation = 'source-over';
+  const dark = g.createLinearGradient(0, 960, 0, CARD_H);
+  for (const [at, a] of [[0, 0], [0.2, 0.52], [0.34, 0.78], [0.5, 0.88], [1, 0.96]]) dark.addColorStop(at, `rgba(12,4,1,${a})`);
+  g.fillStyle = dark;
+  g.fillRect(0, 960, CARD_W, CARD_H - 960);
 
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  const carve = (text: string, y: number, small = false, ink = '#3a180a') => {
-    g.fillStyle = `rgba(255,232,188,${small ? 0.4 : 0.75})`;
-    g.fillText(text, small ? 541 : 542, y + (small ? 1.5 : 3));
-    g.fillStyle = ink;
-    g.fillText(text, 540, y);
-  };
-  const { lines, lead } = fitName(g, name, 860, 400);
-  lines.forEach((l, i) => carve(l, 985 + (i - (lines.length - 1) / 2) * lead));
-  g.font = '600 50px Cinzel, serif';
-  carve('has begun the journey', 1262, true);
-  g.fillStyle = 'rgba(62,26,10,0.8)';
-  g.fillRect(420, 1338, 240, 4);
-  g.font = '150px "Caesar Dressing", Cinzel, serif';
-  carve(`LEAD CS ${SITE.edition}`, 1462);
-  g.font = '700 64px Cinzel, serif';
-  carve(who.number, 1624);
+  const { size, lines, lead } = fitName(g, name, 980, 300);
+  goldLetters(g, lines.map((text, i) => ({ text, y: 1240 + (i - (lines.length - 1) / 2) * lead })), size, leaf);
+
+  g.shadowColor = 'rgba(8,2,0,0.95)';
+  g.shadowBlur = 18;
+  g.fillStyle = '#fff0d2';
+  g.font = '700 47px Cinzel, serif';
+  g.fillText('has begun the journey to', 540, 1428);
+  if (logo) {
+    const w = 560;
+    const h = (w * SITE.logo.height) / SITE.logo.width;
+    g.shadowColor = 'rgba(255,140,40,0.55)';
+    g.shadowBlur = 34;
+    g.drawImage(logo, 540 - w / 2, 1470, w, h);
+  }
+  g.shadowColor = 'rgba(8,2,0,0.95)';
+  g.shadowBlur = 14;
+  g.fillStyle = '#ffd98a';
   g.font = '700 44px Cinzel, serif';
-  carve('Registered delegate', 1702, true, '#5c200c');
-  g.font = '700 38px Cinzel, serif';
-  carve('13 & 14 February 2027', 1778, true);
+  g.fillText('13 & 14 February 2027', 540, 1712);
+  // where to follow, once the site has a short address of its own
+  const { host } = location;
+  if (!/^(localhost|[\d.]+)(:|$)/.test(host) && host.length <= 26) {
+    g.fillStyle = '#fff0d2';
+    g.font = '700 38px Cairo, system-ui, sans-serif';
+    g.fillText(`${host}/register`, 540, 1776);
+  }
+  g.shadowBlur = 0;
+
+  // a fine gold line round it all
+  g.strokeStyle = 'rgba(255,206,110,0.75)';
+  g.lineWidth = 3;
+  g.strokeRect(24, 24, CARD_W - 48, CARD_H - 48);
 }

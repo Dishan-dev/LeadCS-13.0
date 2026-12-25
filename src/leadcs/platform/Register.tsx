@@ -338,7 +338,7 @@ function Welcome({ result, onAgain }: { result: Result; onAgain: () => void }) {
   return (
     <Chamber title="Your journey has begun">
       <div className="welcome">
-        <div className="welcome__card"><DelegateCard name={result.name} number={result.number} /></div>
+        <div className="welcome__card"><DelegateCard name={result.name} /></div>
         <div className="welcome__words">
           <h1 ref={heading} tabIndex={-1}>Your journey has begun.</h1>
           <p>You're registered for LEAD CS 13.0! Your registration code is <b>{result.number}</b>. We'll notify you when payments open.</p>

@@ -204,28 +204,37 @@ textarea.niche { resize: vertical; }
 .quiet:hover { color: var(--color-gold); }
 .chamber button:disabled { opacity: 0.6; cursor: default; }
 
-/* ---------- pictures drawn on the device: cards, crew, passport ---------- */
-.picture canvas { display: block; width: 100%; height: auto; opacity: 0; transition: opacity 0.6s; box-shadow: 0 1px 0 rgba(255, 228, 178, 0.5), 0 34px 70px -12px rgba(0, 0, 0, 0.85), 0 0 90px rgba(255, 150, 60, 0.16); }
-.picture.is-drawn canvas { opacity: 1; }
-.picture .actions { margin-top: 20px; }
-.picture .hint { min-height: 24px; margin-top: 6px; }
+/* ---------- the delegate's card, drawn on the device ---------- */
+.prize { perspective: 1400px; }
+.prize__card { --x: 0.5; --y: 0.5; position: relative; transform: rotateY(calc((var(--x) - 0.5) * 20deg)) rotateX(calc((var(--y) - 0.5) * -14deg)); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 40px 90px -14px rgba(0, 0, 0, 0.9), 0 0 120px rgba(255, 140, 40, 0.38); }
+.prize canvas { display: block; width: 100%; height: auto; opacity: 0; }
+.prize.is-drawn canvas { opacity: 1; }
+/* the light that runs over the gold */
+.prize__glint { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 42% at calc(var(--x) * 100%) calc(var(--y) * 100%), rgba(255, 236, 180, 0.34), transparent 70%); mix-blend-mode: soft-light; }
+.prize__grab { position: absolute; left: 50%; top: var(--sun-top); width: var(--sun); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; cursor: grab; touch-action: none; }
+.prize__grab:active { cursor: grabbing; }
+.prize__zoom { display: grid; justify-items: center; gap: 4px; margin-top: 18px; font-size: 15px; color: rgba(242, 230, 204, 0.86); }
+.prize__zoom input { width: min(260px, 100%); height: 32px; accent-color: var(--color-gold); }
+.prize .actions { margin-top: 24px; }
+.prize .prize__photo { margin-top: 10px; }
+.prize .hint { min-height: 24px; margin-top: 4px; }
 .welcome { display: grid; justify-items: center; gap: 34px; padding-top: 10px; }
-.welcome__card { width: min(300px, 74vw); }
+.welcome__card { width: min(380px, 84vw); }
 .welcome__words { max-width: 54ch; }
 .welcome__words p { margin-top: 18px; }
 @media (min-width: 860px) {
-  .welcome { grid-template-columns: 330px minmax(0, 1fr); align-items: center; gap: clamp(50px, 7vw, 110px); }
+  .welcome { grid-template-columns: min(400px, 40svh + 40px, 38vw) minmax(0, 1fr); align-items: center; gap: clamp(50px, 7vw, 110px); }
   .welcome__card { width: 100%; }
 }
-/* sand falls away from the stone, from the top down */
-.welcome .picture.is-drawn canvas { animation: unearth 2.4s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
-@keyframes unearth {
-  from { mask: linear-gradient(#000 33%, transparent 40%) 0 100% / 100% 300%; filter: brightness(2) sepia(0.6); transform: translateY(26px); }
-  to { mask: linear-gradient(#000 33%, transparent 40%) 0 0 / 100% 300%; filter: none; transform: none; }
+/* it comes out of a blaze of light */
+.prize.is-drawn .prize__card { animation: blaze 1.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes blaze {
+  from { opacity: 0; filter: brightness(5) blur(14px); transform: translateY(40px) rotateY(-50deg) scale(0.82); }
+  45% { opacity: 1; }
 }
 .welcome__words .welcome__again { margin-top: 26px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome .picture.is-drawn canvas { animation: none; }
+  .prize.is-drawn .prize__card { animation: none; transform: none; }
   .chamber * { transition: none !important; }
 }
