@@ -44,6 +44,12 @@ html {
   background: var(--color-night);
   scrollbar-width: none;
 }
+/* on a very large monitor the words grow with the pictures */
+@media (min-width: 2100px) and (min-height: 1000px) {
+  html {
+    font-size: clamp(16px, 0.82vw, 30px);
+  }
+}
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none;
@@ -64,6 +70,10 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: 3px;
+}
+/* a whole section the menu has moved the keyboard to */
+[tabindex='-1']:focus-visible {
+  outline: none;
 }
 
 /* Custom cursor (fine pointers only, class added on first pointermove) */
@@ -254,12 +264,15 @@ html.is-locked body {
 html.is-autoplay {
   overflow: hidden;
 }
+:root {
+  /* the dawn at the end of the corridor, which turns out to be mist on the river */
+  --dawn-mist: radial-gradient(85% 95% at 52% 44%, #ffe3b0, #f3ab5c 24%, #a65640 56%, #3b2233);
+}
 .prologue {
   /* The pinned prologue: night and story lines, sandstorm, then "presents" (which dissolves on its own). */
   height: 540vh;
-  /* Cream behind the stage everywhere except its last screen, where the hero waits underneath:
-     while the hero rises into place during the dissolve, the space above it stays cream. */
-  background: linear-gradient(#f4e8d2 calc(100% - 100lvh), transparent 0);
+  /* Dusk behind the stage everywhere except its last screen, where the hero waits underneath. */
+  background: linear-gradient(#3b2233 calc(100% - 100lvh), transparent 0);
 }
 @media (prefers-reduced-motion: reduce) {
   .prologue {
@@ -272,14 +285,79 @@ html.is-autoplay {
     margin-top: -100lvh;
   }
 }
+/* while the finale plays, the stage holds to the screen itself: a phone's last push of momentum cannot slide it off the river */
+.is-autoplay .prologue > [data-stage] {
+  position: fixed;
+  inset: 0 0 auto;
+}
 .night-line {
   font-family: var(--font-monument);
   font-weight: 500;
-  font-size: clamp(1.35rem, 2.9vw, 2.6rem);
+  font-size: clamp(1.9rem, 4.4vw, 4.2rem);
   line-height: 1.3;
   color: var(--color-papyrus);
-  text-shadow: 0 2px 24px rgba(8, 6, 18, 0.65);
+  text-shadow: 0 1px 3px rgba(12, 5, 2, 0.85), 0 0 14px rgba(12, 5, 2, 0.75), 0 0 44px rgba(12, 5, 2, 0.8);
+  text-wrap: balance;
   will-change: opacity, transform;
+}
+/* hieroglyphs that turn into English, letter by letter, like a fire running along the line */
+.inscription__word {
+  position: relative;
+  display: inline-block;
+  margin: 0 0.16em;
+  white-space: nowrap;
+}
+.inscription__signs {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05em;
+  font-family: 'Noto Sans Egyptian Hieroglyphs', serif;
+  font-size: 0.76em;
+  font-weight: 400;
+  color: #ffcf74;
+  -webkit-text-stroke: 0.022em currentColor;
+}
+.inscription :is(i, b) {
+  display: inline-block;
+  font-style: normal;
+  font-weight: inherit;
+  transition-duration: 0.7s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.inscription b {
+  opacity: 0;
+  color: #ffd98a;
+  filter: blur(7px);
+  transform: translateY(0.16em);
+  transition-property: opacity, filter, transform, color;
+}
+.is-read .inscription i {
+  animation: sign-burn 0.6s ease-in calc(var(--at) * 0.9s) both;
+}
+.is-read .inscription b {
+  opacity: 1;
+  color: inherit;
+  filter: none;
+  transform: none;
+  transition-delay: calc(var(--at) * 0.9s + 0.3s);
+  transition-duration: 0.5s, 0.5s, 0.5s, 1.4s;
+}
+@keyframes sign-burn {
+  35% {
+    opacity: 1;
+    color: #fff3cf;
+    text-shadow: 0 0 0.35em #ffb347, 0 0 0.9em #ff7a1a;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    color: #ff8a2a;
+    text-shadow: 0 0 1.1em #ff6a10;
+    transform: translateY(-0.3em) scale(1.02);
+  }
 }
 /* Night dunes drift sideways like slow waves (paths repeat every --roll px). */
 .dune-roll {
@@ -413,9 +491,9 @@ html.is-autoplay {
   transition: letter-spacing 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .hero-gold:hover {
-  transform: translateY(-3px) scale(1.03);
+  transform: translateY(-4px) scale(1.045);
   animation: none;
-  filter: drop-shadow(0 20px 26px rgba(150, 90, 20, 0.5)) drop-shadow(0 0 40px rgba(255, 200, 80, 0.7)) brightness(1.06);
+  filter: drop-shadow(0 20px 26px rgba(150, 90, 20, 0.5)) drop-shadow(0 0 26px rgba(255, 214, 110, 0.85)) drop-shadow(0 0 58px rgba(255, 180, 60, 0.6)) brightness(1.13);
 }
 .hero-gold:hover .hero-gold__rim-light {
   animation-duration: 1.2s;
@@ -474,8 +552,8 @@ html.is-autoplay {
   transition: letter-spacing 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .hero-onyx:hover {
-  transform: translateY(-3px);
-  filter: drop-shadow(0 18px 24px rgba(30, 18, 8, 0.45)) drop-shadow(0 0 22px rgba(240, 180, 60, 0.45));
+  transform: translateY(-4px) scale(1.045);
+  filter: drop-shadow(0 18px 24px rgba(30, 18, 8, 0.45)) drop-shadow(0 0 20px rgba(255, 200, 90, 0.75)) drop-shadow(0 0 46px rgba(240, 170, 50, 0.45));
 }
 .hero-onyx:hover .hero-onyx__body {
   background:
@@ -486,6 +564,7 @@ html.is-autoplay {
 }
 .hero-onyx:hover .hero-onyx__label {
   letter-spacing: 0.26em;
+  background-image: linear-gradient(180deg, #fffbe8 0%, #ffdf8a 50%, #f0b64a 100%);
 }
 /* ---------- Hero copy, set in the open sky of the painting ----------
    The metal is painted inside the letters (background-clip: text) and the shadow lives on a wrapper:
@@ -551,6 +630,21 @@ html.is-autoplay {
   color: #fbeccd;
   text-shadow: 0 1px 16px rgba(20, 8, 4, 0.75);
 }
+.hero-what {
+  margin-top: 0.35rem;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(1.02rem, 1.4vw, 1.3rem);
+  line-height: 1.45;
+  text-wrap: balance;
+  color: #f3dfb8;
+  text-shadow: 0 1px 16px rgba(20, 8, 4, 0.75);
+}
+.hero-what span {
+  white-space: nowrap;
+  font-weight: 700;
+  color: #ffd46e;
+}
 .hero-actions {
   margin-top: clamp(1.6rem, 3.6vh, 2.4rem);
   display: flex;
@@ -587,15 +681,6 @@ html.is-autoplay {
   .hero-title__gold {
     animation: none;
   }
-}
-/* the Eye of Horus cursor blinks once when it finds something clickable */
-.cursor-blink {
-  transform-origin: 50% 32%;
-  animation: cursor-blink 0.32s ease-in-out 1;
-}
-@keyframes cursor-blink {
-  0%, 100% { transform: scaleY(1); }
-  45% { transform: scaleY(0.12); }
 }
 /* scroll cue: a drop of gold falling down a thread */
 @keyframes cue-drop {
