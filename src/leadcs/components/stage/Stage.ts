@@ -20,6 +20,10 @@ export function guard(canvas: HTMLCanvasElement) {
   });
 }
 
+/** Phones get a sharper picture that never drops far; one saving its battery draws every 33 ms at any size, which is not slow. */
+const coarse = window.matchMedia('(pointer: coarse)').matches;
+const least = Math.min(window.devicePixelRatio || 1, coarse ? 1.3 : 0.75);
+
 /** What every small 3D scene here shares: sizing, pausing off screen, a soft-following pointer, and lowering its resolution on slow machines. */
 export abstract class Stage {
   protected renderer: THREE.WebGLRenderer;
@@ -35,7 +39,7 @@ export abstract class Stage {
   private ready = false;
   private last = 0;
   private slow = 0;
-  private res = Math.min(window.devicePixelRatio || 1, 1.5);
+  private res = Math.min(window.devicePixelRatio || 1, coarse ? 2 : 1.5);
   private io: IntersectionObserver;
 
   constructor(
@@ -108,9 +112,9 @@ export abstract class Stage {
     this.mouse.lerp(this.target, this.follow(3.4, dt));
     this.frame(dt, t);
     this.renderer.render(this.scene, this.camera);
-    this.slow = dt > 0.03 && dt < 0.1 ? this.slow + 1 : Math.max(0, this.slow - 1);
-    if (this.slow > 40 && this.res > 0.75) {
-      this.res = Math.max(0.75, this.res * 0.82);
+    this.slow = dt > (coarse ? 0.037 : 0.03) && dt < 0.1 ? this.slow + 1 : Math.max(0, this.slow - 1);
+    if (this.slow > 40 && this.res > least) {
+      this.res = Math.max(least, this.res * 0.82);
       this.slow = 0;
       this.onResize();
     }

@@ -73,6 +73,11 @@ export class Film {
          m = f < lo || f > hi ? near : far;
        }
        #endif
+       #ifdef SHARP
+       vec3 n = at(p - vec2(0.0, px.y)), u = at(p + vec2(0.0, px.y)), w = at(p - vec2(px.x, 0.0)), e = at(p + vec2(px.x, 0.0));
+       vec3 dim = min(m, min(min(n, u), min(w, e))), lit = max(m, max(max(n, u), max(w, e)));
+       m = clamp(m + (m * 4.0 - n - u - w - e) * 0.2, dim * 0.97, min(lit * 1.03, 0.98));
+       #endif
        return m / (max(1.0 - max(m.r, max(m.g, m.b)), 0.02) * exposure);
      }
      void main() {
@@ -104,7 +109,8 @@ export class Film {
     const tiles = window.matchMedia('(pointer: coarse)').matches;
     this.target = hdr(tiles ? 4 : 0);
     this.target.depthBuffer = true;
-    this.grade.defines = tiles ? {} : { SMOOTH: '' };
+    // and there the picture is drawn a little smaller than the screen, so its edges are sharpened again
+    this.grade.defines = tiles ? { SHARP: '' } : { SMOOTH: '' };
     this.small = [hdr(), hdr(), hdr()];
     this.before = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
     const geo = new THREE.BufferGeometry();

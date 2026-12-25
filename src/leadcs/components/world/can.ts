@@ -1,5 +1,6 @@
 /* What the page needs to know about the 3D world before three.js has arrived. Nothing here may import three. */
-import { emit } from '../../lib/sceneBus';
+import { emit, on } from '../../lib/sceneBus';
+import { fromInside } from '../../lib/visit';
 import type { Part } from './World';
 
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -30,11 +31,19 @@ const letters = () =>
     new Promise((r) => setTimeout(r, 4000)),
   ]).catch(() => undefined);
 
+/**
+ * A phone gets one thing after the other: the gate, then the river while the visitor walks the corridor, then the rest
+ * once they are on the river. A computer has the room to go on straight away.
+ */
+const phone = window.matchMedia('(pointer: coarse)').matches;
+const opened = new Promise<void>((r) => (fromInside || !phone ? r() : on('calm', () => r())));
+const landed = new Promise<void>((r) => (phone ? window.addEventListener('leadcs:landed', () => setTimeout(r, 600), { once: true }) : r()));
+
 /** Take part in the world as soon as it has loaded. Returns how to leave it again. */
 export function joinWorld(part: Part) {
   let gone = false;
   let leave: (() => void) | undefined;
-  void Promise.all([import('./World'), letters()]).then(
+  void (part.name === 'river' ? opened : landed).then(() => Promise.all([import('./World'), letters()])).then(
     ([{ world }]) => {
       if (!gone) leave = world.join(part);
     },

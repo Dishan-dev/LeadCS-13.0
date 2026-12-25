@@ -77,7 +77,10 @@ class World {
   private queue: { order: number; go: () => Promise<unknown> }[] = [];
   private building = false;
   /** Nobody can see a hiccup yet: the loading screen is up. */
-  private hurry = Boolean(document.getElementById('boot'));
+  private hurry = (() => {
+    const boot = document.getElementById('boot');
+    return Boolean(boot && !('open' in boot.dataset));
+  })();
   private scrolled = 0;
   /** Nothing is ready yet: the first scene may not keep anyone waiting. */
   private first = true;
@@ -92,6 +95,10 @@ class World {
   private gpu = 0;
   private slow = 0;
   private quick = 0;
+  /** How long a frame takes, evened out. */
+  private pace = 16;
+  private tried: { quality: number; pace: number; until: number } | null = null;
+  private patient = 0;
   private timer: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null; waiting: WebGLQuery[]; free: WebGLQuery[] } = { ext: null, waiting: [], free: [] };
 
   private timing = false;
@@ -143,7 +150,7 @@ class World {
     if (this.started) return;
     this.started = true;
     // start modestly on a phone: going up later is not seen, a stutter is
-    if (this.phone) this.quality = 0.8;
+    if (this.phone) this.quality = 0.85;
     on('calm', () => (this.hurry = false));
     const { canvas } = this;
     canvas.setAttribute('aria-hidden', 'true');
@@ -205,7 +212,7 @@ class World {
     this.w = w;
     this.h = h;
     // a 4K screen does not need 8 million lit pixels
-    this.cap = Math.min(window.devicePixelRatio || 1, this.phone ? 1.5 : 1.5, Math.sqrt((this.phone ? 1.3e6 : 2.4e6) / (w * h)));
+    this.cap = Math.min(window.devicePixelRatio || 1, this.phone ? 2 : 1.5, Math.sqrt((this.phone ? 1.4e6 : 2.4e6) / (w * h)));
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(Math.round(w * this.cap), Math.round(h * this.cap), false);
     this.film.setSize(Math.round(w * this.cap), Math.round(h * this.cap));
@@ -221,6 +228,7 @@ class World {
   private breath = 0;
   private rest() {
     if (this.hurry) return new Promise<void>((r) => setTimeout(r));
+    if (this.first) return new Promise<void>((r) => setTimeout(r, 9)); // the visitor is on the way to it
     return new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 70 }) : setTimeout(r, 24)));
   }
   /** Heavy work for the graphics chip shows as a hiccup, so it waits for a moment when nobody is scrolling; but not forever. */
@@ -244,7 +252,7 @@ class World {
         await s.value;
         t = performance.now();
       }
-      if (performance.now() - t > (this.hurry ? 30 : 5)) {
+      if (performance.now() - t > (this.hurry ? 30 : this.first ? 12 : 5)) {
         await this.rest();
         t = performance.now();
       }
@@ -476,19 +484,32 @@ class World {
       this.gpu = 0;
       return;
     }
-    const low = this.phone ? 0.5 : 0.62;
+    const { phone } = this;
+    const low = phone ? 0.64 : 0.62;
+    const budget = phone ? 15 : BUDGET;
     if (this.timer.ext && this.gpu) {
       if (this.count % 10) return;
-      const want = clamp01(this.quality * Math.sqrt(BUDGET / this.gpu));
+      const want = clamp01(this.quality * Math.sqrt(budget / this.gpu));
       // down at once, up only when it is clearly worth it, and slowly
-      if (this.gpu > BUDGET * 1.12) this.quality = Math.max(low, want);
-      else if (this.gpu < BUDGET * 0.8 && this.quality < 1) this.quality = Math.min(1, want, this.quality + 0.03);
+      if (this.gpu > budget * 1.12) this.quality = Math.max(low, want);
+      else if (this.gpu < budget * 0.8 && this.quality < 1) this.quality = Math.min(1, want, this.quality + 0.03);
       return;
     }
     if (raw > 200) return;
-    this.slow = raw > 20.5 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
+    this.pace += (raw - this.pace) * 0.08;
+    // did drawing less make it any quicker? If not, something else sets the pace (a phone saving its battery draws 30 a second): back to sharp
+    if (this.tried && this.count > this.tried.until) {
+      if (this.pace > this.tried.pace * 0.92) {
+        this.quality = this.tried.quality;
+        this.patient = this.count + 1800;
+      }
+      this.tried = null;
+    }
+    this.slow = raw > (phone ? 26 : 20.5) ? this.slow + 1 : Math.max(0, this.slow - 0.5);
     this.quick = raw < 18 ? this.quick + 1 : 0;
-    if (this.slow > (this.phone ? 8 : 14)) {
+    if (this.slow > (phone ? 12 : 14)) {
+      if (this.count < this.patient || this.quality <= low) return void (this.slow = 0);
+      this.tried ??= { quality: this.quality, pace: this.pace, until: this.count + 70 };
       this.quality = Math.max(low, this.quality * 0.88);
       this.slow = 0;
       this.quick = -600; // it was too much a moment ago: wait before trying again
