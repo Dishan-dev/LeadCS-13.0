@@ -15,6 +15,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         team: resolve(__dirname, 'team.html'),
         gallery: resolve(__dirname, 'gallery.html'),
+        merch: resolve(__dirname, 'merch.html'),
       },
     },
   },

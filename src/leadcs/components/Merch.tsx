@@ -1,12 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { MERCH, type MerchItem } from '../data';
+import { MERCH, MERCH_ANNOUNCED, PAGES, shadowOf, type MerchItem } from '../data';
 import { prefersReducedMotion } from '../lib/motion';
 import Portrait from './Portrait';
 
-/** One piece in its lit niche: front, and its back on hover (or on tap). */
+/** One piece in its lit niche: only its shadow until the merch is announced, then its front, and its back on hover (or on tap). */
 function Piece({ item }: { item: MerchItem }) {
   const [back, setBack] = useState(false);
+  if (!MERCH_ANNOUNCED)
+    return (
+      <li data-piece className="piece piece--secret">
+        <span className="piece__niche">
+          <span aria-hidden="true" className="piece__light" />
+          <span data-garment className="piece__garment">
+            <Portrait className="piece__front" src={shadowOf(item)} alt="" width={560} height={656} loading="lazy" />
+          </span>
+        </span>
+        <h3>{item.note}</h3>
+        <p>Coming soon</p>
+      </li>
+    );
   return (
     <li data-piece className="piece">
       <button
@@ -61,7 +74,9 @@ export default function Merch() {
             </span>
           </span>
         </h2>
-        <p>Sample designs for now. The final pieces and their prices land here before pre-orders open.</p>
+        <a href={PAGES.merch} className="stone-btn">
+          {MERCH_ANNOUNCED ? 'Open the shop' : 'See the shadows'}
+        </a>
       </div>
       <ul className="shop__row">
         {MERCH.map((m) => (
