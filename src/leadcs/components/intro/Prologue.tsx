@@ -2,9 +2,11 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { INTRO } from '../../data';
-import { getLenis, prefersReducedMotion } from '../../lib/motion';
+import { getLenis, prefersReducedMotion, scrollToTarget } from '../../lib/motion';
+import { fromInside } from '../../lib/visit';
 import { emit, markSceneReady, on } from '../../lib/sceneBus';
 import { standStill } from '../stage/Stage';
+import Inscription from './Inscription';
 import { TombScene } from './TombScene';
 
 /* ------------------------------------------------------------------
@@ -13,9 +15,11 @@ import { TombScene } from './TombScene';
      0. Behind the gate overlay, the temple stands at night (TombScene).
         Enter swings the doors open and steps to the threshold.
      1. Scrolling walks the camera down a corridor of tomb paintings;
-        the two story lines appear on the way.
+        the three story lines appear on the way, in hieroglyphs that turn
+        into English. The walk never outruns them: whoever scrolls faster
+        waits a moment at each line until it can be read.
      2. Near the end the rest plays by itself with scrolling paused: into
-        the chamber of the winged Isis, the light swells to cream,
+        the chamber of the winged Isis, the light swells to dawn,
         "<presenter> presents" holds, then the scene dissolves. The page
         is moved to the prologue's last screen first, and the hero sits
         directly beneath it (see .hero-under-prologue).
@@ -25,13 +29,20 @@ import { TombScene } from './TombScene';
 /** Scroll windows [start, end] through the prologue. Tweak to change pacing. */
 const T = {
   cueOut: [0, 0.035],
-  line1Out: [0.2, 0.28],
-  line2In: [0.36, 0.44],
-  line2Out: [0.62, 0.7],
+  /** Each line of INTRO.narration: when it comes and when it goes. The first one comes by itself after Enter. */
+  lines: [
+    { in: [0, 0], out: [0.17, 0.23] },
+    { in: [0.28, 0.34], out: [0.47, 0.53] },
+    { in: [0.58, 0.64], out: [0.78, 0.84] },
+  ],
 } as const;
 
 /** Scroll progress where the corridor ends and the chamber plays by itself. */
 const AUTO_FROM = 0.86;
+/** Seconds each line stands there from the moment it starts to turn into English. */
+const READING = 2.4;
+/** The fastest walk, in shares of the prologue per second. */
+const TOP_SPEED = 0.3;
 /** Seconds to glide into the chamber and let the light swell. */
 const FINALE_SECONDS = 3.2;
 /** Seconds "presents" holds before the scene dissolves into the hero. */
@@ -45,14 +56,13 @@ export default function Prologue() {
 
   useEffect(() => {
     const el = root.current!;
-    const reduce = prefersReducedMotion();
+    const reduce = prefersReducedMotion() || fromInside;
     const $ = <E extends Element = HTMLElement>(s: string) => el.querySelector<E>(s)!;
 
     const stage = $('[data-stage]');
     const canvas = $<HTMLCanvasElement>('[data-tomb]');
-    const cream = $('[data-cream]');
-    const line1 = $('[data-night-line="1"]');
-    const line2 = $('[data-night-line="2"]');
+    const dawn = $('[data-dawn]');
+    const lines = [...el.querySelectorAll<HTMLElement>('[data-night-line]')];
     const cue = $('[data-night-cue]');
     const presents = $('[data-presents]');
     const skipBtn = $('[data-skip]');
@@ -69,6 +79,8 @@ export default function Prologue() {
       if (!nav) return;
       nav.style.opacity = show ? '1' : '0';
       nav.style.pointerEvents = show ? '' : 'none';
+      // unseen, the keyboard must not reach it either
+      nav.style.visibility = show ? '' : 'hidden';
     };
 
     /* ---------- the 3D temple ---------- */
@@ -91,10 +103,16 @@ export default function Prologue() {
         offs.push(on('open', () => emit('opened')));
       }
     } else {
+      // no walk for those who asked for less motion: the still temple behind the gate, then straight to the page
+      if (!fromInside) standStill(canvas);
       markSceneReady();
     }
 
-    let entered = reduce;
+    let entered = false;
+    /** Seconds since the walk began, up to ARRIVAL: the first line, the hint and the way out come up one after another. */
+    const since = { t: 0 };
+    const ARRIVAL = 3.2;
+    const up = (i: number) => 1 - Math.pow(1 - clamp01((since.t - i * 0.6) / 2), 4);
     let lastP = 0;
     let auto: gsap.core.Timeline | null = null;
     let st: ScrollTrigger | null = null;
@@ -110,15 +128,20 @@ export default function Prologue() {
       el.style.display = 'none';
       // whatever comes first below stops hiding beneath it, also if it is only put there later
       document.documentElement.dataset.arrived = '';
+      if (fromInside) window.dispatchEvent(new Event('leadcs:landed'));
       const lenis = getLenis();
       if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
       else window.scrollTo(0, 0);
       st?.kill();
       lockScroll(false);
+      gsap.ticker.remove(follow);
       scene?.retire();
       scene = null;
-      window.dispatchEvent(new Event('leadcs:daylight'));
+      setNav(true);
       ScrollTrigger.refresh();
+      // a link from another page, such as /#faq: go on to that place
+      const goal = location.hash.slice(1);
+      if (goal && document.getElementById(goal)) scrollToTarget(`#${goal}`);
     };
 
     /** Skipped: dissolve into the hero from here, at the gate or in the corridor. */
@@ -132,7 +155,7 @@ export default function Prologue() {
       if (lenis) lenis.scrollTo(end, { immediate: true, force: true });
       else window.scrollTo(0, end);
       auto
-        .to([line1, line2, cue, skipBtn], { autoAlpha: 0, duration: 0.3 }, 0)
+        .to([...lines, cue, skipBtn], { autoAlpha: 0, duration: 0.3 }, 0)
         .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut', onStart: () => void window.dispatchEvent(new Event('leadcs:landed')) }, 0.1)
         .add(() => setNav(true), 0.7);
     };
@@ -148,14 +171,13 @@ export default function Prologue() {
       const lenis = getLenis();
       if (lenis) lenis.scrollTo(end, { immediate: true, force: true });
       else window.scrollTo(0, end);
-      fade(line1, 0);
-      fade(line2, 0);
+      lines.forEach((l) => fade(l, 0));
       fade(cue, 0);
       fade(skipBtn, 0);
       const f = { t: 0 };
       auto
         .to(f, { t: 1, duration: FINALE_SECONDS, ease: 'power2.inOut', onUpdate: () => scene?.finale(f.t) })
-        .to(cream, { opacity: 1, duration: 1.3, ease: 'power2.in' }, FINALE_SECONDS * 0.55)
+        .to(dawn, { opacity: 1, duration: 1.3, ease: 'power2.in' }, FINALE_SECONDS * 0.55)
         .add(() => scene?.rest(), FINALE_SECONDS)
         .fromTo(presents, { autoAlpha: 0, y: 26, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.4, ease: 'power3.out' }, '+=0.2')
         .to(presents, { autoAlpha: 0, y: -30, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' }, `+=${PRESENTS_HOLD}`)
@@ -163,42 +185,70 @@ export default function Prologue() {
         .add(() => setNav(true), '-=0.7');
     };
 
+    /* the walk follows the scroll at its own pace */
+    let goal = 0;
+    let here = 0;
+    let ahead = false;
+    const read = lines.map(() => 0);
+    const follow = (_t: number, ms: number) => {
+      if (!entered || auto) return;
+      const dt = Math.min(ms / 1000, 0.05);
+      lines.forEach((l, i) => l.classList.contains('is-read') && (read[i] += dt));
+      const unread = read.findIndex((s) => s < READING);
+      const to = unread < 0 ? goal : Math.min(goal, T.lines[unread].out[0]);
+      const step = (to - here) * (1 - Math.exp(-dt * 14));
+      here += to > here ? Math.min(step, TOP_SPEED * dt) : step;
+      if (Math.abs(here - lastP) > 0.00005) render(here);
+      if (ahead && here >= AUTO_FROM - 0.005) startAuto();
+    };
+    /** Scrolled to the end already: the page waits there while the walk catches up. */
+    const catchUp = () => {
+      if (!entered || ahead || auto) return;
+      ahead = true;
+      goal = 1;
+      lockScroll(true);
+      const end = el.offsetTop + el.offsetHeight - stage.offsetHeight;
+      const lenis = getLenis();
+      if (lenis) lenis.scrollTo(end, { immediate: true, force: true });
+      else window.scrollTo(0, end);
+    };
+    if (!reduce) gsap.ticker.add(follow);
+
     const render = (p: number) => {
       if (auto) return;
       lastP = p;
       scene?.walk(p / AUTO_FROM);
-      fade(cue, entered ? 1 - win(p, T.cueOut) : 0);
-      fade(line1, entered ? 1 - win(p, T.line1Out) : 0, -24 * win(p, T.line1Out));
-      fade(line2, win(p, T.line2In) * (1 - win(p, T.line2Out)), 18 * (1 - win(p, T.line2In)) - 24 * win(p, T.line2Out));
-      fade(skipBtn, entered ? 1 : 0);
+      fade(cue, up(1) * (1 - win(p, T.cueOut)), 24 * (1 - up(1)));
+      lines.forEach((l, i) => {
+        const w = T.lines[i];
+        const shown = i ? win(p, w.in) : up(0);
+        const gone = win(p, w.out);
+        fade(l, shown * (1 - gone), 20 * (1 - shown) - 24 * gone);
+        // it stands there in hieroglyphs for a moment, then turns into English
+        l.classList.toggle('is-read', i ? shown > 0.5 : since.t > 1.3);
+      });
+      fade(skipBtn, up(2), 24 * (1 - up(2)));
       setNav(false);
     };
 
-    if (reduce) {
-      window.dispatchEvent(new Event('leadcs:daylight'));
-      cream.style.opacity = '1';
-      fade(presents, 1);
-      setNav(true);
-      return () => offs.forEach((o) => o());
-    }
-
-    render(0);
-    st = ScrollTrigger.create({
+    if (reduce) setNav(false);
+    else render(0);
+    if (!reduce) st = ScrollTrigger.create({
       trigger: el,
       start: 'top top',
       end: 'bottom bottom',
       onUpdate: (self) => {
-        render(self.progress);
-        if (entered && self.direction > 0 && self.progress >= AUTO_FROM - 0.005) startAuto();
+        if (ahead) return;
+        goal = self.progress;
+        if (self.direction > 0 && goal >= AUTO_FROM - 0.005) catchUp();
       },
-      onLeave: () => {
-        if (entered) startAuto();
-      },
+      onLeave: catchUp,
     });
 
     const onEnter = () => {
+      if (reduce) return retire();
       entered = true;
-      gsap.fromTo([line1, cue, skipBtn], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 2, ease: 'power3.out', stagger: 0.6, onComplete: () => render(lastP) });
+      gsap.to(since, { t: ARRIVAL, duration: ARRIVAL, ease: 'none', onUpdate: () => render(lastP) });
     };
     window.addEventListener('leadcs:enter', onEnter, { once: true });
 
@@ -207,6 +257,8 @@ export default function Prologue() {
       skipBtn.removeEventListener('click', skip);
       st?.kill();
       auto?.kill();
+      gsap.killTweensOf(since);
+      gsap.ticker.remove(follow);
       scene?.dispose();
       el.style.display = '';
       delete document.documentElement.dataset.arrived;
@@ -215,6 +267,7 @@ export default function Prologue() {
       if (nav) {
         nav.style.opacity = '';
         nav.style.pointerEvents = '';
+        nav.style.visibility = '';
       }
     };
   }, []);
@@ -223,20 +276,20 @@ export default function Prologue() {
     <section id="intro" ref={root} aria-label={`${INTRO.presenter} presents`} className="prologue relative z-10">
       <div data-stage className="sticky top-0 h-[100lvh] w-full overflow-hidden bg-[#07060b]">
         <canvas data-tomb data-still="/assets/posters/gate.webp" className="absolute inset-0 h-full w-full" aria-hidden="true" />
-        {/* the light at the end, same #F4E8D2 as the top of the hero's sky */}
-        <div data-cream aria-hidden="true" className="absolute inset-0 bg-[#F4E8D2] opacity-0" />
+        {/* the light at the end: the same dawn that lies on the river as mist */}
+        <div data-dawn aria-hidden="true" className="absolute inset-0 bg-(image:--dawn-mist) opacity-0" />
 
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[100svh] grid place-items-center px-6 text-center">
           {INTRO.narration.map((line, i) => (
             <p key={i} data-night-line={i + 1} className="night-line col-start-1 row-start-1 max-w-[22ch] opacity-0 md:max-w-[34ch]">
-              {line}
+              <Inscription text={line} />
             </p>
           ))}
           <div data-presents className="col-start-1 row-start-1 flex flex-col items-center opacity-0">
             <p className="max-w-[18ch] font-monument text-[clamp(1.7rem,4.4vw,3.8rem)] font-semibold uppercase leading-[1.15] tracking-[0.1em] text-ink">
               {INTRO.presenter}
             </p>
-            <p className="mt-4 font-monument text-[clamp(1rem,1.8vw,1.5rem)] italic tracking-[0.3em] text-[#8c5214]">presents</p>
+            <p className="mt-4 font-monument text-[clamp(1rem,1.8vw,1.5rem)] italic tracking-[0.3em] text-[#54300b]">presents</p>
           </div>
         </div>
 

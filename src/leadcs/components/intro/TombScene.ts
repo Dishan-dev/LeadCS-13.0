@@ -283,9 +283,13 @@ export class TombScene {
     box(5.4, 1.3, 5.6, 0, DOOR_H + 0.65, -2.3, frame, 1.6);
     box(6.2, 0.45, 6.0, 0, 8.43, -2.3, frame, 1.6);
     box(6.8, 0.75, 6.3, 0, 9.0, -2.3, frame, 1.6);
-    // gilded band across the lintel
-    box(4.9, 0.14, 0.06, 0, DOOR_H + 0.95, 0.52, gold);
-    box(4.9, 0.14, 0.06, 0, DOOR_H + 0.3, 0.52, gold);
+    // gilded band across the lintel, dulled by weather
+    const old = gold.clone();
+    old.color.set(0x8f6524);
+    old.roughness = 0.75;
+    old.metalness = 0.3;
+    box(4.9, 0.14, 0.06, 0, DOOR_H + 0.95, 0.52, old);
+    box(4.9, 0.14, 0.06, 0, DOOR_H + 0.3, 0.52, old);
 
     /* ---------- the doors ---------- */
     const leaf = (g: THREE.Group, sx: number) => {
@@ -434,7 +438,7 @@ export class TombScene {
     place('brass_goblets', -2.9, 0, -66.6, 0.8, 2.4);
     // right of Isis: the bull of Apis on his plinth, and vessels at his feet
     place('bull_head', 3.55, 1.1, -70.6, -0.55, 2.3);
-    place('brass_vase_01', 2.7, 0, -69.2, 0, 3.4);
+    place('brass_vase_01', 2.0, 0, -69.9, 0, 3.0); // clear of the fire on its pedestal
     place('brass_pot_02', 4.0, 0, -68.6, 0.7, 3.0);
     place('brass_vase_03', 3.2, 0, -67.6, -0.6, 2.9);
     place('ceramic_pot', 4.05, 0, -66.8, -0.4, 2.8, false);
@@ -749,7 +753,7 @@ export class TombScene {
     /* the doors */
     this.leafL.rotation.y = o * 1.62;
     this.leafR.rotation.y = -o * 1.62;
-    const seamGlow = (0.15 + 0.85 * this.load) * (1 + 0.35 * this.hot) * (1 - o);
+    const seamGlow = (0.15 + 0.85 * this.load) * (1 + 0.35 * this.hot) * (1 - o) ** 5; // gone as soon as the leaves part
     this.seam.material.opacity = Math.min(1, seamGlow);
     this.seam.scale.x = 1 + this.hot * 0.8;
     this.inner.intensity = (8 + 30 * this.load) * (1 + 0.6 * this.hot) * (1 - o) + o * 70 * (1 - this.walkP * 0.6);

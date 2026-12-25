@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import gsap from 'gsap';
 import { INTRO, SITE } from '../../data';
 import { GoldFace } from '../GoldButton';
 import { PARTS, canRun3D } from '../world/can';
-import { playMusic } from '../../lib/audio';
+import { playMusic, soundWanted } from '../../lib/audio';
+import { fromInside } from '../../lib/visit';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
 import { emit, on, sceneReady } from '../../lib/sceneBus';
 
@@ -25,6 +27,7 @@ export default function Loader() {
 
   // lock scrolling until the visitor enters, pinned to the very top where the temple is
   useEffect(() => {
+    if (gone) return; // from then on nothing may throw the visitor back to the top
     document.documentElement.classList.add('is-locked');
     const toTop = () => {
       window.scrollTo(0, 0);
@@ -43,7 +46,7 @@ export default function Loader() {
       window.removeEventListener('load', toTop);
       window.removeEventListener('pageshow', toTop);
     };
-  }, []);
+  }, [gone]);
 
   // arrival: the words rise out of the dark once the loading screen opens
   useLayoutEffect(() => {
@@ -130,7 +133,7 @@ export default function Loader() {
   useEffect(() => {
     const boot = document.getElementById('boot');
     (window as { __leadcs?: boolean }).__leadcs = true;
-    let temple = 0;
+    let temple = fromInside ? 1 : 0;
     let gate = false;
     let loaded = false;
     const began = performance.now();
@@ -158,6 +161,13 @@ export default function Loader() {
     const open = () => {
       setReady(true);
       emit('calm');
+      if (fromInside) {
+        // straight to the river, behind the loading screen
+        document.documentElement.classList.remove('is-locked');
+        getLenis()?.start();
+        flushSync(() => setGone(true));
+        emit('skip');
+      }
       if (!boot) return;
       if (prefersReducedMotion()) return boot.remove();
       // through the pupil of the eye, into the night in front of the temple
@@ -202,14 +212,14 @@ export default function Loader() {
     return () => behind.forEach((el) => (el.inert = false));
   }, [gone]);
 
-  const enter = (withSound: boolean) => {
+  const enter = () => {
     if (!ready) return;
-    if (withSound) void playMusic();
+    if (soundWanted()) void playMusic();
     window.scrollTo(0, 0);
     const finish = () => {
       document.documentElement.classList.remove('is-locked');
       getLenis()?.start();
-      setGone(true);
+      flushSync(() => setGone(true)); // the page is free before anything is shown or focused on it
       window.dispatchEvent(new Event('leadcs:enter'));
     };
     if (prefersReducedMotion()) return finish();
@@ -234,11 +244,12 @@ export default function Loader() {
   /** Straight to the river: the prologue dissolves from wherever it is (see there), and the words with it. */
   const skip = () => {
     if (!ready) return;
-    void playMusic();
+    if (prefersReducedMotion()) return enter(); // there is no walk to skip
+    if (soundWanted()) void playMusic();
     document.documentElement.classList.remove('is-locked');
     emit('hot', false);
     emit('skip');
-    gsap.to(root.current, { opacity: 0, duration: prefersReducedMotion() ? 0 : 0.6, ease: 'power2.out', onComplete: () => setGone(true) });
+    gsap.to(root.current, { opacity: 0, duration: 0.6, ease: 'power2.out', onComplete: () => setGone(true) });
   };
 
   if (gone) return null;
@@ -260,18 +271,21 @@ export default function Loader() {
         <p data-gate-rise className="font-monument text-[11px] font-semibold uppercase tracking-[0.42em] text-gold/90 md:text-[13px]">
           <span className="pl-[0.42em]">{INTRO.presenter}</span>
         </p>
-        <p
+        <img
           data-gate-rise
-          className="mt-3 whitespace-nowrap font-display text-[clamp(2.8rem,9vw,7.5rem)] uppercase leading-[0.9] tracking-[0.05em] text-[#f7e7c4] [text-shadow:0_2px_0_rgba(0,0,0,0.35),0_0_50px_rgba(240,170,80,0.28)]"
-        >
-          {SITE.name} <span className="text-gold">{SITE.edition}</span>
-        </p>
+          src={SITE.logoLarge}
+          alt={SITE.logo.alt}
+          width={SITE.logo.width}
+          height={SITE.logo.height}
+          fetchPriority="high"
+          className="gate__logo"
+        />
 
         <div data-gate-rise className="pointer-events-auto mt-8">
           <button
             type="button"
             disabled={!ready}
-            onClick={() => enter(true)}
+            onClick={enter}
             onPointerEnter={() => emit('hot', true)}
             onPointerLeave={() => emit('hot', false)}
             className="hero-gold"
