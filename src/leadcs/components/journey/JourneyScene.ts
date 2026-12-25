@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MERCH } from '../../data';
 import { thumbSrc } from '../../gallery';
 import { worldUV } from '../intro/TombScene';
@@ -193,7 +194,10 @@ export class JourneyScene extends WorldScene {
     const spots: THREE.Matrix4[] = [];
     for (let i = 0; i <= WALK.length; i++) for (const s of [-1, 1]) spots.push(placed(s * 3.75, 0, bayZ(i) + BAY / 2));
     many(tiled(new THREE.LatheGeometry(P([[0.72, 0], [0.72, 0.22], [0.5, 0.3], [0.44, 0.42], [0.5, 1.2], [0.47, 3], [0.38, 4.7]]), 22), 2, 2.6), stone, spots, 14);
-    many(new THREE.LatheGeometry(P([[0.4, 4.7], [0.43, 5.1], [0.55, 5.6], [0.82, 5.98], [0.84, 6.04], [0.5, 6.06]]), 26), new THREE.MeshStandardMaterial({ map: petalTexture(), roughness: 0.85, side: THREE.DoubleSide }), spots, 14);
+    const carved = stone.clone();
+    carved.vertexColors = true;
+    carved.side = THREE.DoubleSide;
+    many(capitalGeometry(), carved, spots, 14);
     many(new THREE.BoxGeometry(1, 0.36, 1).translate(0, 6.22, 0), stone, spots, 14);
     many(new THREE.CylinderGeometry(0.44, 0.45, 0.07, 22).translate(0, 4.35, 0), gold, spots, 14);
     yield;
@@ -604,30 +608,46 @@ export class JourneyScene extends WorldScene {
   private flicker = (fl: Flame, t: number) => 1 + 0.12 * Math.sin(t * 9 + fl.seed) + 0.08 * Math.sin(t * 17.3 + fl.seed * 2);
 }
 
-const painted = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(c.getContext('2d')!);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-};
-
-/** Painted papyrus petals for the column capitals. */
-const petalTexture = () =>
-  painted(512, 256, (g) => {
-    g.fillStyle = '#c9a05c';
-    g.fillRect(0, 0, 512, 256);
-    const colors = ['#1c5a70', '#8a2f1c', '#2f7058'];
-    for (let i = 0; i < 24; i++) {
-      const x = (i / 24) * 512;
-      g.fillStyle = colors[i % 3];
-      g.beginPath();
-      g.moveTo(x + 2, 256);
-      g.quadraticCurveTo(x + 1, 90, x + 10.6, 30);
-      g.quadraticCurveTo(x + 20, 90, x + 19, 256);
-      g.fill();
+/** The open papyrus head of a column, cut from the stone: a bell of fine stems with eight broad leaves around its foot. */
+function capitalGeometry() {
+  const FOOT = 4.7;
+  const TOP = 6.05;
+  const bell = (k: number) => 0.4 + 0.06 * k + 0.4 * k ** 3.2; // how wide it is, 0 at the foot to 1 at the rim
+  /** One sheet of stone; `at` gives angle, radius, height and how much light reaches it. */
+  const sheet = (across: number, up: number, at: (u: number, v: number) => [number, number, number, number]) => {
+    const g = new THREE.PlaneGeometry(1, 1, across, up);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    const uv = g.attributes.uv as THREE.BufferAttribute;
+    const shade = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const [a, r, y, light] = at(uv.getX(i), uv.getY(i));
+      pos.setXYZ(i, Math.sin(a) * r, y, Math.cos(a) * r);
+      uv.setXY(i, (a / Math.PI) * 1.5, y / 1.5);
+      shade.fill(light, i * 3, i * 3 + 3);
     }
-  });
+    g.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  const STEMS = 20;
+  const LEAVES = 8;
+  const parts = [
+    sheet(STEMS * 4, 10, (u, v) => {
+      const round = Math.abs(Math.sin(u * Math.PI * STEMS)); // each stem swells between two grooves
+      return [u * Math.PI * 2, bell(v) + (round - 0.6) * 0.045, FOOT + (TOP - FOOT) * v, 0.42 + 0.58 * round];
+    }),
+    // the flat top, under the block
+    sheet(32, 1, (u, v) => [u * Math.PI * 2, 0.84 - 0.4 * v, TOP, 0.5]),
+  ];
+  for (let n = 0; n < LEAVES; n++) {
+    parts.push(
+      sheet(6, 8, (u, v) => {
+        const side = u * 2 - 1;
+        const wide = Math.sqrt(Math.max(0, 1 - v ** 2.4)) * (Math.PI / LEAVES) * 0.98;
+        const k = v * 0.7;
+        return [(n / LEAVES) * Math.PI * 2 + side * wide, bell(k) + 0.035 + 0.05 * (1 - side * side) + 0.09 * v ** 4, FOOT + (TOP - FOOT) * k, 0.55 + 0.45 * (1 - side * side)];
+      }),
+    );
+  }
+  return mergeGeometries(parts);
+}
