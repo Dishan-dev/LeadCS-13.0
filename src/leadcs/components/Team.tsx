@@ -30,19 +30,21 @@ function Crowd() {
         <div key={r} className="crowd__row" style={{ '--r': layout.length - 1 - r } as CSSProperties}>
           {row.map((p, i) => (
             <span key={p.name} data-crowd className={`crowd__one ${i === row.length / 2 ? 'crowd__one--after' : ''}`}>
-              <Portrait src={p.photo} alt="" width={720} height={720} />
+              <Portrait src={p.photo} alt="" width={720} height={720} sizes="(max-width: 760px) 33vw, (max-aspect-ratio: 1/1) 33vw, 19vw" />
             </span>
           ))}
         </div>
       ))}
       <div className="crowd__row crowd__row--president">
         <span data-crowd className="crowd__one">
-          <Portrait src={OCP.photo} alt="" width={720} height={720} />
+          <Portrait src={OCP.photo} alt="" width={720} height={720} sizes="(max-width: 760px) 160px, (max-aspect-ratio: 1/1) 43vw, 24vw" />
         </span>
       </div>
     </div>
   );
 }
+
+// `sizes` below: on phones a round number, so that all of them take the same small copy, about three times what is shown
 
 /** One person. Whoever leads stands in front of a disc of beaten gold, their head breaking over its edge. */
 function Figure({ person, role, big }: { person: Person; role: string; big?: boolean }) {
@@ -56,7 +58,7 @@ function Figure({ person, role, big }: { person: Person; role: string; big?: boo
         )}
         <span className="figure__clip">
           <span data-person className="figure__person">
-            <Portrait src={person.photo} alt={person.name} width={720} height={720} />
+            <Portrait src={person.photo} alt={person.name} width={720} height={720} loading="lazy" sizes={big ? '(max-width: 760px) 86vw, 44vw' : '(max-width: 760px) 160px, (max-width: 860px) 45vw, 20vw'} />
           </span>
         </span>
       </div>
@@ -173,12 +175,12 @@ export default function Team() {
         </div>
       </header>
 
-      <section data-hall aria-label={OCP.role} className="hall hall--president">
+      <section data-hall data-far="" aria-label={OCP.role} className="hall hall--president">
         <Figure person={OCP} role={OCP.role ?? ''} big />
       </section>
 
       {OC_TEAMS.map((team) => (
-        <section key={team.name} data-hall aria-label={team.name} className={`hall hall--${team.stone}`}>
+        <section key={team.name} data-hall data-far="" aria-label={team.name} className={`hall hall--${team.stone}`}>
           <div aria-hidden="true" className="hall__wall">
             <div data-stone className="hall__stone" style={{ backgroundImage: `url(/assets/stones/${team.stone}.webp)` }} />
           </div>
@@ -206,7 +208,7 @@ export default function Team() {
         </section>
       ))}
 
-      <section data-hall aria-label="Conference Managers" className="hall hall--managers">
+      <section data-hall data-far="" aria-label="Conference Managers" className="hall hall--managers">
         <h2 data-hall-title className="hall__title">
           {['Conference', 'Managers'].map((w) => (
             <span key={w} className="about__mask">
@@ -224,7 +226,7 @@ export default function Team() {
       </section>
 
       {FACIS.map((board, b) => (
-        <section key={board.title} data-facis className="facis" aria-labelledby={`facis-${b}`}>
+        <section key={board.title} data-facis data-far="" className="facis" aria-labelledby={`facis-${b}`}>
           <h2 id={`facis-${b}`} className="facis__title">
             {board.title}
           </h2>
@@ -233,7 +235,7 @@ export default function Team() {
             {board.people.map((f) => (
               <li key={f.name} data-faci className={`faci ${board.people.length % 3 === 1 ? 'faci--odd' : ''}`}>
                 <div className="faci__panel">
-                  <Portrait src={f.photo} alt={f.name} width={640} height={640} loading="lazy" decoding="async" />
+                  <Portrait src={f.photo} alt={f.name} width={640} height={640} loading="lazy" decoding="async" sizes="(max-width: 760px) 130px, 18vw" />
                 </div>
                 <h3>{f.name}</h3>
                 <p className="faci__role">{f.role}</p>

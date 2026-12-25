@@ -6,11 +6,12 @@ import { WorldScene, type Gear } from '../world/World';
 import { HALL_BAY, HALL_MURALS, buildHall, torchWeights } from './hall';
 import { carvedStone, cornice, panel, roll, towerFace } from './carved';
 import { countdown, highlights, type Board } from './boards';
-import { buildTitle, granite, BASE_Y, type Letter, type Title, type TitleParts } from './letters';
+import { granite } from './letters';
 import { buildMonument, buildVeil, type Monument } from './monuments';
 import {
-  AT_OBELISK, AT_TITLE, AT_VEIL, AT_VEIL_END, GATE_Z, LETTERS_Z, MONUMENT_X, OBELISKS, PAVILIONS, HALL_START, RIVER_STOPS, VEIL_Z, courseX, riverHalf, riverX, type RiverStop,
+  AT_OBELISK, AT_VEIL, AT_VEIL_END, GATE_Z, MONUMENT_X, OBELISKS, PAVILIONS, HALL_START, RIVER_STOPS, START_Z, VEIL_Z, courseX, riverHalf, riverX, type RiverStop,
 } from './path';
+import { buildChart } from './chart';
 import {
   buildBirds, buildBoat, buildRays, buildSky, buildWater, canvasTexture, dawnSky, lotusGeometry, palms, papyrus, pyramidStone,
   SAND, sandGround,
@@ -44,11 +45,10 @@ export class RiverScene extends WorldScene {
   private sky!: ReturnType<typeof buildSky>;
   private sunAngle = 0;
   private sun = new THREE.DirectionalLight(0xffd2a8, 0);
-  private wide?: Title;
-  private stacked?: Title;
   private birds!: ReturnType<typeof buildBirds>;
   private mist: THREE.Sprite[] = [];
   private boat!: THREE.Group;
+  private chart!: ReturnType<typeof buildChart>;
   private hall!: THREE.Group;
   private monuments: Monument[] = [];
   private boards: Board[] = [];
@@ -81,16 +81,8 @@ export class RiverScene extends WorldScene {
     const carved = carvedStone(kit);
     const hide = <T extends THREE.Object3D>(o: T) => (o.traverse((c) => c.layers.set(UNMIRRORED)), o);
 
-    /* ---------- LEAD CS 13.0 ---------- */
-    this.titles = { kit, blocks, stone, ridges };
-    // only the arrangement this screen needs; the other is built if a phone is turned
-    const title = yield* buildTitle(this.tall, this.titles);
-    add(this.stand(title));
-    if (this.tall) this.stacked = title;
-    else this.wide = title;
-
-    /* ---------- light and sky: the sun comes up exactly in the opening between the letters ---------- */
-    this.sunAngle = Math.atan2(this.tall ? 11.8 : title.gapX, 76);
+    /* ---------- light and sky: the sun comes up beside the temple ---------- */
+    this.sunAngle = this.tall ? -0.12 : -0.2;
     const { sunAngle } = this;
     const toSun = new THREE.Vector3(Math.sin(sunAngle), 0.075, -Math.cos(sunAngle)).normalize();
     add(this.hemi);
@@ -111,7 +103,6 @@ export class RiverScene extends WorldScene {
       c.updateProjectionMatrix();
     }
     this.sky = add(buildSky(kit.tex(dawnSky(kit.phone)), sunAngle));
-    this.rays.position.set(Math.sin(sunAngle) * 365, 14, -Math.cos(sunAngle) * 365);
     this.rays.renderOrder = 1;
     hide(add(this.rays));
     yield;
@@ -127,7 +118,7 @@ export class RiverScene extends WorldScene {
     const c = new THREE.Color();
     const ground = sandGround(kit);
     const n = new THREE.Vector3();
-    for (let k = 0; k < 6; k++) {
+    for (let k = 1; k < 6; k++) {
       const land = new THREE.PlaneGeometry(400, 78.4, phone ? 80 : 120, phone ? 16 : 24).rotateX(-Math.PI / 2).translate(0, 0, 6 - k * 78.33);
       const p = land.attributes.position as THREE.BufferAttribute;
       const uv = land.attributes.uv as THREE.BufferAttribute;
@@ -168,7 +159,7 @@ export class RiverScene extends WorldScene {
     /* ---------- plants ---------- */
     const scatter = (count: number, near: number, far: number, size: [number, number]) =>
       Array.from({ length: count }, () => {
-        const z = rnd(20, GATE_Z + 14);
+        const z = rnd(START_Z + 20, GATE_Z + 14);
         const x = riverX(z) + (Math.random() < 0.5 ? -1 : 1) * (riverHalf(z) + rnd(near, far));
         return placed(x, Math.max(-0.4, bank(x, z) - 0.15), z, rnd(0, 6.3), rnd(...size));
       });
@@ -185,8 +176,9 @@ export class RiverScene extends WorldScene {
       });
     };
     // palms stand in groups, as they do around a well, with open sand between them
-    const groves = Array.from({ length: phone ? 15 : 26 }, (_, i) => {
-      const z = 8 + ((GATE_Z + 14 - 8) * (i + rnd(0, 0.8))) / (phone ? 15 : 26);
+    const groves = Array.from({ length: phone ? 12 : 21 }, (_, i) => {
+      const from = START_Z + 18;
+      const z = from + ((GATE_Z + 14 - from) * (i + rnd(0, 0.8))) / (phone ? 12 : 21);
       const side = i % 2 ? 1 : -1;
       const out = rnd(6, 24);
       return Array.from({ length: Math.round(rnd(2, 6)) }, () => {
@@ -197,26 +189,22 @@ export class RiverScene extends WorldScene {
       .flat()
       .filter(([x, z]) => !buried(x, z))
       .map(([x, z]) => placed(x, bank(x, z) - 0.12, z, 0, rnd(0.8, 1.55)));
-    // a few at the ends of the title, where its sandbanks leave the shore
-    if (!this.tall) for (const s of [-1, 1]) for (const [x, z, size] of [[50, -5, 1.2], [53, 2, 0.95], [56.5, -8, 1.4], [59, 3, 1.1]]) groves.push(placed(s * x, 0.7, LETTERS_Z + z, 0, size));
     grow(trees, groves);
     // nothing grows in front of the kiosks, so they can be read from the boat
     const clear = (m: THREE.Matrix4) => PAVILIONS.every((o) => Math.sign(m.elements[12] - riverX(o.z)) !== o.side || m.elements[14] < o.z - 4 || m.elements[14] > o.z + 18);
-    // and some along the sandbanks of the title, thickest near the shores
-    const byTheSteps = Array.from({ length: phone ? 26 : 64 }, (_, i) => placed((i % 2 ? 1 : -1) * (54 - 30 * Math.random() ** 1.7), -0.45, LETTERS_Z + rnd(11.2, 14), rnd(0, 6.3), rnd(0.35, 0.8)));
-    grow(reeds, [...scatter(phone ? 110 : 260, -1.1, 1.6, [0.45, 1.05]).filter(clear), ...byTheSteps]).forEach(hide);
+    grow(reeds, scatter(phone ? 84 : 200, -1.1, 1.6, [0.45, 1.05]).filter(clear)).forEach(hide);
     yield;
     // lotus in the shallows, and a few drifting further out
     const [pad, flower] = lotusGeometry();
-    const pads = Array.from({ length: phone ? 120 : 380 }, () => {
-      const z = rnd(14, GATE_Z + 24);
+    const pads = Array.from({ length: phone ? 92 : 290 }, () => {
+      const z = rnd(START_Z + 14, GATE_Z + 24);
       return placed(riverX(z) + (Math.random() < 0.5 ? -1 : 1) * (riverHalf(z) - rnd(0.6, 5.5)), 0.035, z, rnd(0, 6.3), rnd(0.7, 1.9));
     });
     many(pad, new THREE.MeshStandardMaterial({ color: 0x3f5a2a, roughness: 0.55, side: THREE.DoubleSide }), pads, 100).forEach(hide);
     many(flower, new THREE.MeshStandardMaterial({ color: 0xf6c9d2, roughness: 0.6, emissive: 0x5a1f2c, emissiveIntensity: 0.4 }), pads.filter((_, i) => i % 5 === 0), 100).forEach(hide);
 
-    /* ---------- birds behind the letters, mist on the water ---------- */
-    this.birds = hide(add(buildBirds(phone ? 16 : 30, 40, 4, LETTERS_Z - 8)));
+    /* ---------- birds over the river, mist on the water ---------- */
+    this.birds = hide(add(buildBirds(phone ? 16 : 30, 40, 4, START_Z - 78)));
     const fogMap = canvasTexture(128, 64, (g) => {
       const r = g.createRadialGradient(64, 32, 0, 64, 32, 62);
       r.addColorStop(0, 'rgba(226,196,206,0.9)');
@@ -228,13 +216,17 @@ export class RiverScene extends WorldScene {
     const puffs = phone ? 6 : 10;
     for (let i = 0; i < puffs; i++) {
       const s = hide(add(new THREE.Sprite(new THREE.SpriteMaterial({ map: fogMap, transparent: true, depthWrite: false, opacity: 0, fog: false }))));
-      s.position.set(rnd(-48, 48), rnd(0.6, 2.6), LETTERS_Z - 9 - i * (70 / puffs));
-      s.scale.set(rnd(38, 66), rnd(7, 13), 1);
+      const high = rnd(6, 11);
+      s.scale.set(rnd(38, 66), high, 1);
+      // it rests on the water: any deeper, and the water would cut it off in a straight line
+      s.position.set(rnd(-40, 40), high * 0.46, START_Z - 30 - i * (56 / puffs));
       this.mist.push(s);
     }
     yield;
 
     this.boat = add(live(buildBoat(kit, nature)));
+    this.chart = buildChart(kit, this.tall, yield* kit.models('hands'));
+    hide(add(live(this.chart.group)));
     yield;
 
     /* ---------- the three facts of the event ---------- */
@@ -339,7 +331,6 @@ export class RiverScene extends WorldScene {
     for (let i = 0; i < (phone ? 2 : 4); i++) this.torchLights.push(add(new THREE.PointLight(0xff9a48, 0, 20, 1.4)));
     add(this.lead);
   }
-  private titles!: TitleParts;
 
   finish() {
     const { renderer, kit } = this.gear;
@@ -367,62 +358,17 @@ export class RiverScene extends WorldScene {
   /* ---------- inputs ---------- */
 
   private cat!: THREE.BufferGeometry;
-  /** Puts a title in the river, with two cats who keep watch where the boat goes through. */
-  private stand({ group, gapX, stone }: Title) {
-    for (const s of [-1, 1]) {
-      const guard = new THREE.Mesh(this.cat, stone);
-      guard.scale.setScalar(this.tall ? 2 : 3.1);
-      guard.position.set(gapX + s * (this.tall ? 4.2 : 6.6), BASE_Y - 0.04, 1.2);
-      guard.rotation.y = s * -0.25;
-      group.add(guard);
-    }
-    group.position.z = LETTERS_Z;
-    // kept together, so it can be hidden as a whole when the other arrangement takes over
-    return live(group);
-  }
-
   resize(aspect: number) {
     super.resize(aspect);
     this.camera.fov = this.tall ? 62 : 50;
     this.bloom = this.tall ? 0.18 : 0.34;
     this.veil?.group.scale.setScalar(this.tall ? 0.66 : 1);
-    if (!this.wide && !this.stacked) return; // still building
-    if (!(this.tall ? this.stacked : this.wide)) {
-      const steps = buildTitle(this.tall, this.titles);
-      let s = steps.next();
-      while (!s.done) s = steps.next();
-      const t = s.value;
-      this.scene.add(this.stand(t));
-      if (this.tall) this.stacked = t;
-      else this.wide = t;
-    }
-    if (this.wide) this.wide.group.visible = !this.tall;
-    if (this.stacked) this.stacked.group.visible = this.tall;
   }
 
   /** The intro is dissolving: lift the mist and let the sun up. */
   land() {
     if (this.dawn < 0) this.dawn = 0;
   }
-
-  /** A hand on the great letters: the one it touches lights up. Returns its place in the name when it is a new touch, else -1. */
-  touch(x: number, y: number) {
-    if (this.here > 1.2 || this.dawn < 4) return -1;
-    this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
-    const { origin, direction } = this.ray.ray;
-    const group = this.title.group;
-    // the point where the look meets the faces of the letters
-    const k = (group.position.z + 1.2 - origin.z) / direction.z;
-    if (!(k > 0)) return -1;
-    const p = new THREE.Vector2(origin.x + direction.x * k - group.position.x, origin.y + direction.y * k - group.position.y);
-    const l = this.title.letters.find((q) => q.box.containsPoint(p)) ?? null;
-    const fresh = l !== null && l !== this.touched;
-    this.touched = l;
-    return fresh ? l.order : -1;
-  }
-  private touched: Letter | null = null;
-  /** The stop the boat is at. */
-  private here = 0;
 
   /** Is the painted veil under this point of the screen (-1..1)? */
   overVeil(x: number, y: number) {
@@ -448,16 +394,14 @@ export class RiverScene extends WorldScene {
   private right = new THREE.Vector3();
   private over = new THREE.Vector3();
   private spot = new THREE.Vector3();
-  private get title() {
-    return (this.tall ? this.stacked : this.wide)!;
+  /** The side of the open water the voyage starts from: beside the words on a wide screen, below them on a narrow one. */
+  private get fromX() {
+    return this.tall ? 0 : 10;
   }
-  private zOf(s: RiverStop) {
-    return (this.tall && s.zTall) || s.z;
-  }
-  private lookOf(s: RiverStop, i: number, out: THREE.Vector3) {
+  private lookOf(s: RiverStop, out: THREE.Vector3) {
     const [side, height, ahead] = (this.tall && s.lookTall) || s.look;
-    const z = this.zOf(s) - ahead;
-    return out.set((i === AT_TITLE ? 0 : courseX(z, this.title.gapX)) + side, height, z);
+    const z = s.z - ahead;
+    return out.set(courseX(z, this.fromX) + side, height, z);
   }
 
   /** Put the boat, and the visitor in it, at a point of the voyage. */
@@ -467,11 +411,10 @@ export class RiverScene extends WorldScene {
     const e = f * 0.5 + smooth(f) * 0.5;
     const a = RIVER_STOPS[i];
     const b = RIVER_STOPS[i + 1];
-    const from = this.zOf(a);
-    const z = from + (this.zOf(b) - from) * e;
-    const { gapX } = this.title;
-    const x = courseX(z, gapX);
-    const heading = Math.atan2(courseX(z - 3, gapX) - x, 3);
+    const z = a.z + (b.z - a.z) * e;
+    const { fromX } = this;
+    const x = courseX(z, fromX);
+    const heading = Math.atan2(courseX(z - 3, fromX) - x, 3);
     const lean = -this.mouse.x * 0.075 + Math.sin(t * 0.9) * 0.014;
 
     this.boat.position.set(x, Math.sin(t * 1.1) * 0.05, z);
@@ -486,7 +429,7 @@ export class RiverScene extends WorldScene {
       }
     }
     camera.position.set(x - Math.sin(heading) * -2.2 - lean * 3, 3.15 + Math.sin(t * 1.1 + 0.4) * 0.06, z + Math.cos(heading) * 2.2);
-    this.lookOf(a, i, this.aim).lerp(this.lookOf(b, i + 1, this.next), e);
+    this.lookOf(a, this.aim).lerp(this.lookOf(b, this.next), e);
     camera.up.set(0, 1, 0);
     camera.lookAt(this.aim);
     camera.rotateY(-this.mouse.x * 0.05);
@@ -497,46 +440,37 @@ export class RiverScene extends WorldScene {
   }
 
   frame(at: number, dt: number, t: number) {
-    this.here = at;
+    /** 0 = the map in their hands, 1 = under way. */
+    const gaze = clamp01(at / 0.5);
     this.count++;
     if (at > 0.4) this.land();
     if (this.dawn >= 0) this.dawn += dt;
     const { dawn, camera } = this;
     this.place(at, t);
+    this.chart.read(camera, gaze, this.mouse, dt, t);
 
-    /* The river lies in the last of the night, so that the title is the brightest thing on it: the first light runs along the old
-       stone and it glows. The day itself breaks as the boat sails through the name. */
+    /* While the visitor holds the map the river lies in a warm dusk, so that the name and the fires stand out; the day breaks as the boat sets off. */
     const inside = ramp(camera.position.z, GATE_Z + 4, GATE_Z - 16);
-    const daybreak = ramp(at, 0.55, 1.4);
-    const day = ramp(dawn, 0.4, 5.5) * (0.2 + 0.8 * daybreak);
-    this.sun.intensity = (0.2 + 2.15 * ramp(dawn, 1.6, 5) * (0.2 + 0.8 * daybreak)) * (1 - inside);
+    const daybreak = smooth(gaze);
+    const day = ramp(dawn, 0.2, 3.6) * (0.3 + 0.7 * daybreak);
+    this.sun.intensity = (0.2 + 2.15 * ramp(dawn, 0.6, 3.6) * (0.2 + 0.8 * daybreak)) * (1 - inside);
     this.rim.intensity = (0.6 + 3.4 * day) * (1 - inside);
     this.hemi.intensity = 0.5 - 0.42 * inside;
     this.scene.environmentIntensity = (0.3 + 0.34 * day) * (1 - 0.93 * inside);
     const fog = this.scene.fog as THREE.FogExp2;
     fog.density = 0.0032 + 0.027 * inside * inside;
-    fog.color.set(0x4a2a35).lerp(this.tint.set(0x8d6a78), day).lerp(this.tint.set(0x07060b), inside);
+    fog.color.set(0x382c36).lerp(this.tint.set(0x8d6a78), day).lerp(this.tint.set(0x07060b), inside);
     this.exposure = 1.05 + 0.1 * inside;
-    this.sky.material.uniforms.day.value = 0.85 * day + 0.15 * clamp01(at / 6);
+    this.sky.material.uniforms.day.value = 0.85 * day + 0.15 * clamp01(at / 5);
+    this.sky.material.uniforms.dusk.value = 1 - smooth(clamp01(gaze * 1.25));
     this.sky.material.uniforms.time.value = t;
     this.sky.visible = inside < 1;
-    this.rays.visible = at < 1.9 && dawn > 1.8;
+    this.rays.visible = at < 1.1 && dawn > 0.8;
     if (this.rays.visible) {
       this.rays.material.uniforms.time.value = t;
-      this.rays.material.uniforms.power.value = ramp(dawn, 1.8, 4.6) * (0.12 + 0.3 * daybreak) * clamp01(1.9 - at);
+      this.rays.material.uniforms.power.value = ramp(dawn, 0.8, 3.6) * 0.42 * (0.35 + 0.65 * daybreak) * clamp01(1.1 - at);
+      this.rays.position.set(camera.position.x + Math.sin(this.sunAngle) * 365, 14, camera.position.z - Math.cos(this.sunAngle) * 365);
       this.rays.lookAt(camera.position);
-    }
-    if (at < 2) {
-      const { glow, halos } = this.title;
-      glow.value = ramp(dawn, 1.6, 4.4);
-      halos.forEach((h, i) => (h.material.opacity = 0.34 * ramp(dawn, 1.8 + i * 0.9, 4.2 + i * 0.6) * (1 + 0.08 * Math.sin(t * 0.7 + i))));
-      for (const l of this.title.letters) {
-        const k = ramp(dawn, 1.2 + l.order * 0.2, 2.7 + l.order * 0.2);
-        l.face.color.copy(this.tint.set(0x7a6664)).lerp(l.lit, k);
-        // lit from within once the sun has found it, with a slow shimmer that wanders along the words
-        l.face.emissiveIntensity = k * (0.62 - 0.26 * daybreak + 0.08 * Math.sin(t * 0.9 - l.order * 0.55)) + Math.sin(k * Math.PI) * 0.35 + l.hot * 1.5;
-        l.hot = l === this.touched ? Math.min(1, l.hot + dt * 9) : l.hot * Math.exp(-dt * 1.7);
-      }
     }
     for (const p of this.plants) {
       p.time.value = t;
@@ -561,9 +495,9 @@ export class RiverScene extends WorldScene {
         this.gear.renderer.shadowMap.needsUpdate = true;
       }
     }
-    this.birds.material.uniforms.t.value = dawn - 2.9;
-    this.birds.visible = dawn > 2.9 && dawn < 20 && at < 3;
-    const lifting = 0.44 - 0.28 * ramp(dawn, 0, 6);
+    this.birds.material.uniforms.t.value = dawn - 1.4;
+    this.birds.visible = dawn > 1.4 && dawn < 18 && at < 2;
+    const lifting = (0.44 - 0.28 * ramp(dawn, 0, 6)) * (0.35 + 0.65 * daybreak);
     this.mist.forEach((m, i) => {
       m.position.x += dt * (i % 2 ? 0.5 : -0.4);
       m.material.opacity = lifting * (0.5 + 0.3 * Math.sin(t * 0.3 + i)) * clamp01((camera.position.z - m.position.z - 5) / 14);

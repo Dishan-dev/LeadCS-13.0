@@ -57,11 +57,16 @@ export default function Viewer({ n, onGo, onClose, from }: Props) {
     let on = true;
     // the files on the walls are cut above the sponsor strip, the large ones are whole
     loadGallery().then((d) => on && setRatio(d.photos[n - 1][0] * (d.photos[n - 1][0] > 1 ? 0.9 : 0.95)), () => {});
-    for (const by of [1, -1]) new Image().src = fullSrc(((n - 1 + by + PHOTO_COUNT) % PHOTO_COUNT) + 1);
     return () => {
       on = false;
     };
   }, [n]);
+
+  // the photos on either side, once this one is here
+  useEffect(() => {
+    if (ready !== n) return;
+    for (const by of [1, -1]) new Image().src = fullSrc(((n - 1 + by + PHOTO_COUNT) % PHOTO_COUNT) + 1);
+  }, [n, ready]);
 
   useLayoutEffect(() => {
     if (prefersReducedMotion()) return;

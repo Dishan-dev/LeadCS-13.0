@@ -1,0 +1,7 @@
+/* still far below the screen: no pictures yet, see useLater */
+[data-far],
+[data-far] *,
+[data-far] *::before,
+[data-far] *::after {
+  background-image: none !important;
+}

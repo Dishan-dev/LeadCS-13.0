@@ -104,7 +104,7 @@ export function checkAnswers(input) {
   if (value.name.length < 2 || !/\p{L}/u.test(value.name)) errors.name = 'Please enter your name.';
   else if (value.name.length > 80) errors.name = 'Please keep your name under 80 characters.';
   if (!among(GENDERS, value.gender)) errors.gender = 'Please choose one.';
-  if (!value.phone) errors.phone = tidy(a.phone) ? 'Please check this number. For numbers outside Sri Lanka, start with + and the country code.' : 'Please enter your WhatsApp number.';
+  if (!value.phone) errors.phone = tidy(a.phone) ? 'Please check this number.' : 'Please enter your WhatsApp number.';
   if (!isEmail(value.email)) errors.email = value.email ? 'Please check this email address.' : 'Please enter your email address.';
   if (!among(UNIVERSITIES, value.university)) errors.university = 'Please choose your university.';
   if (!among(YEARS, value.year)) errors.year = 'Please choose your year of study.';

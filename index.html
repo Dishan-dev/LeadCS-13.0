@@ -44,15 +44,20 @@
     <link rel="preload" href="/assets/fonts/cairo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/caesar-dressing.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/hieroglyphs.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" as="image" href="/assets/eye-mask.webp" crossorigin />
+    <link rel="preload" as="image" href="/assets/logos/leadcs-13-mask.webp" crossorigin />
     <link rel="preload" as="image" href="/assets/gold-leaf.webp" />
     <style>
       /* The loading screen is plain HTML so it is there before any script arrives. Loader.tsx fills it (--p) and removes it. */
-      #boot { --p: 0; position: fixed; inset: 0; z-index: 500; display: grid; place-content: center; justify-items: center; gap: 5vh; background: #0a0605; color: #f3c668; }
-      #boot b { position: relative; display: block; width: min(66vw, 50vh, 460px); aspect-ratio: 800 / 506; filter: drop-shadow(0 0 calc(var(--p) * 34px) rgba(255, 140, 34, 0.55)); }
-      #boot i { position: absolute; inset: 0; overflow: hidden; background: rgba(255, 206, 130, 0.13); -webkit-mask: url('/assets/eye-mask.webp') center / 100% 100%; mask: url('/assets/eye-mask.webp') center / 100% 100%; }
-      #boot i::before { content: ''; position: absolute; inset: 0; background: url('/assets/gold-leaf.webp') center / 340px; clip-path: inset(calc(100% - var(--p) * 100%) 0 0 0); }
-      #boot i::after { content: ''; position: absolute; left: 0; right: 0; height: 34%; top: calc(94% - var(--p) * 100%); background: radial-gradient(60% 50% at 50% 50%, #fffbe2, rgba(255, 170, 50, 0.85) 45%, transparent); mix-blend-mode: screen; }
+      /* The logo of the conference, cut in the dark: gold rises in it as the site arrives, and then it goes to its place over the gate. */
+      #boot { --p: 0; --dark: 1; position: fixed; inset: 0; z-index: 500; display: grid; place-content: center; justify-items: center; gap: 4.5vh; color: #f3c668; }
+      #boot::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 46% at 50% 47%, rgba(150, 66, 14, calc(0.1 + var(--p) * 0.5)), transparent), #0a0605; opacity: var(--dark); }
+      #boot b { position: relative; display: block; width: min(76vw, 74vh, 600px); aspect-ratio: 900 / 307; filter: drop-shadow(0 0 calc(4px + var(--p) * 30px) rgba(255, 150, 44, 0.6)); }
+      #boot i { position: absolute; inset: 0; overflow: hidden; background: rgba(255, 206, 130, 0.15); -webkit-mask: url('/assets/logos/leadcs-13-mask.webp') center / 100% 100%; mask: url('/assets/logos/leadcs-13-mask.webp') center / 100% 100%; }
+      #boot i::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 250, 220, 0.5), transparent 45%, rgba(130, 66, 4, 0.35)), url('/assets/gold-leaf.webp') center / 340px; clip-path: inset(calc(100% - var(--p) * 100%) 0 0 0); }
+      /* the molten edge, and a light that runs across the letters */
+      #boot i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 240, 0.85) 50%, transparent 58%) 0 0 / 300% 100% no-repeat, radial-gradient(60% 50% at 50% 50%, #fffbe2, rgba(255, 170, 50, 0.85) 45%, transparent) 0 calc(108% - var(--p) * 116%) / 100% 26% no-repeat; animation: boot-glint 2.4s ease-in-out infinite; }
+      @keyframes boot-glint { from { background-position: 130% 0, 0 calc(108% - var(--p) * 116%); } 70%, to { background-position: -30% 0, 0 calc(108% - var(--p) * 116%); } }
+      @media (prefers-reduced-motion: reduce) { #boot i::after { animation: none; background-size: 0 0, 100% 26%; } }
       #boot p { margin: 0; font: 700 clamp(1.1rem, 1.6vw, 1.5rem) Cinzel, Georgia, serif; font-variant-numeric: tabular-nums; }
     </style>
   </head>

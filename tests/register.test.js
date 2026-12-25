@@ -6,6 +6,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { POST } from '../api/register.js';
 import { BACK_OFFICE, EMPTY, EXCITEMENT, FACULTIES, FRONT_OFFICE, GENDERS, MERCH_PACK, NEWBIE, ROLES, UNIVERSITIES, YEARS, checkAnswers, normalizePhone } from '../shared/form.js';
 import { QUESTIONS } from '../shared/tally.js';
+import { STEPS, openAt, stepsFor } from '../src/leadcs/platform/steps.js';
 
 /** What the pretend Tally has received. @type {any[]} */
 let sent = [];
@@ -78,6 +79,25 @@ test('every question and option has its place in Tally', () => {
   assert.deepEqual(Object.keys(QUESTIONS).sort(), Object.keys(EMPTY).sort());
   const choices = { gender: GENDERS, university: UNIVERSITIES, year: YEARS, faculty: FACULTIES, newbie: NEWBIE, foFunction: FRONT_OFFICE, foRole: ROLES, boFunctions: BACK_OFFICE, boRole: ROLES, merch: MERCH_PACK, excitement: EXCITEMENT };
   for (const [field, { options }] of Object.entries(QUESTIONS)) assert.deepEqual(Object.keys(options ?? {}).sort(), (/** @type {any} */ (choices)[field] ?? []).map((/** @type {any} */ o) => o.value).sort(), field);
+});
+
+test('the page asks every question once, and newbies skip their role', () => {
+  assert.deepEqual(STEPS.flatMap((s) => [...s.fields]).sort(), Object.keys(EMPTY).sort());
+  const ids = (/** @type {any} */ a) => stepsFor(a).map((s) => s.id);
+  assert.equal(ids(EMPTY).length, 13);
+  assert.equal(ids(answers({ newbie: 'No' })).length, 13);
+  assert.ok(!ids(answers()).some((id) => id === 'front' || id === 'back'));
+  assert.equal(ids(answers()).length, 11);
+});
+
+test('a reload opens the step it was left at, never past an open question', () => {
+  const at = (/** @type {any} */ a, /** @type {unknown} */ left) => openAt(a, checkAnswers(a).errors, left);
+  assert.equal(at(EMPTY, undefined), 'name');
+  assert.equal(at(EMPTY, 'clarify'), 'name');
+  assert.equal(at(answers(), 'merch'), 'merch');
+  assert.equal(at(answers({ faculty: '' }), 'merch'), 'faculty');
+  // a step this visitor no longer has
+  assert.equal(at(answers(), 'front'), 'name');
 });
 
 test('sends exactly what the Tally page sends', async () => {

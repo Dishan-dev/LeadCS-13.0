@@ -77,7 +77,7 @@ async function paint(canvas: HTMLCanvasElement, file: File) {
 }
 
 /** The last frame of the gallery is for the visitor: their own photo goes in, and they can keep the card. Nothing is uploaded. */
-export default function YourPicture() {
+export default function YourPicture({ far = false }: { /** Not in reach yet: its picture can wait. */ far?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<'empty' | 'busy' | 'full' | 'failed'>('empty');
@@ -114,7 +114,7 @@ export default function YourPicture() {
 
   return (
     <div className="yours" data-full={full ? '' : undefined}>
-      {!full && <i role="img" aria-label="The delegates of LeadCS 12.0 at the theme party" />}
+      {!full && <i style={far ? { backgroundImage: 'none' } : undefined} role="img" aria-label="The delegates of LeadCS 12.0 at the theme party" />}
       <canvas ref={canvas} role="img" aria-label={`Your photo in a gold frame, with LeadCS ${SITE.edition} under it`} hidden={!full} />
       <p>This year, you are in the picture.</p>
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => (pick(e.target.files?.[0]), (e.target.value = ''))} />

@@ -64,6 +64,8 @@ type Member = { part: Part; at: number; scene: WorldScene | null; ready: boolean
 
 const BUDGET = 12.5; // ms of graphics work per frame we aim to stay under
 const FADE = 0.9;
+/** Not on this part of the page. A stop in front of the first one is -1, so it is less than that. */
+const AWAY = -9;
 
 class World {
   private members = new Map<string, Member>();
@@ -74,7 +76,7 @@ class World {
   private kit!: Kit;
   private started = false;
   private broken = false;
-  private queue: { order: number; go: () => Promise<unknown> }[] = [];
+  private queue: { name: string; order: number; go: () => Promise<unknown> }[] = [];
   private building = false;
   /** Nobody can see a hiccup yet: the loading screen is up. */
   private hurry = (() => {
@@ -86,6 +88,8 @@ class World {
   private first = true;
   /** The visitor has reached a scene that is not built yet. */
   private waited = false;
+  /** The place that shows a still picture, because its scene is not there yet or the graphics chip has gone. */
+  private waitingIn: HTMLElement | null = null;
 
   private w = 0;
   private h = 0;
@@ -114,7 +118,7 @@ class World {
 
   /** Take part in the world. Returns how to leave it again. */
   join(part: Part) {
-    const m: Member = { part, at: -1, scene: null, ready: false };
+    const m: Member = { part, at: AWAY, scene: null, ready: false };
     this.members.set(part.name, m);
     this.start();
     if (this.broken) {
@@ -265,6 +269,7 @@ class World {
     if (!s) {
       s = new Promise<WorldScene>((done, fail) => {
         this.queue.push({
+          name: part.name,
           order: part.order,
           go: () =>
             new Promise((next) => {
@@ -284,7 +289,9 @@ class World {
     if (this.building) return;
     this.building = true;
     while (this.queue.length) {
-      this.queue.sort((a, b) => a.order - b.order);
+      // what the visitor is looking at comes first, if they were quicker than us
+      const here = (name: string) => Number(this.members.get(name)?.part.locate(window.innerHeight).on ?? false);
+      this.queue.sort((a, b) => here(b.name) - here(a.name) || a.order - b.order);
       await this.queue.shift()!.go();
     }
     this.building = false;
@@ -398,14 +405,20 @@ class World {
     for (const m of this.members.values()) {
       const { on, at } = m.part.locate(vh);
       if (!on) {
-        if (m.at >= 0) m.part.onAway?.();
-        m.at = -1;
+        if (m.at !== AWAY) m.part.onAway?.();
+        m.at = AWAY;
         continue;
       }
-      m.at = m.at < 0 ? at : m.at + (at - m.at) * (1 - Math.pow(m.part.ease, dt));
+      m.at = m.at === AWAY ? at : m.at + (at - m.at) * (1 - Math.pow(m.part.ease, dt));
       active = m;
     }
     this.waited = Boolean(active && !active.ready);
+    const waiting = active && (!active.ready || this.broken) ? active.part.host : null;
+    if (waiting !== this.waitingIn) {
+      this.waitingIn?.removeAttribute('data-waiting');
+      waiting?.setAttribute('data-waiting', '');
+      this.waitingIn = waiting;
+    }
     // the page's own embers rest while the world has fire of its own
     if (Boolean(active) !== this.busy) document.documentElement.toggleAttribute('data-world', (this.busy = Boolean(active)));
     if (active && !isCovered()) this.show(active, dt, raw);

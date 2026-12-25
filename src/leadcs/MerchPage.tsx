@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MERCH_ANNOUNCED } from './data';
+import { useLater } from './hooks/useLater';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import Cursor from './components/Cursor';
 import ScrollProgress from './components/ScrollProgress';
@@ -14,6 +15,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function MerchPage() {
   useSmoothScroll();
+  useLater();
 
   return (
     <>
@@ -32,7 +34,9 @@ export default function MerchPage() {
       <main id="main">
         <Shop />
       </main>
-      <Contact />
+      <div data-far="end">
+        <Contact />
+      </div>
     </>
   );
 }

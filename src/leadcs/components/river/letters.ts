@@ -7,12 +7,16 @@ import { clamp01, ramp, smooth, type Kit, type Models, type Steps } from '../wor
 import { SAND, canvasTexture, sandGround } from './props';
 import outlines from './cinzel.json';
 
-/* LEAD CS 13.0 as an old monument: weathered letters of the same sandstone as everything else here, on a half buried base written
+/* The logo of the conference as an old monument, its L a papyrus column, its A a pyramid and its S a cobra: weathered letters of the same sandstone as everything else here, on a half buried base written
    with hieroglyphs. They stand on two sandbanks that reach out from the shores, with room for the boat between them.
-   The letters are Cinzel by Natanael Gama (SIL Open Font License), cut like the inscriptions it was drawn from. */
+   LEADCS is traced from the logo itself; it is kept in cinzel.json and letters.bin under small letters. The numbers and every other
+   word are Cinzel by Natanael Gama (SIL Open Font License), cut like the inscriptions it was drawn from. */
 
 const font = new Font(outlines as unknown as FontData);
 export const advance = (text: string) => [...text].reduce((n, ch) => n + outlines.glyphs[ch as keyof typeof outlines.glyphs].ha / 1000, 0);
+
+/** The letters of the logo, see above. */
+const LOGO = 'leadcs';
 
 /** The stone behind a letter, a little wider than its face. */
 export const letterBody = (text: string, size: number, depth: number, x: number, z: number) =>
@@ -46,7 +50,7 @@ export function letterStone(kit: Kit, relief: THREE.Texture | null) {
   return { glow, edge, body: edge(rubble.clone()), worn, rubble };
 }
 
-export type Letter = { face: THREE.MeshStandardMaterial; /** Its colour once the sun is on it. */ lit: THREE.Color; order: number; /** Where it stands in the title, for a hand that touches it. */ box: THREE.Box2; /** 1 just after a touch, fading to 0. */ hot: number };
+export type Letter = { face: THREE.MeshStandardMaterial; /** Its colour once the sun is on it. */ lit: THREE.Color; order: number; };
 export type Title = {
   group: THREE.Group;
   /** Middle of the opening the boat sails through. */
@@ -61,7 +65,7 @@ export type Title = {
 /** Top of the base the letters stand on. */
 export const BASE_Y = 1.95;
 
-/** The materials and shapes of the title, shared by dawn and night. */
+/** The materials and shapes of the title. */
 export type TitleParts = { kit: Kit; blocks: THREE.Material; stone: THREE.MeshStandardMaterial; ridges: Models };
 
 export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: TitleParts): Steps<Title> {
@@ -75,7 +79,6 @@ export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: Ti
   };
   const word = function* (text: string, size: number, order: number, sunk = true): Steps<{ at: (x: number, y: number) => void; width: number }> {
     const g = new THREE.Group();
-    const mine: Letter[] = [];
     let x = 0;
     for (const [i, ch] of [...text].entries()) {
       const adv = advance(ch) * size;
@@ -88,19 +91,14 @@ export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: Ti
         old.position.set(x + adv / 2, sunk ? -0.12 - 0.3 * Math.abs(Math.sin(n * 2.4)) : 0, 0);
         old.rotation.set(0, Math.sin(n * 5.3) * 0.035, Math.sin(n * 3.7) * (sunk ? 0.011 : 0.004));
         g.add(old);
-        const letter = { face, lit: worn.color, order: n, box: new THREE.Box2(new THREE.Vector2(x, 0), new THREE.Vector2(x + adv, size * 0.72)), hot: 0 };
-        letters.push(letter);
-        mine.push(letter);
+        letters.push({ face, lit: worn.color, order: n });
       }
       x += adv;
       yield;
     }
     group.add(g);
     /** Sets the word down in the title. */
-    const at = (px: number, y: number) => {
-      g.position.set(px, y, 0);
-      for (const l of mine) l.box.translate(new THREE.Vector2(px, y));
-    };
+    const at = (px: number, y: number) => void g.position.set(px, y, 0);
     return { at, width: x };
   };
   /** A sandbank from the shore to the boat channel, which it slopes into; it dives under the shore at its other end. */
@@ -171,7 +169,7 @@ export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: Ti
   let gapX: number;
   if (!stacked) {
     // one line across the water, with an opening for the boat before 13.0
-    const a = yield* word('LEAD CS', 13.4, 0);
+    const a = yield* word(LOGO, 14.6, 0);
     const b = yield* word(SITE.edition, 13.4, 7);
     const GAP = 11;
     const left = -(a.width + GAP + b.width) / 2;
@@ -187,7 +185,7 @@ export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: Ti
     fallen([[left - 4.5, 3.4, 1.7], [left - 7.4, 5.6, 1.1], [left + 9, 6.4, 0.9], [left + a.width - 9, 6, 1.3], [-left + 3.8, 2.6, 1.9], [-left + 7, 5.2, 1.2], [-left - 8, 6.6, 1]]);
   } else {
     // LEAD CS on a great lintel, 13.0 standing beneath it
-    const a = yield* word('LEAD CS', 8.1, 0, false);
+    const a = yield* word(LOGO, 8.8, 0, false);
     const b = yield* word(SITE.edition, 11.6, 7);
     const span = a.width / 2 + 0.7;
     a.at(-a.width / 2, 14.4);

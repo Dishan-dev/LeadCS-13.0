@@ -205,10 +205,10 @@ export const FACIS: { title: string; copy: string; people: (Person & { role: str
 export type MerchItem = {
   name: string;
   /** The garment in assets/models/merch.bin; its print is assets/merch/<model>.webp. */
-  model: 'tee' | 'hoodie' | 'tote' | 'cap';
+  model: 'tee' | 'bucket' | 'band' | 'sticker';
   note: string;
   /** [front, back], cut out on a transparent background, 880 x 1040. */
-  images: [string, string];
+  images: string[];
   /** Said under its shadow while the merch is still a secret. */
   teaser: string;
   /** Empty: one size. */
@@ -224,12 +224,12 @@ export const priceOf = (m: MerchItem) => (m.price ? rupees(m.price) : 'Price com
 /** PLACEHOLDER: the usual sizes, until the supplier's are known. */
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
-/** PLACEHOLDER designs, printed on stock garments. Swap the pictures in public/assets/merch for the real ones. */
+/** Nothing of the designs is shown before MERCH_ANNOUNCED: only shapes. When it is out, put photos in public/assets/merch and list them in `images`. */
 export const MERCH: MerchItem[] = [
-  { name: 'Prophecy Tee', model: 'tee', note: 'T-shirt', images: ['/assets/merch/tee-front.webp', '/assets/merch/tee-back.webp'], sizes: SIZES, teaser: 'For the games.' },
-  { name: 'Dune Hoodie', model: 'hoodie', note: 'Hoodie', images: ['/assets/merch/hoodie-front.webp', '/assets/merch/hoodie-back.webp'], sizes: SIZES, teaser: 'For the long nights.' },
-  { name: 'Cartouche Tote', model: 'tote', note: 'Tote bag', images: ['/assets/merch/tote-front.webp', '/assets/merch/tote-back.webp'], sizes: [], teaser: 'For everything you bring back.' },
-  { name: 'Sun Disk Cap', model: 'cap', note: 'Cap', images: ['/assets/merch/cap-front.webp', '/assets/merch/cap-back.webp'], sizes: [], teaser: 'For the sun.' },
+  { name: 'LeadCS 13.0 T-shirt', model: 'tee', note: 'T-shirt', images: ['/assets/merch/tee-shadow.webp'], sizes: SIZES, teaser: 'For the games.' },
+  { name: 'LeadCS 13.0 bucket hat', model: 'bucket', note: 'Bucket hat', images: ['/assets/merch/bucket-shadow.webp'], sizes: [], teaser: 'For the desert sun.' },
+  { name: 'LeadCS 13.0 wristband', model: 'band', note: 'Wristband', images: ['/assets/merch/band-shadow.webp'], sizes: [], teaser: 'For everyone who was there.' },
+  { name: 'LeadCS 13.0 sticker card', model: 'sticker', note: 'Sticker card', images: ['/assets/merch/sticker-shadow.webp'], sizes: [], teaser: 'For everything you own.' },
 ];
 
 /* ---------- Intro (Enter gate, night desert prologue, then a "<presenter> presents" page before the hero) ---------- */

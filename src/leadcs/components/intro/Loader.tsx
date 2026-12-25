@@ -56,7 +56,9 @@ export default function Loader() {
   useLayoutEffect(() => {
     if (!ready || prefersReducedMotion() || !root.current) return;
     const ctx = gsap.context(() => {
-      gsap.from('[data-gate-rise]', { opacity: 0, y: 22, duration: 1.3, stagger: 0.14, ease: 'power3.out', delay: 0.55 });
+      gsap.from('[data-gate-rise]', { opacity: 0, y: 22, duration: 1.3, stagger: 0.14, ease: 'power3.out', delay: 0.85 });
+      // it comes from the loading screen, see below
+      if (document.getElementById('boot')) gsap.set('.gate__logo', { opacity: 0 });
     }, root.current);
     return () => ctx.revert();
   }, [ready]);
@@ -175,12 +177,20 @@ export default function Loader() {
       }
       if (!boot) return;
       if (prefersReducedMotion()) return boot.remove();
-      // through the pupil of the eye, into the night in front of the temple
-      gsap
-        .timeline({ onComplete: () => boot.remove() })
-        .to(boot.querySelector('p'), { opacity: 0, duration: 0.25 })
-        .to(boot.querySelector('b'), { scale: 9, transformOrigin: '50% 26%', duration: 1.15, ease: 'power3.in' }, 0)
-        .to(boot, { opacity: 0, duration: 0.55, ease: 'power1.in' }, 0.62);
+      const logo = boot.querySelector('b')!;
+      const place = root.current?.querySelector('.gate__logo')?.getBoundingClientRect();
+      const from = logo.getBoundingClientRect();
+      const tl = gsap.timeline({ onComplete: () => boot.remove() }).to(boot.querySelector('p'), { opacity: 0, duration: 0.25 });
+      if (fromInside || !place?.width) {
+        tl.to(logo, { scale: 1.08, duration: 0.8, ease: 'power2.in' }, 0).to(boot, { opacity: 0, duration: 0.6, ease: 'power1.inOut' }, 0.2);
+        return;
+      }
+      // the night lifts, and the logo goes to its place over the gate
+      const goal = { x: place.x + place.width / 2 - from.x - from.width / 2, y: place.y + place.height / 2 - from.y - from.height / 2, scale: place.width / from.width };
+      tl.to(logo, { ...goal, duration: 1.15, ease: 'power3.inOut' }, 0.1)
+        .to(boot, { '--dark': 0, duration: 0.95, ease: 'power1.inOut' }, 0.2)
+        .fromTo('.gate__logo', { opacity: 0 }, { opacity: 1, duration: 0.35 }, 1.05)
+        .to(boot, { opacity: 0, duration: 0.4, ease: 'none' }, 1.15);
     };
     const tick = () => {
       // timed by the clock, not by frames, so a slow device never stalls it
@@ -241,7 +251,7 @@ export default function Loader() {
       handOver();
     });
     setTimeout(handOver, 4000); // in case the scene never answers
-    gsap.to(el.querySelectorAll('[data-gate-rise]'), { opacity: 0, y: -18, duration: 0.6, ease: 'power2.in', stagger: 0.05 });
+    gsap.to(el.querySelectorAll('[data-gate-rise], .gate__logo'), { opacity: 0, y: -18, duration: 0.6, ease: 'power2.in', stagger: 0.05 });
     emit('hot', false);
     emit('open');
   };
@@ -277,7 +287,6 @@ export default function Loader() {
           <span className="pl-[0.42em]">{INTRO.presenter}</span>
         </p>
         <img
-          data-gate-rise
           src={SITE.logoLarge}
           srcSet={`${SITE.logoLarge.replace('.webp', '-phone.webp')} 912w, ${SITE.logoLarge} 1464w`}
           sizes="(max-width: 700px) 76vw, 640px"
@@ -295,7 +304,7 @@ export default function Loader() {
             onClick={enter}
             onPointerEnter={() => emit('hot', true)}
             onPointerLeave={() => emit('hot', false)}
-            className="hero-gold"
+            className="hero-gold gate__enter"
           >
             <GoldFace>Enter the temple</GoldFace>
           </button>

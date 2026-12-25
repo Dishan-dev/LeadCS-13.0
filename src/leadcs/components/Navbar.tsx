@@ -116,6 +116,8 @@ export default function Navbar({ currentPage = 'home', children }: { currentPage
       const y = window.scrollY;
       const step = y - last;
       last = y;
+      // the first screen says the name and has the button itself; the header has both once the visitor has left it
+      if (currentPage === 'home') header.toggleAttribute('data-first', y < window.innerHeight * 0.75);
       if (y < 60) show();
       else {
         run = Math.sign(step) === Math.sign(run) ? run + step : step;
@@ -126,13 +128,14 @@ export default function Navbar({ currentPage = 'home', children }: { currentPage
       const words = faq();
       header.toggleAttribute('data-shade', Boolean(words && words.getBoundingClientRect().top < window.innerHeight * 0.45));
     };
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     header.addEventListener('focusin', show);
     return () => {
       window.removeEventListener('scroll', onScroll);
       header.removeEventListener('focusin', show);
     };
-  }, []);
+  }, [currentPage]);
 
   useEffect(() => {
     if (!open) {
@@ -186,7 +189,7 @@ export default function Navbar({ currentPage = 'home', children }: { currentPage
   };
 
   return (
-    <header ref={headerRef} data-site-nav className="pointer-events-none site-nav fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
+    <header ref={headerRef} data-site-nav data-first={currentPage === 'home' ? '' : undefined} className="pointer-events-none site-nav fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
       <nav aria-label="Primary" className="relative flex h-20 w-full items-center justify-between px-3.5 sm:px-5 md:h-24 md:px-10 lg:px-12">
         <a
           href={hrefFor('home')}

@@ -7,7 +7,7 @@ import { WorldScene, type Gear } from '../world/World';
 /* ------------------------------------------------------------------
    Evening: the last scene. The sun goes down behind the questions, then
    it is lantern night: the same river, the same boat and the
-   same letters as at dawn, now lit by lanterns. A blank one stands on
+   letters of the name, lit by lanterns. A blank one stands on
    the prow for the visitor to light; its light then spreads across the
    water and the sky.
    Designed and built by Dishan (github.com/Dishan-dev/LeadCS-13.0);
@@ -212,7 +212,7 @@ export class NightScene extends WorldScene {
     this.boat.rotation.set(Math.sin(t * 0.8) * 0.012, 0, lean);
     camera.position.set(-lean * 3, 3.15 + Math.sin(t * 1.1 + 0.4) * 0.06 + e * 1.1, this.boat.position.z + 2.6);
     // the letters sink lower while the two contacts have the screen
-    camera.lookAt(0, (this.tall ? 29 : THREE.MathUtils.lerp(15, 21, dark)) + (this.tall ? 34 : 29) * dark * (1 - this.present) - e * (this.tall ? 39 : 20.5 + 4.5 * clamp01((780 - window.innerHeight) / 130)), LETTERS_Z); // on a low screen the words need more room under the letters
+    camera.lookAt(0, (this.tall ? 29 : THREE.MathUtils.lerp(15, 21, dark)) + (this.tall ? 34 : 29) * dark * (1 - this.present) - e * (this.tall ? 39 + 5 * clamp01((770 - window.innerHeight) / 120) : 20.5 + 4.5 * clamp01((780 - window.innerHeight) / 130)), LETTERS_Z); // on a low screen the words need more room under the letters
     camera.rotateY(-mouse.x * 0.045);
     camera.rotateX(mouse.y * 0.02);
     camera.rotateZ(lean * 0.4);

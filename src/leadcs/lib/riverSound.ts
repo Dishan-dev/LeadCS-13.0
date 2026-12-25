@@ -100,25 +100,6 @@ function bubble(c: AudioContext, at: number) {
   o.stop(at + len + 0.02);
 }
 
-/** The note of one of the great letters: a plucked string, in an old scale of the Nile (hijaz on D). Silent while the sound is off. */
-const SCALE = [0, 1, 4, 5, 7, 8, 10, 12, 13, 16];
-export function pluck(n: number) {
-  if (!ctx || ctx.state !== 'running' || !isMusicOn()) return;
-  const now = ctx.currentTime;
-  const f = 293.66 * 2 ** (SCALE[n % SCALE.length] / 12);
-  const g = new GainNode(ctx, { gain: 0 });
-  g.gain.setValueAtTime(0, now);
-  g.gain.linearRampToValueAtTime(0.22, now + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
-  g.connect(tone);
-  for (const [times, level] of [[1, 1], [2, 0.34], [3.01, 0.12]]) {
-    const o = new OscillatorNode(ctx, { type: 'triangle', frequency: f * times });
-    o.connect(new GainNode(ctx, { gain: level })).connect(g);
-    o.start(now);
-    o.stop(now + 2.3);
-  }
-}
-
 let nextLap = 0;
 function schedule() {
   const c = ctx!;

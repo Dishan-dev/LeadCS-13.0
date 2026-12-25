@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CalendarPlus, Play } from 'lucide-react';
-import { AGENDA, HIGHLIGHTS, PAGES, SITE } from '../../data';
+import { CalendarPlus, ChevronDown, Play } from 'lucide-react';
+import { AGENDA, HIGHLIGHTS, SITE } from '../../data';
 import { setAway } from '../../lib/motion';
 import { FACTS, STATEMENT, WELCOME } from '../About';
 import AftermovieModal from '../AftermovieModal';
 import GoldButton from '../GoldButton';
-import { pluck, prepareRiverSound, setRiver } from '../../lib/riverSound';
+import { prepareRiverSound, setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld, rushWorld } from '../world/can';
 import { Caption, Marker, captionsIn, walkWithFocus } from '../world/route';
 import type { RiverScene } from './RiverScene';
-import { AT_ABOUT, AT_DAY, AT_GAP, AT_GATE, AT_OBELISK, AT_TITLE, AT_VEIL, AT_VEIL_END, RIVER } from './path';
+import { AT_ABOUT, AT_DAY, AT_GATE, AT_MAP, AT_OBELISK, AT_VEIL, AT_VEIL_END, RIVER } from './path';
 
 /** One day's agenda once it is known, and until then a line of text. */
 function Sessions({ of: day, children }: { of: (typeof AGENDA)[number]; children: ReactNode }) {
@@ -25,12 +25,13 @@ function Sessions({ of: day, children }: { of: (typeof AGENDA)[number]; children
   );
 }
 
-/** The landing scene and the voyage down the Nile: title, About, dates, the clock, what is waiting and the aftermovie, in one 3D scene. */
+/** The landing scene and the voyage down the Nile: the map, About, dates, the clock, what is waiting and the aftermovie, in one 3D scene. */
 export default function River({ onFail }: { onFail: () => void }) {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const play = useRef<HTMLButtonElement>(null);
+  const shade = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [landed, setLanded] = useState(false);
   const [film, setFilm] = useState(false);
@@ -54,6 +55,8 @@ export default function River({ onFail }: { onFail: () => void }) {
       },
       onFrame: (at) => {
         showCaptions(at);
+        // words lie on it later; the map must not go dark
+        shade.current!.style.opacity = (0.3 + 0.7 * clamp01(at * 1.6)).toFixed(2);
         const hall = clamp01((at - AT_GATE) / 0.8);
         setRiver('river', 1 - 0.38 * hall, hall);
         const spot = scene?.veilOnScreen();
@@ -87,19 +90,12 @@ export default function River({ onFail }: { onFail: () => void }) {
 
     const overVeil = (e: PointerEvent | MouseEvent) =>
       !(e.target as Element).closest('a, button') && Boolean(scene?.overVeil((e.clientX / st.clientWidth) * 2 - 1, 1 - (e.clientY / st.clientHeight) * 2));
-    /** The great letters answer a hand with light, and with a note when the sound is on. */
-    const onTouch = (e: PointerEvent) => {
-      const n = scene?.touch((e.clientX / st.clientWidth) * 2 - 1, 1 - (e.clientY / st.clientHeight) * 2) ?? -1;
-      if (n >= 0) pluck(n);
-    };
     const onMove = (e: PointerEvent) => {
-      onTouch(e);
       if (overVeil(e)) st.dataset.cursor = 'play';
       else delete st.dataset.cursor;
     };
     const onClick = (e: MouseEvent) => overVeil(e) && setFilm(true);
     st.addEventListener('pointermove', onMove, { passive: true });
-    st.addEventListener('pointerdown', onTouch, { passive: true });
     st.addEventListener('click', onClick);
     const unfollow = walkWithFocus(el, st, RIVER);
     return () => {
@@ -107,7 +103,6 @@ export default function River({ onFail }: { onFail: () => void }) {
       unfollow();
       window.removeEventListener('leadcs:landed', onLanded);
       st.removeEventListener('pointermove', onMove);
-      st.removeEventListener('pointerdown', onTouch);
       st.removeEventListener('click', onClick);
     };
   }, [onFail]);
@@ -115,34 +110,32 @@ export default function River({ onFail }: { onFail: () => void }) {
   return (
     <>
       <section ref={root} aria-label={`${SITE.name} ${SITE.edition}: down the Nile`} className="voyage hero-under-prologue" style={{ height: `calc(${RIVER.length}svh + 100lvh)` }}>
-        <Marker id="home" route={RIVER} from={AT_TITLE} to={AT_GAP} />
+        <Marker id="home" route={RIVER} from={AT_MAP} to={AT_MAP + 0.4} />
         <Marker id="about" route={RIVER} from={AT_ABOUT} to={AT_VEIL_END} />
 
         <div ref={stage} className="voyage__stage">
           <div ref={host} className="world" />
-          <div aria-hidden="true" className="voyage__shade" />
+          <div ref={shade} aria-hidden="true" className="voyage__shade" />
           {/* the light at the end of the corridor turns out to be mist on the river */}
           <div role="status" className="voyage__mist" data-lifted={landed && ready ? '' : undefined}>
             {landed && !ready && <p>The sun is rising</p>}
           </div>
 
           <div className="voyage__words">
-            <Caption from={AT_TITLE} className="voyage__title">
-              {/* the giant letters say this in 3D */}
-              <h1 className="sr-only">Lead CS {SITE.edition}</h1>
-              <p className="hero-tagline">{SITE.tagline}</p>
-              <p className="voyage__what">The two-day leadership conference of {SITE.org}</p>
-              <div className="hero-actions">
-                <GoldButton href={SITE.registerUrl}>Register now</GoldButton>
-                <a href={PAGES.merch} className="hero-onyx">
-                  <span aria-hidden="true" className="hero-onyx__rim" />
-                  <span aria-hidden="true" className="hero-onyx__body" />
-                  <span className="hero-onyx__label">Merch</span>
-                </a>
+            <Caption from={AT_MAP} className="opening">
+              <h1 className="opening__name">
+                <span className="sr-only">Lead CS {SITE.edition}</span>
+              </h1>
+              <p className="opening__tagline">{SITE.tagline}</p>
+              <p className="opening__dates">13&ndash;14 February 2027</p>
+              <p className="sr-only">The two-day leadership conference of {SITE.org}.</p>
+              <div className="opening__action">
+                <GoldButton href={SITE.registerUrl} data-at={AT_MAP}>Register now</GoldButton>
               </div>
-              <p className="voyage__cue">
-                <span className="voyage__short">Leadership conference · </span>
-                {SITE.dates} · Scroll to set sail</p>
+              <p className="opening__cue">
+                Scroll to set sail
+                <ChevronDown size={20} aria-hidden="true" />
+              </p>
             </Caption>
 
             <Caption from={AT_ABOUT} className="voyage__text voyage__text--wide">
