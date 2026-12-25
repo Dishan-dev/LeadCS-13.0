@@ -66,7 +66,6 @@ export const NAV = [
   { id: 'about', label: 'About' },
   { id: 'gallery', label: 'Gallery' },
   { id: 'merch', label: 'Merch' },
-  { id: 'faq', label: 'FAQ' },
   { id: 'team', label: 'Conference Team' },
   { id: 'contact', label: 'Contact' },
 ] as const;
@@ -263,32 +262,3 @@ export const VENUE = {
   teaser: 'It is somewhere on this island. Keep the two days free, and we will tell you where to go.',
   dates: 'February 13 & 14, check-in at 8:00 AM',
 };
-
-export type FaqItem = { q: string; a: string };
-
-export const FAQS: FaqItem[] = [
-  {
-    q: 'Who can join LeadCS 13.0?',
-    a: 'Every AIESEC in CS member, and any University of Moratuwa undergraduate ready to step up and lead. No prior experience needed, just the will to show up and take part.',
-  },
-  {
-    q: 'What does my registration cover?',
-    a: 'Almost everything. Your stay is covered, and so are your meals: lunch and dinner on Day 1, breakfast and lunch on Day 2. Every session and activity is included too. The only extras are merch and a small transport fee.',
-  },
-  {
-    q: 'What should I pack?',
-    a: 'Three essentials: swimwear, clothes you can move freely in for the OBT games, and an outfit for the theme party. Come ready to get active by day and dress up by night.',
-  },
-  {
-    q: 'How do merch pre‑orders work?',
-    a: 'Pre-orders are not open yet. When they open, you will pick your pieces and sizes in a form, and the Organizing Committee will confirm payment and pickup with you before the conference.',
-  },
-  {
-    q: 'Are accommodation and transport arranged?',
-    a: 'Yes, both are taken care of. Accommodation comes with your registration, and transport is organized for all delegates for a small additional fee.',
-  },
-  {
-    q: 'Who do I contact with questions?',
-    a: 'Ask Methmi or Aaqilah, our Vice Presidents for Delegate Experience. Their numbers and emails are just below.',
-  },
-];

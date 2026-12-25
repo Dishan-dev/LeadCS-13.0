@@ -18,7 +18,7 @@ let struck = false;
 
 /** Tells the night where the visitor is: their lantern is lit by them, or once they scroll on without it. */
 export const tellNight = (night: NightScene, r: DOMRect, vh: number) => {
-  // back at the questions the lantern is blank again
+  // back at the sunset the lantern is blank again
   if (r.top > vh * 1.4) struck = false;
   else if (risen(r, vh) > LIT_BY) struck = true;
   night.present = clamp01((vh * 0.6 - r.top) / (vh * 0.35));
@@ -80,6 +80,8 @@ export default function Contact({ shared = false }: { shared?: boolean }) {
     const light = blank?.querySelector('button');
     for (const node of [blank, ui, base]) if (node) setAway(node, true);
     let here = 0;
+    /** How far the sound button has to step up. */
+    let lifted = '';
     const tick = () => {
       const r = scene.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
@@ -89,6 +91,7 @@ export default function Contact({ shared = false }: { shared?: boolean }) {
         node.style.opacity = o.toFixed(3);
         node.style.transform = `translateY(${((1 - o) * 46).toFixed(1)}px)`;
         setAway(node, o < 0.01);
+        return o;
       };
       if (blank) {
         const on = !struck && p < LIT_BY && r.top < window.innerHeight * 0.06;
@@ -99,7 +102,8 @@ export default function Contact({ shared = false }: { shared?: boolean }) {
       }
       show(ui, 0.5, 0.2);
       // last of all, the links rise into the foot of the same screen: the page ends here
-      show(base, 0.8, 0.16);
+      const foot = `${Math.round(show(base, 0.8, 0.16) * base.offsetHeight)}px`;
+      if (foot !== lifted) document.documentElement.style.setProperty('--foot', (lifted = foot));
     };
     gsap.ticker.add(tick);
     const unfollow = followFocus(scene, (el) => (el === blank ? window.scrollY + scene.getBoundingClientRect().top + 2 : document.documentElement.scrollHeight));

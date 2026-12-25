@@ -5,7 +5,7 @@ import { UNMIRRORED, builder, clamp01, live, placed, rnd, smooth, type Steps } f
 import { WorldScene, type Gear } from '../world/World';
 
 /* ------------------------------------------------------------------
-   Evening: the last scene. The sun goes down behind the questions, then
+   Evening: the last scene. The sun goes down on the river, then
    it is lantern night: the same river, the same boat and the
    letters of the name, lit by lanterns. A blank one stands on
    the prow for the visitor to light; its light then spreads across the
@@ -31,7 +31,7 @@ export class NightScene extends WorldScene {
   called = false;
   /** 0 while other words fill the screen, 1 on the last one: the lantern waits for that. */
   present = 1;
-  /** All lanterns together: they go out again when the visitor walks back to the questions. */
+  /** All lanterns together: they go out again when the visitor walks back to the sunset. */
   private burn = 0;
   /** Seconds since the first lantern was lit, or -1. */
   private lit = -1;

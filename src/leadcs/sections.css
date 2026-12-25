@@ -51,7 +51,7 @@
     background: linear-gradient(180deg, rgb(10, 6, 4) 0%, rgba(10, 6, 4, 0.99) 42%, rgba(10, 6, 4, 0.64) 63%, rgba(10, 6, 4, 0.18) 86%, transparent 100%);
   }
 }
-/* at the questions and the contacts titles pass close behind the menu */
+/* at the contacts titles pass close behind the menu */
 .site-nav::after {
   content: '';
   position: absolute;
@@ -233,14 +233,88 @@
 .site-nav[data-gone] .nav-join::before {
   animation-play-state: paused;
 }
+/* on a phone too, between a smaller logo and the menu */
 @media (max-width: 639px) {
-  .nav-join:not(.nav-join--card) {
+  .nav-home img {
+    height: 31px;
+  }
+  .nav-join.hero-gold:not(.nav-join--card) {
+    height: 44px;
+    margin: 0 0.5rem 0 0;
+    padding: 0 1rem 0 calc(1rem + 0.08em);
+    font-size: 12.5px;
+    letter-spacing: 0.08em;
+  }
+}
+/* no room for it: it is in the menu */
+@media (max-width: 339px) {
+  .nav-join.hero-gold:not(.nav-join--card) {
     display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .nav-join::before {
     animation: none;
+  }
+}
+/* the sound of the whole site, in the corner */
+.sound {
+  position: fixed;
+  z-index: 55;
+  right: 22px;
+  bottom: calc(22px + var(--foot, 0px));
+  display: inline-flex;
+  height: 52px;
+  min-width: 52px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 13px;
+  border: 1.5px solid #d9a544;
+  border-radius: 999px;
+  color: #ffd98a;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 220, 160, 0.16), transparent 60%), rgba(20, 11, 7, 0.9);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 18px rgba(255, 176, 60, 0.28);
+  transition: color 0.3s ease, box-shadow 0.3s ease, opacity 0.7s ease;
+}
+.sound[aria-pressed='false'] {
+  color: #cdb48a;
+  border-color: rgba(217, 165, 68, 0.6);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+.sound__word {
+  max-width: 0;
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  transition: max-width 0.45s var(--ease-expo), margin 0.45s var(--ease-expo);
+}
+@media (hover: hover) {
+  .sound:hover {
+    color: #fff0c4;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 26px rgba(255, 190, 80, 0.6);
+  }
+  .sound:hover .sound__word {
+    max-width: 6rem;
+    margin-left: 0.55rem;
+  }
+}
+.sound:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: 3px;
+}
+.sound:focus-visible .sound__word {
+  max-width: 6rem;
+  margin-left: 0.55rem;
+}
+@media (max-width: 700px) {
+  .sound {
+    right: 12px;
+    bottom: calc(12px + var(--foot, 0px));
+    height: 48px;
+    min-width: 48px;
+    padding: 0 11px;
   }
 }
 .nav-bare {
@@ -824,118 +898,6 @@
   }
   .island__copy {
     width: 100%;
-  }
-}
-
-/* ---------- FAQ: questions cut in stone ---------- */
-.asked {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-  gap: clamp(24px, 5vw, 90px);
-  align-items: center;
-  min-height: 100svh;
-  padding: 100px var(--pad) 40px;
-  background: var(--color-night);
-}
-.asked__title {
-}
-.asked__wall {
-  --x: 50%;
-  --y: -200px;
-  position: relative;
-  background: linear-gradient(180deg, rgba(16, 8, 4, 0.62), rgba(12, 6, 3, 0.82)), url('/assets/tomb/old_sandstone_02_diff.webp') center / 620px;
-  box-shadow: inset 0 1px 0 rgba(255, 222, 160, 0.4), inset 0 -20px 40px rgba(0, 0, 0, 0.5), 0 40px 80px -30px #000;
-}
-.asked__wall::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(340px circle at var(--x) var(--y), rgba(255, 168, 72, 0.3), rgba(255, 130, 40, 0.08) 55%, transparent 100%);
-  opacity: 0;
-  transition: opacity 0.5s ease;
-}
-.asked__wall:hover::before {
-  opacity: 1;
-}
-.asked__row {
-  position: relative;
-  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 216, 150, 0.14);
-}
-.asked__row button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: clamp(13px, 2.2svh, 24px) clamp(18px, 2.4vw, 38px);
-  text-align: left;
-  font-family: var(--font-monument);
-  font-weight: 700;
-  font-size: clamp(1.12rem, min(1.55vw, 3svh), 1.6rem);
-  line-height: 1.2;
-  color: #e8c98f;
-  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 220, 160, 0.16);
-  transition: color 0.4s ease, text-shadow 0.4s ease, padding 0.6s var(--ease-expo);
-}
-.asked__row button:hover,
-.asked__row button:focus-visible,
-.asked__row[data-open] button {
-  color: #ffe4a6;
-  text-shadow: 0 0 22px rgba(255, 170, 60, 0.75), 0 0 48px rgba(255, 120, 26, 0.4);
-}
-.asked__row button:hover {
-  padding-left: clamp(26px, 3.2vw, 54px);
-}
-.asked__mark {
-  position: relative;
-  flex: none;
-  width: 20px;
-  height: 20px;
-}
-.asked__mark::before,
-.asked__mark::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 9px;
-  height: 2px;
-  background: currentColor;
-  transition: rotate 0.6s var(--ease-expo);
-}
-.asked__mark::after {
-  rotate: 90deg;
-}
-.asked__row[data-open] .asked__mark::after {
-  rotate: 0deg;
-}
-.asked__answer {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows 0.65s var(--ease-expo), opacity 0.45s ease;
-}
-.asked__row[data-open] .asked__answer {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-.asked__answer p {
-  overflow: hidden;
-  max-width: 62ch;
-  padding: 0 clamp(18px, 2.6vw, 42px);
-  font-size: clamp(1.08rem, 1.25vw, 1.22rem);
-  line-height: 1.6;
-  color: #f0dfbf;
-}
-.asked__answer p::after {
-  content: '';
-  display: block;
-  height: clamp(14px, 2.4svh, 26px);
-}
-@media (max-width: 860px) {
-  .asked {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -2294,6 +2256,11 @@
 .evening .world[data-waiting] {
   background: #0a0605 url('/assets/posters/night.webp') center / cover;
 }
+@media (max-aspect-ratio: 4/5) {
+  .evening .world[data-waiting] {
+    background: #0a0605 url('/assets/posters/night-tall.webp') center top / cover;
+  }
+}
 .voyage__stage {
   position: sticky;
   top: 0;
@@ -2616,7 +2583,7 @@
   }
 }
 
-/* Evening: one scene behind the questions and the last screen (night/Evening.tsx). It starts where the temple's light ends. */
+/* Evening: one scene behind the sunset, the contacts and the last screen (night/Evening.tsx). It starts where the temple's light ends. */
 .evening {
   position: relative;
   z-index: 2;
@@ -2635,205 +2602,9 @@
 .ending--shared {
   background: none;
 }
-.tablets {
-  position: relative;
-  overflow-x: clip; /* the tablets' shadows reach past the edge of a phone */
-  padding: 100svh var(--pad) 60svh;
-}
-.tablets__anchor {
-  position: absolute;
-  inset: 100svh 0 0;
-  scroll-margin-top: 96px; /* the heading stops under the top bar */
-  pointer-events: none;
-}
-.tablets__in > .section-title,
-.tablets__in > p {
-  text-align: center;
-  text-shadow: 0 2px 18px rgba(50, 10, 4, 0.75);
-}
-.tablets__in > .section-title .metal-gold {
-  text-shadow: none;
-}
-.tablets__in > .section-title {
-  filter: drop-shadow(0 1px 2px rgba(40, 10, 2, 0.7)) drop-shadow(0 2px 14px rgba(40, 10, 2, 0.6));
-}
-.tablets__in > p {
-  margin-top: 0.5rem;
-  font-weight: 600;
-  font-size: clamp(1.05rem, 1.25vw, 1.2rem);
-  color: #fff0d2;
-}
-.tablets ul {
-  display: grid;
-  gap: 26px;
-  max-width: 1500px;
-  margin: clamp(20px, 3.6svh, 40px) auto 0;
-}
-@media (min-width: 700px) {
-  .tablets ul {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-@media (max-width: 1099px) {
-  /* no empty sky between the last tablet and the two people to ask */
-  .tablets {
-    padding-bottom: 30svh;
-  }
-}
-/* all six on one screen, which stays while the sun goes down */
-@media (min-width: 1100px) {
-  .tablets ul {
-    grid-template-columns: repeat(3, 1fr);
-    gap: clamp(16px, 2.6svh, 28px) clamp(20px, 2vw, 34px);
-  }
-}
-@media (min-width: 1100px) and (min-height: 660px) {
-  .tablets {
-    height: 330svh;
-    padding-bottom: 0;
-  }
-  .tablets__anchor {
-    scroll-margin-top: 0;
-  }
-  .tablets__in {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    padding: 76px 0 20px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-  .tablets__in > .section-title {
-    font-size: clamp(2rem, min(4vw, 7.4svh), 4rem);
-  }
-}
-.tablet-shadow {
-  will-change: transform;
-  position: relative;
-  display: flex;
-  isolation: isolate;
-}
-/* thickness, shadow and the light on the edges are plain gradients: cheaper to paint than blurred shadows */
-.tablet-shadow::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: #5b2d18;
-  clip-path: var(--chip);
-  transform: translateY(3px);
-}
-.tablet-shadow::before {
-  content: '';
-  position: absolute;
-  inset: 8px -38px -48px;
-  z-index: -1;
-  background: radial-gradient(closest-side, rgba(20, 4, 6, 0.62) 58%, rgba(20, 4, 6, 0.3) 80%, transparent);
-}
-.tablet {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  color: #32150a;
-  text-shadow: 0 1px 0 rgba(255, 214, 158, 0.6);
-  clip-path: var(--chip);
-  background:
-    linear-gradient(180deg, rgba(255, 226, 176, 0.75) 2px, transparent 5px),
-    linear-gradient(90deg, rgba(255, 210, 150, 0.25), transparent 8px),
-    linear-gradient(0deg, rgba(60, 20, 8, 0.5), rgba(60, 20, 8, 0.2) 10px, transparent 20px),
-    linear-gradient(270deg, rgba(60, 20, 8, 0.4), transparent 14px),
-    linear-gradient(165deg, rgba(255, 196, 122, 0.5), rgba(196, 98, 46, 0.3) 55%, rgba(92, 34, 20, 0.5)),
-    url('/assets/tomb/tablet.webp') center / 520px;
-}
-/* chipped by time, each in its own way */
-.tablet--1 { --chip: polygon(0 14px, 9px 4px, 26px 0, 62% 0, 64% 5px, 67% 1px, calc(100% - 16px) 0, 100% 12px, 100% 58%, calc(100% - 6px) 61%, 100% 65%, 100% calc(100% - 26px), calc(100% - 12px) calc(100% - 9px), calc(100% - 34px) 100%, 14px 100%, 0 calc(100% - 10px), 0 36%, 5px 33%, 0 30%); }
-.tablet--2 { --chip: polygon(0 8px, 12px 0, 28% 0, 30% 6px, 33% 0, calc(100% - 38px) 0, calc(100% - 20px) 9px, 100% 30px, 100% calc(100% - 12px), calc(100% - 10px) 100%, 58% 100%, 56% calc(100% - 6px), 53% 100%, 28px 100%, 8px calc(100% - 7px), 0 calc(100% - 24px), 0 70%, 6px 67%, 0 64%); }
-.tablet--3 { --chip: polygon(0 28px, 10px 10px, 32px 0, calc(100% - 12px) 0, 100% 10px, 100% 34%, calc(100% - 7px) 37%, 100% 41%, 100% calc(100% - 14px), calc(100% - 14px) 100%, 36% 100%, 34% calc(100% - 5px), 30% 100%, 12px 100%, 0 calc(100% - 16px)); }
-.tablet h3 {
-  flex: 1;
-}
-.tablet__question {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  align-items: center;
-  gap: 1rem;
-  padding: clamp(14px, 2.4svh, 24px) 24px clamp(10px, 1.6svh, 16px);
-  text-align: left;
-  font-family: var(--font-monument);
-  font-weight: 700;
-  font-size: clamp(1.15rem, 1.25vw, 1.35rem);
-  line-height: 1.25;
-  text-wrap: balance;
-  outline-offset: -8px;
-}
-/* the whole tablet can be pressed; once open, only the question, so the answer can be selected */
-.tablet__question[aria-expanded='false']::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.tablet__question:focus-visible {
-  outline: 3px solid #7a2a10;
-  border-radius: 14px;
-}
-.tablet__sign {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 42px;
-  height: 54px;
-  border-radius: 21px;
-  font-family: 'Noto Sans Egyptian Hieroglyphs', serif;
-  font-weight: 400;
-  font-size: 25px;
-  line-height: 1;
-  color: #ffd27a;
-  text-shadow: 0 1px 2px rgba(20, 6, 2, 0.9);
-  background: #1d4a5c;
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6), 0 0 0 3px #d9983a, 0 2px 0 3px rgba(255, 226, 176, 0.55);
-}
-.tablet__niche {
-  position: relative;
-  display: grid;
-  align-items: center;
-  min-height: 118px;
-  margin: 0 18px 20px;
-  border-radius: 5px;
-  background:
-    linear-gradient(180deg, rgba(50, 16, 6, 0.6), rgba(50, 16, 6, 0.22) 6px, transparent 13px),
-    linear-gradient(90deg, rgba(50, 16, 6, 0.4), transparent 8px),
-    linear-gradient(270deg, rgba(50, 16, 6, 0.4), transparent 8px),
-    rgba(255, 216, 156, 0.4);
-  box-shadow: 0 1px 0 rgba(255, 224, 176, 0.65);
-}
-.tablet__niche p {
-  padding: clamp(10px, 1.7svh, 18px) 18px;
-  font-weight: 600;
-  font-size: 1rem;
-  line-height: 1.5;
-  visibility: hidden;
-  transition: visibility 0s 1s;
-}
-.tablet__niche p[data-open] {
-  visibility: visible;
-  transition-delay: 0s;
-}
-.tablet__sand {
-  position: absolute;
-  inset: -7px;
-  width: calc(100% + 14px);
-  height: calc(100% + 14px);
-  font-family: var(--font-monument);
-  pointer-events: none;
-}
-@media (hover: hover) {
-  .tablet:hover .tablet__question[aria-expanded='false'] {
-    color: #6d1f08;
-  }
+/* the temple's light dissolves over the first screen of it; then the sun goes down */
+.sunset {
+  height: 165svh;
 }
 /* the 3D letters carry the name; the invitation stands beneath them */
 @media (min-aspect-ratio: 1/1) {
