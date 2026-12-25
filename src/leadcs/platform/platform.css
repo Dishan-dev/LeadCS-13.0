@@ -8,10 +8,10 @@
     url('/assets/tomb/old_sandstone_02_diff.webp') top center / 640px;
 }
 .nav-home { display: inline-flex; min-height: 48px; align-items: center; }
-.nav-home img { width: auto; height: clamp(50px, 7.2svh, 64px); filter: drop-shadow(0 2px 8px rgba(10, 4, 2, 0.75)); transition: filter 0.4s ease; }
+.nav-home img { width: auto; height: clamp(38px, 5.2svh, 46px); filter: drop-shadow(0 2px 8px rgba(10, 4, 2, 0.75)); transition: filter 0.4s ease; }
 .nav-home:hover img { filter: drop-shadow(0 0 14px rgba(255, 176, 66, 0.85)) brightness(1.08); }
 .nav-home:focus-visible { outline: 2px solid #ffd98a; outline-offset: 3px; }
-@media (min-width: 2100px) and (min-height: 1000px) { .nav-home img { height: 88px; } }
+@media (min-width: 2100px) and (min-height: 1000px) { .nav-home img { height: 66px; } }
 
 /* ---------- the chamber: dark sandstone, one torch ---------- */
 .chamber {
