@@ -1,9 +1,9 @@
 /**
- * Whoever comes to the home page from the Gallery, Team or Merch page is inside already: the gate and the corridor are left
+ * Whoever comes to the home page from the Gallery, Team, Merch or Register page is inside already: the gate and the corridor are left
  * out for them. The other pages leave a note for it, which is good for one visit, so a refresh starts at the gate again.
  */
 const KEY = 'leadcs-inside';
-const elsewhere = /team|gallery|merch/.test(window.location.pathname);
+const elsewhere = /team|gallery|merch|register/.test(window.location.pathname);
 
 export const fromInside = (() => {
   try {
