@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
-import { FACIS, OCP, OC_TEAMS, type Person } from '../data';
+import { FACIS, MANAGERS, OCP, OC_TEAMS, type Person } from '../data';
 import Portrait from './Portrait';
 import { isFinePointer, prefersReducedMotion } from '../lib/motion';
 
@@ -13,11 +13,13 @@ function rows(perRow: number[]) {
 }
 const WIDE = rows([10, 8, 6]);
 const NARROW = rows([6, 6, 6, 4, 2]);
+/** Upright tablets have the height for it too. */
+const isWide = () => window.innerWidth >= 760 && window.innerWidth > window.innerHeight;
 
 function Crowd() {
-  const [wide, setWide] = useState(() => window.innerWidth >= 760);
+  const [wide, setWide] = useState(isWide);
   useEffect(() => {
-    const on = () => setWide(window.innerWidth >= 760);
+    const on = () => setWide(isWide());
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
@@ -115,12 +117,16 @@ export default function Team() {
           .from(f.querySelectorAll('[data-char]'), { yPercent: 118, rotate: 12, duration: 1, ease: 'expo.out', stagger: 0.028 }, 0.42)
           .from(f.querySelector('[data-role]'), { clipPath: 'inset(0% 100% 0% 0%)', duration: 0.8, ease: 'power3.inOut' }, 0.62);
         if (!disc) return;
+        // the glow comes up with the disc: no empty suns before that
+        tl.fromTo(f, { '--glow': 0 }, { '--glow': 1, duration: 1.1, ease: 'power2.out' }, 0.1);
         tl.from(disc, { scale: 0, rotate: -140, duration: 1.5, ease: 'expo.out' }, 0);
         // disc and person travel at different speeds, so the figure stands clear of the wall
         gsap.fromTo(disc, { y: () => f.offsetWidth * 0.08 }, { y: () => f.offsetWidth * -0.08, ease: 'none', scrollTrigger: { trigger: f, start: 'top bottom', end: 'bottom top', scrub: true } });
       });
 
-      gsap.from('[data-faci]', { yPercent: 22, rotateY: -38, opacity: 0, duration: 1.4, ease: 'expo.out', stagger: 0.09, scrollTrigger: { trigger: '[data-facis]', start: 'top 70%', toggleActions: 'play none none reverse' } });
+      root.querySelectorAll('[data-facis]').forEach((board) =>
+        gsap.from(board.querySelectorAll('[data-faci]'), { yPercent: 22, rotateY: -38, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.06, scrollTrigger: { trigger: board, start: 'top 70%', toggleActions: 'play none none reverse' } }),
+      );
     }, root);
 
     // the pointer is a lamp: light and depth follow it everywhere on the page
@@ -200,22 +206,42 @@ export default function Team() {
         </section>
       ))}
 
-      <section data-facis className="facis" aria-labelledby="facis-title">
-        <h2 id="facis-title" className="facis__title">
-          The Facis
-        </h2>
-        <p className="facis__copy">Still a secret. Until they are announced, eight faces from Roman Egypt are keeping their seats warm.</p>
-        <ul className="facis__row">
-          {FACIS.map((f, i) => (
-            <li key={i} data-faci className="faci">
-              <div className="faci__panel">
-                <Portrait stand="picture" src={f.photo} alt="" width={480} height={600} loading="lazy" decoding="async" />
-              </div>
-              <h3>{f.name}</h3>
-            </li>
+      <section data-hall aria-label="Conference Managers" className="hall hall--managers">
+        <h2 data-hall-title className="hall__title">
+          {['Conference', 'Managers'].map((w) => (
+            <span key={w} className="about__mask">
+              <span>{w}</span>
+            </span>
           ))}
-        </ul>
+        </h2>
+        <div className="hall__people">
+          <div className="hall__row hall__row--lead">
+            {MANAGERS.map((p) => (
+              <Figure key={p.name} person={p} role="Conference Manager" />
+            ))}
+          </div>
+        </div>
       </section>
+
+      {FACIS.map((board, b) => (
+        <section key={board.title} data-facis className="facis" aria-labelledby={`facis-${b}`}>
+          <h2 id={`facis-${b}`} className="facis__title">
+            {board.title}
+          </h2>
+          <p className="facis__copy">{board.copy}</p>
+          <ul className="facis__row" style={{ '--per': Math.ceil(board.people.length / 2) } as CSSProperties}>
+            {board.people.map((f) => (
+              <li key={f.name} data-faci className={`faci ${board.people.length % 3 === 1 ? 'faci--odd' : ''}`}>
+                <div className="faci__panel">
+                  <Portrait src={f.photo} alt={f.name} width={640} height={640} loading="lazy" decoding="async" />
+                </div>
+                <h3>{f.name}</h3>
+                <p className="faci__role">{f.role}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
