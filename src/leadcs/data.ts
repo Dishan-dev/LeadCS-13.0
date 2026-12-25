@@ -22,10 +22,8 @@ export const SITE = {
     { src: '/assets/logos/aiesec-in-cs.webp', alt: 'AIESEC in CS', width: 121, height: 132, tall: 1 },
   ],
 
-  /** Where every Register CTA points. Swap for your Tally / Google Form link. */
-  registerUrl: '#register',
-  /** [INSERT_REGISTRATION_FORM_URL]: final "Register now" button in the footer. */
-  registerFormUrl: '#',
+  /** Where every Register button points: the site's own form (platform/Register.tsx). */
+  registerUrl: '/register',
   /** The merch pre-order form. While this is '#', the bag says that pre-orders are not open yet. */
   merchFormUrl: '#',
 
@@ -49,15 +47,12 @@ export const SITE = {
   ],
   email: 'hello@leadcs.example',
   socials: [
-    { label: 'Instagram', href: '#' },
+    { label: 'Instagram', href: 'https://www.instagram.com/oc.spartans/' },
     { label: 'Facebook', href: '#' },
     { label: 'LinkedIn', href: '#' },
     { label: 'TikTok', href: '#' },
   ],
 };
-
-/** False until there is a form to send people to; the gold buttons then say that registration opens soon. */
-export const REGISTRATION_OPEN = SITE.registerFormUrl !== '' && SITE.registerFormUrl !== '#';
 
 /** false: the merch page only shows shadows and says that it is coming soon. true: the pieces, sizes, prices and the bag. */
 export const MERCH_ANNOUNCED: boolean = false;

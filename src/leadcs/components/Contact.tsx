@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { NAV, PAGES, REGISTRATION_OPEN, SITE } from '../data';
+import { NAV, PAGES, SITE } from '../data';
 import { followFocus, prefersReducedMotion, scrollToTarget, setAway } from '../lib/motion';
 import Ask from './Ask';
 import BecomePartner from './BecomePartner';
@@ -127,32 +127,24 @@ export default function Contact({ shared = false }: { shared?: boolean }) {
             <h2 className="section-title">
               Claim your place <span className="metal-gold">in the crown</span>
             </h2>
-            {REGISTRATION_OPEN ? (
-              <GoldButton href={SITE.registerFormUrl} target="_blank" rel="noreferrer">
-                Register now
-              </GoldButton>
-            ) : (
-              <>
-                <GoldButton>Registration opens soon</GoldButton>
-                <p className="crown__ask">
-                  <a href="/leadcs-13.ics" download>
-                    Put {SITE.dates} in your calendar
-                  </a>
-                  <br />
-                  Want to know more?{' '}
-                  <a
-                    href="#contact"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      scrollToTarget('#contact');
-                    }}
-                  >
-                    Ask Methmi or Aaqilah
-                  </a>
-                  , or <BecomePartner className="crown__link">become a partner</BecomePartner>
-                </p>
-              </>
-            )}
+            <GoldButton href={SITE.registerUrl}>Register now</GoldButton>
+            <p className="crown__ask">
+              <a href="/leadcs-13.ics" download>
+                Put {SITE.dates} in your calendar
+              </a>
+              <br />
+              Want to know more?{' '}
+              <a
+                href="#contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToTarget('#contact');
+                }}
+              >
+                Ask Methmi or Aaqilah
+              </a>
+              , or <BecomePartner className="crown__link">become a partner</BecomePartner>
+            </p>
           </div>
           <div data-crown-base className="ending__base">
             <Logo className="text-papyrus" />
@@ -174,24 +166,22 @@ export default function Contact({ shared = false }: { shared?: boolean }) {
                 ))}
               </ul>
             </nav>
-            {(hasMail || socials.length > 0) && (
-              <ul>
-                {hasMail && (
-                  <li>
-                    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
-                  </li>
-                )}
-                {socials.map((s) => (
-                  <li key={s.label}>
-                    <a href={s.href} target="_blank" rel="noreferrer">
-                      {s.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+            {hasMail && (
+              <p>
+                <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+              </p>
             )}
+            {/* one line, so that the foot stays low enough on a phone */}
             <p>
-              © {SITE.org} <a href="/credits.html" className="ml-4">Credits</a>
+              © {SITE.org}
+              {socials.map((s) => (
+                <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="ml-4">
+                  {s.label}
+                </a>
+              ))}
+              <a href="/credits.html" className="ml-4">
+                Credits
+              </a>
             </p>
           </div>
         </div>

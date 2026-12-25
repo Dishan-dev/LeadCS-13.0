@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarPlus, Play } from 'lucide-react';
-import { AGENDA, HIGHLIGHTS, PAGES, REGISTRATION_OPEN, SITE } from '../../data';
-import { scrollToTarget, setAway } from '../../lib/motion';
+import { AGENDA, HIGHLIGHTS, PAGES, SITE } from '../../data';
+import { setAway } from '../../lib/motion';
 import { FACTS, STATEMENT, WELCOME } from '../About';
 import AftermovieModal from '../AftermovieModal';
 import GoldButton from '../GoldButton';
@@ -112,12 +112,6 @@ export default function River({ onFail }: { onFail: () => void }) {
     };
   }, [onFail]);
 
-  const jump = (target: string) => (e: React.MouseEvent) => {
-    if (!target.startsWith('#')) return;
-    e.preventDefault();
-    scrollToTarget(target);
-  };
-
   return (
     <>
       <section ref={root} aria-label={`${SITE.name} ${SITE.edition}: down the Nile`} className="voyage hero-under-prologue" style={{ height: `calc(${RIVER.length}svh + 100lvh)` }}>
@@ -139,9 +133,7 @@ export default function River({ onFail }: { onFail: () => void }) {
               <p className="hero-tagline">{SITE.tagline}</p>
               <p className="voyage__what">The two-day leadership conference of {SITE.org}</p>
               <div className="hero-actions">
-                <GoldButton href={SITE.registerUrl} onClick={jump(SITE.registerUrl)} data-long={REGISTRATION_OPEN ? undefined : ''}>
-                  {REGISTRATION_OPEN ? 'Register now' : 'Registration opens soon'}
-                </GoldButton>
+                <GoldButton href={SITE.registerUrl}>Register now</GoldButton>
                 <a href={PAGES.merch} className="hero-onyx">
                   <span aria-hidden="true" className="hero-onyx__rim" />
                   <span aria-hidden="true" className="hero-onyx__body" />
