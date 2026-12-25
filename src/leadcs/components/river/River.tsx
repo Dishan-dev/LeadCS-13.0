@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CalendarPlus, ChevronDown, Play } from 'lucide-react';
-import { AGENDA, HIGHLIGHTS, SITE } from '../../data';
+import { ChevronDown, Play } from 'lucide-react';
+import { AGENDA, HIGHLIGHTS, PAGES, SITE } from '../../data';
 import { setInside } from '../../lib/darkness';
 import { setAway } from '../../lib/motion';
 import { FACTS, STATEMENT, WELCOME } from '../About';
 import AftermovieModal from '../AftermovieModal';
+import CalendarButton from '../CalendarButton';
 import GoldButton, { GoldFace } from '../GoldButton';
 import { prepareRiverSound, setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld, rushWorld } from '../world/can';
@@ -49,6 +50,7 @@ export default function River({ onFail }: { onFail: () => void }) {
       order: 0,
       host: host.current!,
       make: () => import('./RiverScene').then((m) => m.RiverScene),
+      packs: ['nature', 'letters', 'bastet', 'hands'],
       ease: 0.006,
       locate: (vh) => {
         const r = el.getBoundingClientRect();
@@ -147,6 +149,9 @@ export default function River({ onFail }: { onFail: () => void }) {
               <p>
                 {STATEMENT} {WELCOME}
               </p>
+              <a href={PAGES.about} data-at={AT_ABOUT} className="stone-btn">
+                More about LeadCS
+              </a>
             </Caption>
 
             {/* the monuments show these in gold; here they are for screen readers and search engines */}
@@ -162,10 +167,7 @@ export default function River({ onFail }: { onFail: () => void }) {
                 Save <span className="metal-gold">the dates</span>
               </h2>
               <Sessions of={AGENDA[0]}>February 13 &amp; 14, with check-in at 8:00 AM.</Sessions>
-              <a href="/leadcs-13.ics" download className="stone-btn">
-                <CalendarPlus size={18} aria-hidden="true" />
-                Put it in my calendar
-              </a>
+              <CalendarButton />
             </Caption>
             {/* beside the board with what is waiting */}
             <Caption from={AT_DAY[1]} className="voyage__text voyage__text--right">

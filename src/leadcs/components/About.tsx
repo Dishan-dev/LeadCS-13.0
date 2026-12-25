@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { PAGES } from '../data';
 import { prefersReducedMotion } from '../lib/motion';
 
 export const STATEMENT =
   'LeadCS is the leadership conference of AIESEC in CS: two days where a new generation discovers that leadership is not about occupying a throne. It is about earning trust, taking responsibility, and rising together.';
 
 /** Said right after the statement on the river; the plain version of the page has no room for it on one screen. */
-export const WELCOME = 'Open to AIESEC in CS members and every University of Moratuwa undergraduate.';
+export const WELCOME = 'Open to AIESEC in CS members and undergraduates of UoM, KDU, Horizon and SLTC.';
 
 export const FACTS = [
   { value: 'Two days', label: 'of leading and being led' },
@@ -60,6 +61,9 @@ export default function About() {
           </span>
         ))}
       </p>
+      <a href={PAGES.about} className="stone-btn about__more">
+        More about LeadCS
+      </a>
       <dl data-facts className="about__facts">
         {FACTS.map((f) => (
           <div key={f.value} data-fact>

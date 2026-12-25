@@ -1,0 +1,430 @@
+/* ==========================================================================
+   The page about the conference (about.html, components/Story.tsx)
+   ========================================================================== */
+
+.story {
+  background: var(--color-night);
+}
+.story p {
+  text-wrap: pretty;
+}
+
+/* ---------- The hall of the golden queen ---------- */
+.throne {
+  position: relative;
+  isolation: isolate;
+}
+.throne__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 460px;
+  overflow: hidden;
+}
+.throne__stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.throne__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 6, 5, 0.82), rgba(10, 6, 5, 0.5) 38%, rgba(10, 6, 5, 0) 64%), linear-gradient(0deg, var(--color-night), rgba(10, 6, 5, 0) 30%);
+}
+.throne__open {
+  position: relative;
+  z-index: 1;
+  height: 100svh;
+  min-height: 460px;
+  margin-top: calc(-1 * max(100svh, 460px));
+}
+.throne__title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 clamp(20px, 5vw, 96px) clamp(56px, 13svh, 130px);
+}
+.throne__title h1 {
+  font-family: var(--font-monument);
+  font-weight: 900;
+  font-size: clamp(3rem, min(8.2vw, 18svh), 9.2rem);
+  line-height: 0.96;
+  letter-spacing: -0.01em;
+  color: #fff0d2;
+  filter: drop-shadow(0 12px 30px rgba(6, 2, 1, 0.9));
+}
+.throne__title h1 span {
+  display: block;
+  width: max-content;
+}
+.throne__tagline {
+  margin: clamp(14px, 2.6svh, 28px) 0 0 -0.16em;
+  font-family: var(--font-monument);
+  font-weight: 600;
+  font-size: clamp(1.1rem, 1.8vw, 1.8rem);
+  color: #f1d9a6;
+}
+
+/* ---------- What it is ---------- */
+.told {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  gap: clamp(40px, 7svh, 80px);
+  max-width: min(66rem, 60vw);
+  min-height: 150svh;
+  padding: 24svh 0 168svh clamp(20px, 5vw, 96px);
+  text-shadow: 0 2px 18px rgba(6, 2, 1, 0.9);
+}
+.told__statement {
+  font-family: var(--font-monument);
+  font-weight: 600;
+  font-size: clamp(1.45rem, min(2.75vw, 5.6svh), 3.2rem);
+  line-height: 1.27;
+  color: #fbe9c6;
+}
+.told__facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px clamp(20px, 2vw, 40px);
+}
+.told__facts > div {
+  padding-top: 18px;
+  border-top: 2px solid #d9a23c;
+}
+.told__facts dt {
+  font-size: 1rem;
+  color: #e6cd9d;
+}
+.told__facts dd {
+  margin-top: 6px;
+  line-height: 1.5;
+  color: #f0dfbd;
+}
+.told__facts strong {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(1.3rem, 1.55vw, 1.75rem);
+  line-height: 1.15;
+  color: #f6cf77;
+}
+
+/* ---------- The two days: one doorway opens after another ---------- */
+/* it lies over the end of the queen's hall, which stands still for 80svh more while the first door opens in it */
+.days {
+  position: relative;
+  z-index: 2;
+  height: calc(180svh + (var(--days) - 1) * 105svh);
+  margin-top: -180svh;
+}
+.days__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.day {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #120b07;
+}
+.day {
+  visibility: hidden;
+}
+.day__photo {
+  position: absolute;
+  inset: 0;
+  filter: sepia(0.16) saturate(1.05);
+}
+.day__photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--focus);
+}
+/* the whole photo has last year's sponsors along its foot: that strip stays below the edge */
+.day__photo .day__full {
+  height: calc(100% / 0.9);
+}
+.day::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(10, 6, 5, 0.94), rgba(10, 6, 5, 0.62) 30%, rgba(10, 6, 5, 0) 66%), linear-gradient(180deg, rgba(10, 6, 5, 0.62), rgba(10, 6, 5, 0) 20%);
+}
+.day__words {
+  position: absolute;
+  left: clamp(20px, 5vw, 96px);
+  right: clamp(20px, 5vw, 96px);
+  bottom: clamp(74px, 12svh, 120px);
+  z-index: 1;
+  max-width: 68rem;
+  opacity: 0;
+  translate: 0 26px;
+  transition: opacity 0.35s ease, translate 0.8s var(--ease-expo);
+}
+.day[data-on] .day__words {
+  opacity: 1;
+  translate: none;
+  transition-duration: 0.7s, 1s;
+}
+.day__words p {
+  max-width: 34em;
+  margin-top: 16px;
+  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  line-height: 1.6;
+  color: #f6e6c6;
+}
+/* the door is rimmed with gold, and light falls through it */
+.days__rim {
+  position: absolute;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 4px #f0c25a, 0 0 0 6px rgba(90, 50, 6, 0.8), 0 0 60px 10px rgba(255, 160, 50, 0.65), inset 0 0 50px rgba(255, 190, 90, 0.5);
+}
+.days__note {
+  position: absolute;
+  left: clamp(20px, 5vw, 96px);
+  bottom: clamp(24px, 4svh, 40px);
+  z-index: 2;
+  font-size: 0.95rem;
+  color: #dcc59a;
+  text-shadow: 0 1px 8px rgba(6, 2, 1, 0.8);
+}
+
+/* ---------- What is covered, what to pack: stone slabs before a painted wall, by the light of the torch ---------- */
+.ready {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(90px, 17svh, 190px) clamp(20px, 5vw, 96px);
+}
+.wall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/assets/tomb/mural_548438.webp') center 30% / cover;
+}
+.wall__dark {
+  filter: brightness(0.2) sepia(0.4) saturate(1.2);
+}
+.wall__lit {
+  --x: 50%;
+  --y: 40%;
+  filter: brightness(0.86) sepia(0.28) saturate(1.3);
+  mask-image: radial-gradient(circle max(46vmin, 240px) at var(--x) var(--y), #000 0%, rgba(0, 0, 0, 0.72) 34%, rgba(0, 0, 0, 0.24) 70%, transparent 100%);
+}
+.ready::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--color-night), rgba(10, 6, 5, 0.25) 24%, rgba(10, 6, 5, 0.25) 76%, var(--color-night));
+}
+.ready > :not(.wall) {
+  position: relative;
+  z-index: 1;
+}
+.ready__slabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(16px, 1.8vw, 30px);
+  margin-top: clamp(32px, 6svh, 60px);
+  perspective: 1300px;
+}
+.ready__place {
+  transform-style: preserve-3d;
+}
+.slab {
+  --lx: 50%;
+  --ly: 0%;
+  height: 100%;
+  padding: clamp(26px, 2.6vw, 46px);
+  border-radius: 5px;
+  background:
+    radial-gradient(circle 340px at var(--lx) var(--ly), rgba(255, 176, 74, 0.42), rgba(255, 140, 40, 0.12) 55%, transparent),
+    linear-gradient(180deg, rgba(64, 38, 19, 0.42), rgba(14, 8, 4, 0.8)),
+    url('/assets/tomb/old_sandstone_02_diff.webp') center / 520px;
+  box-shadow: inset 0 0 0 1px rgba(90, 50, 6, 0.9), inset 0 0 0 4px #c08a2c, inset 0 0 0 5px rgba(255, 232, 170, 0.75), inset 0 0 44px rgba(0, 0, 0, 0.75), 0 40px 70px -24px #000;
+}
+.slab h3 {
+  font-family: var(--font-monument);
+  font-weight: 800;
+  font-size: clamp(1.4rem, 1.9vw, 2rem);
+  line-height: 1.2;
+  color: #f6cf77;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8);
+}
+.slab ul {
+  margin-top: 18px;
+}
+.slab li {
+  padding: 13px 0;
+  font-size: 1.08rem;
+  line-height: 1.5;
+  color: #f8e9cb;
+}
+.slab li + li {
+  border-top: 1px solid rgba(232, 178, 67, 0.2);
+}
+.slab p {
+  margin-top: 14px;
+  line-height: 1.55;
+  color: #dcc59a;
+}
+
+/* ---------- Who makes it ---------- */
+.makers {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  align-items: center;
+  gap: clamp(36px, 6vw, 110px);
+  padding: clamp(40px, 8svh, 90px) clamp(20px, 5vw, 96px);
+}
+.makers__people {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr 1fr;
+  align-items: end;
+  gap: clamp(8px, 1.6vw, 30px);
+}
+/* a medallion of gold leaf; whoever is on it stands a little out of it */
+.medal {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 1;
+  margin-top: 16%;
+  clip-path: inset(-40% -20% 0 -20% round 0 0 60% 60%);
+}
+.medal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 26%, rgba(255, 250, 220, 0.6), rgba(255, 240, 200, 0) 46%), radial-gradient(circle, rgba(0, 0, 0, 0) 52%, rgba(96, 50, 4, 0.62)), var(--leaf) center / 300px;
+  box-shadow: inset 0 0 0 5px #a86d17, inset 0 0 0 7px #ffe8a8, inset 0 0 0 10px #8a540d;
+}
+.medal .portrait {
+  clip-path: inset(-40% 0 0 round 0 0 50% 50%);
+}
+.medal .portrait__photo {
+  width: 100%;
+  height: auto;
+}
+.makers__people figcaption {
+  position: relative;
+  margin-top: 16px;
+  text-align: center;
+  font-family: var(--font-monument);
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f8e2b4;
+}
+.makers__people figcaption span {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 0.95rem;
+  color: #d9bd8b;
+}
+.makers__words p {
+  max-width: 32em;
+  margin: 22px 0 30px;
+  font-size: 1.12rem;
+  line-height: 1.65;
+  color: #eedbb6;
+}
+
+/* ---------- Register, as the sun comes up ---------- */
+.come {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  min-height: 92svh;
+  justify-items: center;
+  padding: clamp(90px, 18svh, 200px) clamp(20px, 5vw, 96px);
+  text-align: center;
+}
+.come::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, var(--color-night) 2%, rgba(10, 6, 5, 0.5) 40%, rgba(10, 6, 5, 0.3) 78%, var(--color-night)), url('/assets/river/dawn-large.webp') center bottom / cover;
+  filter: sepia(0.32) saturate(1.25);
+}
+.come > p {
+  max-width: 34em;
+  margin: 22px 0 36px;
+  font-size: 1.12rem;
+  line-height: 1.65;
+  color: #eedbb6;
+}
+.come__ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 20px 26px;
+}
+
+@media (max-width: 900px) {
+  .throne__shade {
+    background: linear-gradient(0deg, var(--color-night) 4%, rgba(10, 6, 5, 0.72) 34%, rgba(10, 6, 5, 0) 62%);
+  }
+  .told {
+    max-width: none;
+    padding-right: clamp(20px, 5vw, 96px);
+    background: linear-gradient(180deg, rgba(10, 6, 5, 0), rgba(10, 6, 5, 0.7) 10%, rgba(10, 6, 5, 0.8) 52%, rgba(10, 6, 5, 0) 74%);
+  }
+  .told__facts {
+    grid-template-columns: 1fr;
+  }
+  .ready__slabs,
+  .makers {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .makers__people figcaption {
+    font-size: 0.92rem;
+  }
+  .makers__people figcaption span {
+    font-size: 0.86rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .told {
+    padding-bottom: 26svh;
+  }
+  .days {
+    margin-top: 0;
+  }
+  .days,
+  .days__stage {
+    position: relative;
+    height: auto;
+  }
+  .day {
+    position: relative;
+    height: 88svh;
+    visibility: visible !important;
+  }
+  .day__words {
+    opacity: 1;
+    translate: none;
+  }
+}

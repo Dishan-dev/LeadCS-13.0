@@ -8,8 +8,8 @@ import { fromInside } from '../lib/visit';
 import { GoldFace } from './GoldButton';
 import SoundButton from './SoundButton';
 
-/** The card has room for one more than the open row: a company looks for the partners. */
-const CARD = NAV.flatMap((n) => (n.id === 'merch' ? [{ id: 'partners', label: 'Partners' }, n] : [n]));
+/** The same entries on a PC and in the phone's menu card; there is only room for the short name of the team. */
+const LINKS = NAV.map(({ id, label }) => ({ id, label: id === 'team' ? 'Team' : label }));
 
 /**
  * The header stands open in the sky, with only a soft shadow behind it.
@@ -18,7 +18,7 @@ const CARD = NAV.flatMap((n) => (n.id === 'merch' ? [{ id: 'partners', label: 'P
  *   Then the glowing gold button to register, or a [ MENU ] button on smaller screens that opens a card with the same links.
  * The sound button in the corner of the screen belongs to it.
  */
-export default function Navbar({ currentPage = 'home', children }: { currentPage?: 'home' | 'team' | 'gallery' | 'merch'; /** Something of the page's own, beside the links. */ children?: ReactNode }) {
+export default function Navbar({ currentPage = 'home', children }: { currentPage?: 'home' | 'about' | 'team' | 'gallery' | 'merch'; /** Something of the page's own, beside the links. */ children?: ReactNode }) {
   const active: string = currentPage;
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -130,7 +130,7 @@ export default function Navbar({ currentPage = 'home', children }: { currentPage
 
           <div ref={clusterRef} className="pointer-events-auto relative flex items-center gap-1.5 sm:gap-3 md:gap-3.5">
             <div className="horizon hidden lg:flex" onPointerLeave={() => setHovered(null)}>
-              {NAV.map(({ id, label }) => {
+              {LINKS.map(({ id, label }) => {
                 const lit = hovered ? hovered === id : active === id;
                 return (
                   <a
@@ -143,7 +143,7 @@ export default function Navbar({ currentPage = 'home', children }: { currentPage
                     onBlur={() => setHovered(null)}
                     data-lit={lit || undefined}
                   >
-                    {id === 'team' ? 'Team' : label}
+                    {label}
                     {lit && <motion.span aria-hidden="true" layoutId="nav-sun" className="horizon__sun" transition={{ type: 'spring', stiffness: 260, damping: 28 }} />}
                   </a>
                 );
@@ -209,7 +209,7 @@ export default function Navbar({ currentPage = 'home', children }: { currentPage
                   data-lenis-prevent=""
                 >
                   <ul className="flex flex-col gap-0.5">
-                    {CARD.map(({ id, label }, idx) => {
+                    {LINKS.map(({ id, label }, idx) => {
                       const isActive = active === id;
                       const isHovered = hovered === id;
                       return (

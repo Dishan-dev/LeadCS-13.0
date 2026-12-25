@@ -27,6 +27,15 @@
 [data-away] * {
   pointer-events: none !important;
 }
+/* and nothing moves in there, as nobody sees it; it goes on from the same point once it shows */
+[data-away],
+[data-away] *,
+[data-away]::before,
+[data-away]::after,
+[data-away] *::before,
+[data-away] *::after {
+  animation-play-state: paused !important;
+}
 
 /* ---------- Nav: open in the sky, on a gold horizon ---------- */
 .site-nav::before {
@@ -447,6 +456,9 @@
   color: #fbeccd;
   text-shadow: 0 1px 18px rgba(10, 4, 2, 0.85);
   text-wrap: pretty;
+}
+.about__more {
+  margin-top: 1.6rem;
 }
 .about__facts {
   margin-top: 7svh;

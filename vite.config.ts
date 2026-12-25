@@ -39,6 +39,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
+        about: resolve(__dirname, 'about.html'),
         team: resolve(__dirname, 'team.html'),
         gallery: resolve(__dirname, 'gallery.html'),
         merch: resolve(__dirname, 'merch.html'),

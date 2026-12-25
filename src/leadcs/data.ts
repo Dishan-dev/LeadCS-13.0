@@ -61,7 +61,7 @@ export const MERCH_ANNOUNCED: boolean = false;
 export const PREORDERS_OPEN = SITE.merchFormUrl !== '' && SITE.merchFormUrl !== '#';
 
 /** Menu entries that are pages of their own; every other entry is a section of the home page. */
-export const PAGES: Record<string, string> = { gallery: '/gallery.html', merch: '/merch.html', team: '/team.html' };
+export const PAGES: Record<string, string> = { about: '/about.html', gallery: '/gallery.html', merch: '/merch.html', team: '/team.html' };
 
 export const NAV = [
   { id: 'home', label: 'Home' },
@@ -258,6 +258,32 @@ export type Partner = { name: string; /** The logo in its own colours, best on a
 /** One stone each on the partners' wall. While this is empty, PARTNER_SLOTS free stones hang there. */
 export const PARTNERS: Partner[] = [];
 export const PARTNER_SLOTS = 6;
+
+/** The page about the conference (/about.html). */
+export const ABOUT: {
+  facts: { label: string; value: string; note: string }[];
+  /** Told with photos from LeadCS 12.0. `photo`: its number in the gallery; `focus`: the part a narrow screen shows. */
+  days: { title: string; text: string; photo: number; alt: string; focus: string }[];
+  lists: { title: string; items: string[]; note?: string }[];
+} = {
+  facts: [
+    { label: 'When', value: '13 & 14 February 2027', note: 'Check-in is at 8:00 AM on the first day.' },
+    { label: 'Where', value: 'To be announced', note: 'We will tell you as soon as the venue is confirmed.' },
+    { label: 'Who can join', value: 'Members and undergraduates', note: 'Every AIESEC in CS member, and undergraduates of the University of Moratuwa, KDU, Horizon and SLTC. You need no experience.' },
+  ],
+  days: [
+    { title: 'You arrive', text: 'Two days away from your usual ones, with people you have not met yet. Transport is organized for all delegates.', photo: 1, alt: 'Delegates gather beside the buses', focus: '50% 50%' },
+    { title: 'You speak up', text: 'Sessions about leading and being led. Come with questions, and leave with better ones.', photo: 63, alt: 'Delegates talk in a circle on the floor', focus: '42% 50%' },
+    { title: 'You pull together', text: 'The OBT games get everyone moving. No team wins them with one strong person.', photo: 69, alt: 'A team carries one of its members across the sand', focus: '56% 50%' },
+    { title: 'You dress up', text: 'When the sun is down, the theme party begins. Bring an outfit for it.', photo: 93, alt: 'Delegates dance with their hands in the air', focus: '30% 50%' },
+    { title: 'You leave as one', text: 'You came with a few friends. You go home with a team.', photo: 140, alt: 'Everyone in one big hug at the closing', focus: '50% 50%' },
+  ],
+  lists: [
+    { title: 'Covered by your registration', items: ['Your stay', 'Lunch and dinner on Day 1', 'Breakfast and lunch on Day 2', 'Every session and activity'] },
+    { title: 'What to pack', items: ['Swimwear', 'Clothes you can move freely in, for the OBT games', 'An outfit for the theme party'] },
+    { title: 'Not included', items: ['A small transport fee', 'Merch, if you want some'], note: 'Something else on your mind? Methmi and Aaqilah will help you, just below.' },
+  ],
+};
 
 export const VENUE = {
   /** Until the venue is announced. */
