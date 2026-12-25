@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { glowTexture, worldUV } from '../intro/TombScene';
 import { loadPicture } from '../../lib/picture';
+import { packed } from '../../lib/packed';
 import { clamp01 } from './can';
 
 /* What the river, the temple and the lantern night share: one set of textures, and helpers that keep them light to draw. */
@@ -19,13 +20,8 @@ export type Steps<T = void> = Generator<Promise<unknown> | void, T, unknown>;
 
 /** Real models, packed small: whole numbers instead of fractions, see `unpack`. */
 export type Models = Record<string, THREE.BufferGeometry>;
-async function unpack(url: string): Promise<Models> {
-  const get = async () => {
-    const r = await fetch(url, { priority: 'low' }); // the temple of the intro comes first
-    if (!r.ok) throw new Error(`${url}: ${r.status}`);
-    return r.arrayBuffer();
-  };
-  const buf = await get().catch(get); // a second try on a shaky connection
+async function unpack(path: string): Promise<Models> {
+  const buf = await packed(path); // the temple of the intro comes first
   const n = new DataView(buf).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Record<string, { v: number; i: number; at: number; s: number; us: number }>;
   const out: Models = {};
@@ -77,7 +73,7 @@ export class Kit {
     let p = this.packs.get(name);
     if (!p) {
       const pack: { loading: Promise<unknown>; models?: Models } = { loading: Promise.resolve() };
-      pack.loading = unpack(`/assets/models/${name}.bin`).then((m) => (pack.models = m));
+      pack.loading = unpack(`/assets/models/${name}`).then((m) => (pack.models = m));
       this.packs.set(name, (p = pack));
     }
     if (!p.models) yield p.loading;
@@ -94,7 +90,14 @@ export class Kit {
     t.anisotropy = this.aniso;
     if (color) t.colorSpace = THREE.SRGBColorSpace;
     // one missing picture must not take the whole scene down
-    this.textures.set(url, { t, loaded: loadPicture(t, url, { priority: 'low' }).catch((e) => console.warn(e)) });
+    this.textures.set(url, {
+      t,
+      loaded: loadPicture(t, url, { priority: 'low' }).catch((e) => {
+        console.warn(e);
+        // the scene goes on without it, and it is asked for once more when things have calmed down
+        setTimeout(() => void loadPicture(t, url).catch(() => undefined), 5000);
+      }),
+    });
     return t;
   }
   loaded(url: string) {

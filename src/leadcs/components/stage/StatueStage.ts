@@ -1,3 +1,4 @@
+import { packed } from '../../lib/packed';
 import * as THREE from 'three';
 import { glowTexture, worldUV } from '../intro/TombScene';
 import { isFinePointer, prefersReducedMotion } from '../../lib/motion';
@@ -16,7 +17,7 @@ const T = '/assets/tomb/';
 
 /** Statues are stored as int16 positions + int8 normals + indices ; z is up and they face -y. */
 export async function loadStatue(name: string) {
-  const b = await (await fetch(`/assets/statues/${name}.bin`)).arrayBuffer();
+  const b = await packed(`/assets/statues/${name}`);
   const [verts, count] = new Uint32Array(b, 0, 2);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(b, 8, verts * 4), 4, true));
@@ -81,6 +82,10 @@ export function coinHeaps(heaps: [number, number, number, number, number][], coi
   return group;
 }
 
+/** Phones get a sharper picture that never drops far; one saving its battery draws every 33 ms at any size, which is not slow. */
+const coarse = window.matchMedia('(pointer: coarse)').matches;
+const least = Math.min(window.devicePixelRatio || 1, coarse ? 1.3 : 0.75);
+
 export class StatueStage {
   /** 0..1: the title leaving. */
   progress = 0;
@@ -114,7 +119,7 @@ export class StatueStage {
     onReady?: () => void,
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.res = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.res = Math.min(window.devicePixelRatio || 1, coarse ? 2 : 1.5);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     const { scene } = this;
@@ -320,9 +325,9 @@ export class StatueStage {
     a.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
 
-    this.slow = dt > 0.03 && dt < 0.1 ? this.slow + 1 : Math.max(0, this.slow - 1);
-    if (this.slow > 40 && this.res > 0.75) {
-      this.res = Math.max(0.75, this.res * 0.82);
+    this.slow = dt > (coarse ? 0.037 : 0.03) && dt < 0.1 ? this.slow + 1 : Math.max(0, this.slow - 1);
+    if (this.slow > 40 && this.res > least) {
+      this.res = Math.max(least, this.res * 0.82);
       this.slow = 0;
       this.onResize();
     }

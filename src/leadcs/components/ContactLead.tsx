@@ -32,7 +32,7 @@ export default function ContactLead({ person: c, message, order }: { person: Con
           </span>
           <span className="figure__clip">
             <span className="figure__person">
-              <Portrait src={c.photo} alt={c.name} width={720} height={720} />
+              <Portrait src={c.photo} alt={c.name} width={720} height={720} loading="lazy" />
             </span>
           </span>
         </div>

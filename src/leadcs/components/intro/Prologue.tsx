@@ -6,6 +6,7 @@ import { getLenis, prefersReducedMotion, scrollToTarget } from '../../lib/motion
 import { fromInside } from '../../lib/visit';
 import { emit, markSceneReady, on } from '../../lib/sceneBus';
 import { standStill } from '../stage/Stage';
+import { canRun3D, rushWorld } from '../world/can';
 import Inscription from './Inscription';
 import { TombScene } from './TombScene';
 
@@ -144,10 +145,37 @@ export default function Prologue() {
       if (goal && document.getElementById(goal)) scrollToTarget(`#${goal}`);
     };
 
+    /* the river may still be on its way: nobody is let out onto an empty one, but nobody waits long either */
+    let river = !canRun3D();
+    const waiting: (() => void)[] = [];
+    const riverIsReady = () => {
+      river = true;
+      waiting.splice(0).forEach((go) => go());
+    };
+    offs.push(on<{ part: string; share: number }>('built', ({ part, share }) => part === 'river' && share >= 1 && riverIsReady()));
+    const whenRiver = (go: () => void) => {
+      if (river) return go();
+      rushWorld();
+      waiting.push(go);
+      setTimeout(riverIsReady, 12000);
+    };
+
     /** Skipped: dissolve into the hero from here, at the gate or in the corridor. */
+    let skipping = false;
     const skip = () => {
-      if (auto) return;
+      if (auto || skipping) return;
       if (reduce) return retire();
+      if (!river) {
+        skipping = true;
+        skipBtn.textContent = 'The river is waking…';
+        skipBtn.style.visibility = 'visible';
+        skipBtn.style.opacity = '1';
+        lockScroll(true);
+        return whenRiver(() => {
+          skipping = false;
+          skip();
+        });
+      }
       lockScroll(true);
       auto = gsap.timeline({ onComplete: retire });
       const end = el.offsetTop + el.offsetHeight - stage.offsetHeight;
@@ -180,7 +208,12 @@ export default function Prologue() {
         .to(dawn, { opacity: 1, duration: 1.3, ease: 'power2.in' }, FINALE_SECONDS * 0.55)
         .add(() => scene?.rest(), FINALE_SECONDS)
         .fromTo(presents, { autoAlpha: 0, y: 26, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.4, ease: 'power3.out' }, '+=0.2')
-        .to(presents, { autoAlpha: 0, y: -30, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' }, `+=${PRESENTS_HOLD}`)
+        .add(() => {
+          if (river) return;
+          auto!.pause();
+          whenRiver(() => auto?.resume());
+        }, `+=${PRESENTS_HOLD}`)
+        .to(presents, { autoAlpha: 0, y: -30, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' })
         .to(stage, { autoAlpha: 0, duration: 1.3, ease: 'power2.inOut', onStart: () => void window.dispatchEvent(new Event('leadcs:landed')) }, '-=0.35')
         .add(() => setNav(true), '-=0.7');
     };
@@ -191,7 +224,7 @@ export default function Prologue() {
     let ahead = false;
     const read = lines.map(() => 0);
     const follow = (_t: number, ms: number) => {
-      if (!entered || auto) return;
+      if (!entered || auto || skipping) return;
       const dt = Math.min(ms / 1000, 0.05);
       lines.forEach((l, i) => l.classList.contains('is-read') && (read[i] += dt));
       const unread = read.findIndex((s) => s < READING);

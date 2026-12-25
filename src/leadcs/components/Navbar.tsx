@@ -5,6 +5,7 @@ import { NAV, PAGES, SITE } from '../data';
 import { isMusicOn, pauseMusic, toggleMusic, welcomeMusic } from '../lib/audio';
 import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
 import { fromInside } from '../lib/visit';
+import { GoldFace } from './GoldButton';
 
 /** Real-time HTML5 Canvas sine wave (flat line when muted, flowing travelling wave when playing). */
 function SineWave({ active }: { active: boolean }) {
@@ -76,14 +77,17 @@ function SineWave({ active }: { active: boolean }) {
   return <canvas ref={canvasRef} className="h-6 w-6" aria-hidden="true" />;
 }
 
+/** The questions are left to the scroll and the footer: the menu ends in the gold button instead. */
+const LINKS = NAV.filter((n) => n.id !== 'faq');
+
 /** The card has room for one more than the open row: a company looks for the partners. */
-const CARD = NAV.flatMap((n) => (n.id === 'merch' ? [{ id: 'partners', label: 'Partners' }, n] : [n]));
+const CARD = LINKS.flatMap((n) => (n.id === 'merch' ? [{ id: 'partners', label: 'Partners' }, n] : [n]));
 
 /**
  * The header stands open in the sky, with only a soft shadow behind it.
  * - Left: the logo of the conference
  * - Right: the section links on a thin gold horizon. A small sun stands on it under the page you are on, and goes to the link you point at.
- *   Then the sound, or a [ MENU ] button on smaller screens that opens a card with the same links.
+ *   Then the glowing gold button to register, and the sound, or a [ MENU ] button on smaller screens that opens a card with the same links.
  */
 export default function Navbar({ currentPage = 'home', children }: { currentPage?: 'home' | 'team' | 'gallery' | 'merch'; /** Something of the page's own, beside the links. */ children?: ReactNode }) {
   const active: string = currentPage;
@@ -194,7 +198,7 @@ export default function Navbar({ currentPage = 'home', children }: { currentPage
 
         <div ref={clusterRef} className="pointer-events-auto relative flex items-center gap-1.5 sm:gap-3 md:gap-3.5">
           <div className="horizon hidden lg:flex" onPointerLeave={() => setHovered(null)}>
-            {NAV.map(({ id, label }) => {
+            {LINKS.map(({ id, label }) => {
               const lit = hovered ? hovered === id : active === id;
               return (
                 <a
@@ -213,6 +217,10 @@ export default function Navbar({ currentPage = 'home', children }: { currentPage
               );
             })}
           </div>
+
+          <a href={SITE.registerUrl} className="hero-gold hero-gold--small nav-join">
+            <GoldFace>Register</GoldFace>
+          </a>
 
           {children}
 
@@ -327,6 +335,12 @@ export default function Navbar({ currentPage = 'home', children }: { currentPage
                       </motion.li>
                     );
                   })}
+                  {/* nor does the gold button */}
+                  <li className="px-2 pb-2 pt-3 sm:hidden">
+                    <a href={SITE.registerUrl} className="hero-gold hero-gold--small nav-join nav-join--card">
+                      <GoldFace>Register now</GoldFace>
+                    </a>
+                  </li>
                   {/* the round sound button does not fit next to the pills on a phone */}
                   <li className="mt-1 border-t border-[#f0c463]/25 pt-1.5 sm:hidden">
                     <button

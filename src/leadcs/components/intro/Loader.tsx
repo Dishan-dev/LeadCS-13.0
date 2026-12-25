@@ -9,10 +9,14 @@ import { fromInside } from '../../lib/visit';
 import { getLenis, prefersReducedMotion } from '../../lib/motion';
 import { emit, on, sceneReady } from '../../lib/sceneBus';
 
+/** A phone opens the gate as soon as the gate itself is there, a computer waits for the river too. The rest is built while the visitor walks (see joinWorld). */
+const phone = window.matchMedia('(pointer: coarse)').matches;
+const NEEDED = Object.entries(PARTS).filter(([name]) => name === 'river' && (!phone || fromInside));
+const WORTH = NEEDED.reduce((sum, [, worth]) => sum + worth, 0);
 /** If nothing new has arrived for this long, open the gate with what there is. */
 const STALLED_MS = 12000;
 /** A slow connection: once the temple itself is there, let people in after this long; the rest follows while they walk. */
-const PATIENCE_MS = 22000;
+const PATIENCE_MS = fromInside ? 22000 : 9000;
 
 /**
  * The ENTER gate: the words and the button, laid over the 3D temple that the prologue renders behind it
@@ -149,7 +153,7 @@ export default function Loader() {
       parts[part] = Math.max(parts[part] ?? 0, share);
       beat = performance.now();
     });
-    const built = () => (world ? Object.entries(PARTS).reduce((sum, [name, worth]) => sum + (parts[name] ?? 0) * worth, 0) : 1);
+    const built = () => (world && WORTH ? NEEDED.reduce((sum, [name, worth]) => sum + (parts[name] ?? 0) * worth, 0) / WORTH : 1);
     void Promise.all([sceneReady, document.fonts?.ready]).then(() => {
       gate = true;
       beat = performance.now();
@@ -160,6 +164,7 @@ export default function Loader() {
     let last = beat;
     const open = () => {
       setReady(true);
+      if (boot) boot.dataset.open = '';
       emit('calm');
       if (fromInside) {
         // straight to the river, behind the loading screen
@@ -183,8 +188,8 @@ export default function Loader() {
       const dt = Math.min(0.5, (now - last) / 1000);
       last = now;
       loaded ||= (gate && (built() > 0.999 || now - began > PATIENCE_MS)) || now - beat > STALLED_MS;
-      const target = loaded ? 1 : (world ? temple * 0.35 + built() * 0.65 : temple) * 0.98;
-      v += (target - v) * (1 - Math.exp(-dt * 5));
+      const target = loaded ? 1 : (world && WORTH ? temple * 0.35 + built() * 0.65 : temple) * 0.98;
+      v += (target - v) * (1 - Math.exp(-dt * (loaded ? 16 : 5))); // once all is there, nobody waits for the number
       if (loaded && v > 0.992) v = 1;
       const pct = Math.round(v * 100);
       emit('progress', pct);
@@ -274,6 +279,8 @@ export default function Loader() {
         <img
           data-gate-rise
           src={SITE.logoLarge}
+          srcSet={`${SITE.logoLarge.replace('.webp', '-phone.webp')} 912w, ${SITE.logoLarge} 1464w`}
+          sizes="(max-width: 700px) 76vw, 640px"
           alt={SITE.logo.alt}
           width={SITE.logo.width}
           height={SITE.logo.height}

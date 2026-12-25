@@ -444,6 +444,7 @@ html.is-autoplay {
   z-index: -2;
   border-radius: inherit;
   overflow: hidden;
+  clip-path: inset(-1px round 999px); /* Safari lets what turns inside out at the round corners otherwise */
   background: linear-gradient(180deg, #fff6cf 0%, #f2c75a 18%, #c88a24 48%, #7a4608 72%, #d9a23c 88%, #ffe8a0 100%);
   box-shadow: 0 0 0 1px rgba(80, 44, 4, 0.55), inset 0 1px 0 rgba(255, 255, 240, 0.9);
 }
@@ -456,7 +457,6 @@ html.is-autoplay {
   height: 900%;
   background: conic-gradient(from 0deg, transparent 0deg, transparent 300deg, rgba(255, 255, 240, 0.95) 340deg, transparent 360deg);
   animation: register-glow-spin 3.4s linear infinite;
-  mix-blend-mode: screen;
 }
 /* the leaf, set inside the rim */
 .hero-gold__leaf {
@@ -465,6 +465,7 @@ html.is-autoplay {
   z-index: -1;
   border-radius: inherit;
   overflow: hidden;
+  clip-path: inset(0 round 999px);
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(255, 250, 220, 0.75) 0%, rgba(255, 240, 200, 0.12) 45%, transparent 60%),
     linear-gradient(180deg, rgba(255, 240, 190, 0.25) 0%, rgba(0, 0, 0, 0) 40%, rgba(110, 58, 2, 0.35) 100%),

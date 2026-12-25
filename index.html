@@ -12,6 +12,25 @@
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       window.scrollTo(0, 0);
     </script>
+    <script>
+      // The stone of the gate is asked for at once, side by side with the site's own script (see lib/picture.ts).
+      (function () {
+        try {
+          if (sessionStorage.getItem('leadcs-inside') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var dir = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700 ? 'phone' : 'tomb';
+          window.__early = {};
+          ['sandstone_blocks_08', 'old_sandstone_02', 'red_sandstone_pavement', 'dark_wooden_planks'].forEach(function (id) {
+            ['diff', 'nor', 'rough'].forEach(function (k) { ask(id + '_' + k); });
+          });
+          ask('mural_548575');
+          ask('mural_557735');
+          function ask(name) {
+            var url = '/assets/' + dir + '/' + name + '.webp';
+            window.__early[url] = fetch(url).then(function (r) { return r.ok ? r.blob() : null; }).catch(function () { return null; });
+          }
+        } catch (e) { /* the script asks for them itself */ }
+      })();
+    </script>
     <meta name="description" content="LeadCS 13.0 is the two-day leadership conference of AIESEC in CS, on February 13 &amp; 14. Open to AIESEC in CS members and University of Moratuwa undergraduates." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="LeadCS 13.0" />

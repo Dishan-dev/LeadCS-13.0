@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/assets/(.*)\\.(webp|png|jpg|bin|glb|mp3|woff2)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=2592000" }]
+    }
+  ],
   "redirects": [
     { "source": "/about", "destination": "/#about", "permanent": false }
   ],
