@@ -37,7 +37,7 @@ const ISLAND_AT = new THREE.Vector3(2.9, 4.45, CHAMBER_BACK + 1.2);
 
 /** Something the visitor can take hold of and turn: how far it is turned, and how fast it still spins. */
 type Hand = { turn: number; push: number; held: boolean };
-type Relic = Hand & { spin: THREE.Group; face: number; stop: number; /** Seconds since it was let go. */ rest: number };
+type Relic = Hand & { spin: THREE.Group; face: number; stop: number; /** Seconds since it was let go. */ rest: number; /** It has no side worth seeing: it sways instead of turning. */ flat: boolean };
 
 type Flame = { pos: THREE.Vector3; sprite: THREE.Sprite; base: number; seed: number; size: number };
 
@@ -332,7 +332,7 @@ export class JourneyScene extends WorldScene {
       const back = add(kit.halo(4.6, 0.42, 0xff9d45));
       back.position.set(x + 0.9, 2.1, z + s * 0.5);
       // turned to face the stop in front of it
-      this.relics.push({ spin, face: Math.atan2(-4.5, -s * 2.7), stop: AT_RELIC[i], turn: 0, push: 0, held: false, rest: 0 });
+      this.relics.push({ spin, face: Math.atan2(-4.5, -s * 2.7), stop: AT_RELIC[i], turn: 0, push: 0, held: false, rest: 0, flat: item.model === 'tee' || item.model === 'sticker' });
       flame(x - 1.4, 3.3, TREASURY_Z + s * (T - 0.35), 15, 1);
       mural(MURALS[(i * 3 + 1) % MURALS.length], 2.5, x, 2.6, TREASURY_Z - s * (T - 0.02), s > 0 ? 0 : Math.PI, 4);
       yield;
@@ -572,7 +572,7 @@ export class JourneyScene extends WorldScene {
       } else if (r.held) r.rest = -4;
       else {
         r.rest += dt;
-        r.turn += r.push + 0.42 * dt * smooth(clamp01(r.rest / 1.5 - 0.5)) * clamp01(3 - d * 5);
+        r.turn += r.push + 0.42 * dt * smooth(clamp01(r.rest / 1.5 - 0.5)) * clamp01(3 - d * 5) * (r.flat ? Math.cos(r.rest * 0.75) : 1);
         r.push *= Math.exp(-dt * 2.2);
       }
       r.spin.rotation.y = r.face + r.turn + Math.sign(at - r.stop) * smooth(clamp01(d - 0.12)) * 0.6 + mouse.x * 0.12;

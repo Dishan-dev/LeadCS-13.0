@@ -44,32 +44,150 @@ export function* buildIsland(kit: Kit, height: number): Steps<{ group: THREE.Gro
 }
 
 /** How tall each piece stands on its pedestal. */
-const TALL = { tee: 2.3, hoodie: 2.65, tote: 2.6, cap: 1.25 };
+const TALL = { tee: 2.3, bucket: 0.92, band: 0.5, sticker: 1.7 };
 
-/** One merch piece, a real garment that can be turned all the way round. It hangs just above y = 0, facing +z. */
+/** A sheet of blank stickers: only their outlines, and a question mark where the picture will be. */
+function stickerSheet() {
+  const c = document.createElement('canvas');
+  c.width = 768;
+  c.height = 1080;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#050302';
+  g.fillRect(0, 0, 768, 1080);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  /** One sticker: its outline, and how large the question mark in it is (0: none). */
+  const sticker = (x: number, y: number, turn: number, mark: number, shape: () => void) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(turn);
+    g.beginPath();
+    shape();
+    g.fillStyle = '#160d07';
+    g.fill();
+    g.shadowColor = 'rgba(255, 140, 40, 0.9)';
+    g.shadowBlur = 22;
+    g.strokeStyle = '#f0ac45';
+    g.lineWidth = 8;
+    g.stroke();
+    if (mark) {
+      g.font = `800 ${mark}px Cinzel, serif`;
+      g.fillStyle = '#e09a38';
+      g.fillText('?', 0, mark * 0.04);
+    }
+    g.restore();
+  };
+  const slab = (w: number, h: number, r: number) => () => g.roundRect(-w / 2, -h / 2, w, h, r);
+  const oval = (w: number, h: number) => () => g.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+  sticker(384, 160, -0.04, 120, slab(580, 200, 46));
+  sticker(222, 454, 0.06, 170, oval(290, 290));
+  sticker(556, 392, -0.1, 90, oval(270, 180));
+  sticker(566, 604, 0.12, 100, oval(170, 220));
+  sticker(222, 700, -0.08, 0, slab(230, 96, 40));
+  sticker(384, 838, 0.03, 100, slab(590, 156, 40));
+  sticker(384, 980, -0.03, 0, slab(330, 90, 42));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** "Coming soon", floating in the air in front of a piece: a sprite, so it always faces the visitor while the piece turns behind it. */
+function comingSoon(wide: number) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 256;
+  const g = c.getContext('2d')!;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = '800 104px Cinzel, serif';
+  g.letterSpacing = '10px';
+  // a dark breath behind the letters, so they can be read over the burning edges
+  g.shadowColor = 'rgba(8, 3, 0, 0.95)';
+  g.shadowBlur = 34;
+  g.fillStyle = '#ffd98a';
+  g.fillText('COMING SOON', 512, 128, 960);
+  g.fillText('COMING SOON', 512, 128, 960);
+  // then the letters again, in gold that glows
+  const gold = g.createLinearGradient(0, 80, 0, 176);
+  gold.addColorStop(0, '#fff3cf');
+  gold.addColorStop(0.5, '#ffcf70');
+  gold.addColorStop(1, '#e8962e');
+  g.shadowColor = 'rgba(255, 150, 50, 0.75)';
+  g.shadowBlur = 16;
+  g.fillStyle = gold;
+  g.fillText('COMING SOON', 512, 128, 960);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  const mat = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false });
+  // it hangs a good step in front of the piece, on the visitor's side, at the same size on the screen
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', 'mvPosition.xyz *= 1.0 - 1.3 / max(2.6, length(mvPosition.xyz));\n\tgl_Position = projectionMatrix * mvPosition;');
+    // only the piece the visitor stands before speaks
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying float near;\nvoid main() {\n\tnear = 1.0 - smoothstep(5.5, 8.0, length((modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz));');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float near;\nvoid main() {').replace('#include <opaque_fragment>', 'diffuseColor.a *= near;\n\t#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey = () => 'soon';
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(wide, wide / 4, 1);
+  sprite.renderOrder = 5;
+  return sprite;
+}
+
+/**
+ * One merch piece that can be turned all the way round, facing +z. Nobody has seen the designs yet, so all there is to see is
+ * its shape: black as a shadow, with an edge that burns, in front of a warm glow.
+ */
 export function* buildRelic(kit: Kit, item: MerchItem): Steps<THREE.Group> {
+  yield document.fonts.load('800 104px Cinzel', 'COMING SOON').catch(() => undefined);
   const models = yield* kit.models('merch');
   const geo = models[item.model].clone();
   geo.computeBoundingBox();
   const { min, max } = geo.boundingBox!;
-  const k = TALL[item.model] / (max.y - min.y);
+  const tall = TALL[item.model];
+  const k = tall / (max.y - min.y);
   geo.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(k, k, k);
-  const map = kit.tex(`/assets/merch/${item.model}.webp`);
-  // some light of its own keeps the dye true under orange torches
-  const cloth = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.94, side: THREE.DoubleSide });
-  // where the picture is half see-through, there is gold on the cloth; the inside of it is in shadow
-  cloth.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <map_fragment>', '#include <map_fragment>\n  float ink = smoothstep(0.9, 0.6, texture2D(map, vMapUv).a);\n  if (!gl_FrontFacing) diffuseColor.rgb *= 0.3;')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.5, ink);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= gl_FrontFacing ? 1.0 + ink * 0.35 : 0.15;');
+  const shade = new THREE.MeshStandardMaterial({ color: 0x050302, roughness: 0.55, metalness: 0.2, side: THREE.DoubleSide });
+  shade.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      float rim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+      totalEmissiveRadiance += pow(rim, 4.0) * 1.5 * vec3(1.0, 0.36, 0.06);`,
+    );
   };
-  cloth.customProgramCacheKey = () => 'cloth';
-  const m = new THREE.Mesh(geo, cloth);
-  m.position.y = 0.1;
+  shade.customProgramCacheKey = () => 'shade';
+  if (item.model === 'sticker') {
+    // the card takes its picture straight from the front; from behind it is mirrored, which nobody can tell from outlines
+    const p = geo.attributes.position as THREE.BufferAttribute;
+    const uv = new Float32Array(p.count * 2);
+    const wide = (max.x - min.x) * k;
+    for (let i = 0; i < p.count; i++) uv.set([p.getX(i) / wide + 0.5, p.getY(i) / tall], i * 2);
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const sheet = stickerSheet();
+    shade.color.set(0xffffff);
+    shade.map = sheet;
+    shade.emissive.set(0xffffff);
+    shade.emissiveMap = sheet;
+    shade.emissiveIntensity = 0.9;
+    shade.customProgramCacheKey = () => 'sticker';
+  }
+  const m = new THREE.Mesh(geo, shade);
+  // the small ones float a little higher, at the height of the eyes
+  m.position.y = 0.08 + (2.3 - tall) * 0.16;
   m.userData.keep = true;
   const group = new THREE.Group();
+  // the glow lies in the middle of the piece, which hides all of it but its edges
+  const glow = kit.halo(3, 0.3, 0xff7a22);
+  glow.material.onBeforeCompile = () => undefined;
+  glow.position.y = m.position.y + tall / 2;
   group.add(m);
+  if (item.model !== 'sticker') group.add(glow);
+  const soon = comingSoon(item.model === 'tee' ? 1.75 : 1.45);
+  // before the chest of the shirt; over the others, which it would hide
+  soon.position.y = m.position.y + (item.model === 'tee' ? tall * 0.56 : tall + 0.24);
+  group.add(soon);
   return group;
 }
 
