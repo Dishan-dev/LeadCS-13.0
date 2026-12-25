@@ -290,7 +290,8 @@ export function buildSky(map: THREE.Texture, sunAngle: number) {
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(480, 32, 20), mat);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1;
+  // after everything solid, so that only the sky that is really seen is worked out; nothing solid may stand farther off than the dome
+  mesh.renderOrder = 2;
   return mesh;
 }
 
@@ -338,7 +339,7 @@ export function buildEveningSky(sunset: THREE.Texture, night: THREE.Texture) {
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(480, 48, 32), mat);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1;
+  mesh.renderOrder = 2; // last of the solid things, as the sky of the dawn
   return mesh;
 }
 
@@ -390,6 +391,7 @@ export function buildWater({ renderer, kit }: Gear, scene: THREE.Scene, camera: 
   );
   water.material.uniforms.size.value = 3.6;
   water.rotation.x = -Math.PI / 2;
+  water.renderOrder = 1; // after the banks and whatever stands on them: what they hide is not worked out
   const reflect = water.onBeforeRender as unknown as (r: THREE.WebGLRenderer, s: THREE.Scene, c: THREE.Camera) => void;
   water.onBeforeRender = () => undefined;
   const mirror = () => {

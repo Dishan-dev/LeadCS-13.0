@@ -49,6 +49,8 @@ export type Part = {
   /** Element the canvas is put in while this part is on screen. */
   host: HTMLElement;
   make: () => Promise<new (gear: Gear) => WorldScene>;
+  /** Models it will need (public/assets/models), asked for side by side before the building starts. */
+  packs?: string[];
   /** Is this part what the visitor sees, and how far along it are they? */
   locate: (vh: number) => { on: boolean; at: number };
   /** Share of the way still to go after one second; smaller = quicker to follow. */
@@ -131,6 +133,8 @@ class World {
         m.scene = scene;
         m.ready = true;
         this.first = false;
+        // there is something to see: the others must not make it stutter (behind the loading screen nobody would notice)
+        if (!document.getElementById('boot')) this.hurry = false;
         part.onReady?.(scene);
       },
       (e) => {
@@ -145,9 +149,9 @@ class World {
     };
   }
 
-  /** The visitor is here already: build as fast as possible. */
+  /** The visitor is here already: build as fast as possible, until the first scene is there. */
   rush() {
-    this.hurry = true;
+    if (this.first) this.hurry = true;
   }
 
   private start() {
@@ -176,13 +180,22 @@ class World {
     this.film = new Film(renderer);
     this.timer.ext = renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
     let giveUp = 0;
+    let lost = false;
+    // a phone takes the graphics chip from a hidden tab and hands it back on return: only time that is looked at counts
+    const countDown = () => {
+      clearTimeout(giveUp);
+      if (lost && !document.hidden) giveUp = window.setTimeout(() => this.members.forEach((m) => m.part.onFail?.()), 2500);
+    };
+    document.addEventListener('visibilitychange', countDown);
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.broken = true;
       canvas.style.visibility = 'hidden';
-      giveUp = window.setTimeout(() => this.members.forEach((m) => m.part.onFail?.()), 2500);
+      lost = true;
+      countDown();
     });
     canvas.addEventListener('webglcontextrestored', () => {
+      lost = false;
       clearTimeout(giveUp);
       this.broken = false;
       this.timer.waiting = [];
@@ -230,9 +243,15 @@ class World {
   /* ---------- building, in the background ---------- */
 
   private breath = 0;
+  /** Pictures already on the graphics chip: a later scene that shares them has nothing to wait for. */
+  private uploaded = new WeakSet<THREE.Texture>();
+  /** Nobody is scrolling: a longer frame is not seen, so more gets done. */
+  private get calm() {
+    return performance.now() - this.scrolled > 500;
+  }
   private rest() {
     if (this.hurry) return new Promise<void>((r) => setTimeout(r));
-    if (this.first) return new Promise<void>((r) => setTimeout(r, 9)); // the visitor is on the way to it
+    if (this.first || this.calm) return new Promise<void>((r) => setTimeout(r, 9)); // the visitor is on the way to it, or stands still
     return new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 70 }) : setTimeout(r, 24)));
   }
   /** Heavy work for the graphics chip shows as a hiccup, so it waits for a moment when nobody is scrolling; but not forever. */
@@ -256,7 +275,7 @@ class World {
         await s.value;
         t = performance.now();
       }
-      if (performance.now() - t > (this.hurry ? 30 : this.first ? 12 : 5)) {
+      if (performance.now() - t > (this.hurry ? 30 : this.first || this.calm ? 12 : 5)) {
         await this.rest();
         t = performance.now();
       }
@@ -303,6 +322,7 @@ class World {
       emit('built', { part: part.name, share });
     };
     mark('start');
+    for (const name of part.packs ?? []) this.kit.fetchModels(name);
     const Scene = await part.make();
     const { renderer, kit } = this;
     const s = new Scene({ renderer, kit });
@@ -321,7 +341,9 @@ class World {
     await this.compile(s, (k) => emit('built', { part: part.name, share: 0.42 + k * 0.4 }));
     mark('compiled', 0.82);
     for (const t of textures) {
+      if (this.uploaded.has(t)) continue;
       renderer.initTexture(t);
+      this.uploaded.add(t);
       await this.lull();
     }
     mark('uploaded', 0.9);

@@ -206,7 +206,7 @@ export function buildCrown(kit: Kit, metal: THREE.MeshStandardMaterial) {
   const crown = new THREE.Group();
   // the stones of the five teams, polished
   const stones = OC_TEAMS.map(({ stone }) => {
-    const map = kit.tex(`/assets/stones/${stone}.webp`);
+    const map = kit.tex(`/assets/stones/small/${stone}.webp`);
     return new THREE.MeshStandardMaterial({ map, roughness: 0.16, metalness: 0.1, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, side: THREE.DoubleSide });
   });
   const arc = (Math.PI * 2) / N;

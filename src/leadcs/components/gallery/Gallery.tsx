@@ -3,14 +3,15 @@ import { flushSync } from 'react-dom';
 import gsap from 'gsap';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CHAPTERS, FLOORS, SCREENS, SCROLL, askTiles, loadGallery, placeOf, screenOf } from '../../gallery';
-import { getLenis, isFinePointer, prefersReducedMotion, scrollToTarget } from '../../lib/motion';
+import { getLenis, isFinePointer, scrollToTarget } from '../../lib/motion';
+import { canRun3D } from '../world/can';
 import type { GalleryStage } from './GalleryStage';
 import PhotoWall, { partId } from './PhotoWall';
 import Viewer from './Viewer';
 import YourPicture from './YourPicture';
 
 // asked for at once, so it all comes in while the page itself is still being put together
-if (!prefersReducedMotion()) {
+if (canRun3D()) {
   import('./GalleryStage').catch(() => {});
   loadGallery().catch(() => {});
   askTiles();
@@ -31,7 +32,7 @@ const fade = (el: HTMLElement, o: number) => {
 export default function Gallery() {
   const ref = useRef<HTMLElement>(null);
   const stage = useRef<GalleryStage | null>(null);
-  const [can3d, setCan3d] = useState(() => !prefersReducedMotion());
+  const [can3d, setCan3d] = useState(canRun3D);
   const [flat, setFlat] = useState(false);
   const [open, setOpen] = useState<{ n: number; from: Box | null } | null>(null);
   const [floor, setFloor] = useState(-1);
@@ -48,9 +49,22 @@ export default function Gallery() {
     const dark = el.querySelector<HTMLElement>('[data-dark]')!;
     let gone = false;
     let lost = 0;
+    let isLost = false;
     const giveUp = () => !gone && setCan3d(false);
-    const onLost = () => (lost = window.setTimeout(giveUp, 2500));
-    const onBack = () => window.clearTimeout(lost);
+    // as in World: a hidden tab may lose the graphics chip and get it back on return
+    const countDown = () => {
+      window.clearTimeout(lost);
+      if (isLost && !document.hidden) lost = window.setTimeout(giveUp, 2500);
+    };
+    const onLost = () => {
+      isLost = true;
+      countDown();
+    };
+    const onBack = () => {
+      isLost = false;
+      window.clearTimeout(lost);
+    };
+    document.addEventListener('visibilitychange', countDown);
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onBack);
     import('./GalleryStage')
@@ -93,6 +107,7 @@ export default function Gallery() {
     return () => {
       gone = true;
       window.clearTimeout(lost);
+      document.removeEventListener('visibilitychange', countDown);
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onBack);
       gsap.ticker.remove(tick);

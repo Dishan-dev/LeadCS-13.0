@@ -122,7 +122,7 @@ export default function Cursor({ intro = false }: { /** This page begins with th
         <div className="-translate-x-1/2 -translate-y-1/2">
           {/* gold disc that carries a label (play / pause / view / drag) */}
           <div
-            className="relative h-10 w-10 rounded-full bg-gold shadow-[0_6px_22px_rgba(18,12,8,0.45)] transition-[transform,opacity] duration-500 ease-[var(--ease-expo)]"
+            className="cursor-coin relative h-10 w-10 rounded-full transition-[transform,opacity] duration-500 ease-[var(--ease-expo)]"
             style={{ transform: labelled ? 'scale(2.2)' : 'scale(0.4)', opacity: labelled ? 1 : 0 }}
           />
           <span
@@ -134,6 +134,8 @@ export default function Cursor({ intro = false }: { /** This page begins with th
         </div>
       </div>
       <div ref={dot} className="absolute left-0 top-0 will-change-transform">
+        {/* the light of the flame on whatever is near it */}
+        <div className="torch-light" style={{ opacity: inside && !labelled ? 1 : 0 }} />
         {/* a burning torch, held at a tilt; the tip of the flame is the hotspot */}
         <img
           src="/assets/cursor-torch.webp"

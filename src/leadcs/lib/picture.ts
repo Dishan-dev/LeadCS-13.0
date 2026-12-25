@@ -18,7 +18,7 @@ const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Andr
  */
 const smallPhone = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
 const forPhone = (url: string) =>
-  smallPhone && /\/(tomb|river)\/(mural_\w+|\w+_(diff|nor|rough)|palms|reeds|night)\.webp$/.test(url) && !/(pots|boat)_/.test(url) ? url.replace(/\/(tomb|river)\//, '/phone/') : url;
+  smallPhone && /\/(tomb|river)\/(mural_\w+|\w+_(diff|nor|rough)|palms|reeds|night|map)\.webp$/.test(url) && !/(pots|boat)_/.test(url) ? url.replace(/\/(tomb|river)\//, '/phone/') : url;
 
 /**
  * Fetches a picture into a texture, unpacked off the main thread so that nothing on the page stops for it.

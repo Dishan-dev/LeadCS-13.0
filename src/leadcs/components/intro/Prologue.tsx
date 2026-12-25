@@ -91,8 +91,18 @@ export default function Prologue() {
     let scene: TombScene | null = null;
     const offs: (() => void)[] = [];
     if (!reduce) {
+      let drawn = false;
       try {
-        scene = new TombScene(canvas, markSceneReady);
+        if (!canRun3D()) throw new Error('no 3D here');
+        scene = new TombScene(canvas, () => {
+          drawn = true;
+          canvas.style.background = ''; // the scene has drawn over its still picture
+          markSceneReady();
+        });
+        offs.push(
+          // the gate has opened without waiting any longer: the still picture stands in until the scene draws
+          on('calm', () => !drawn && standStill(canvas)),
+        );
         offs.push(
           on<number>('progress', (p) => scene?.setLoad(p)),
           on<boolean>('hot', (h) => scene?.setHot(!!h)),
@@ -101,7 +111,7 @@ export default function Prologue() {
           }),
         );
       } catch {
-        // no WebGL: a still picture of the temple, and the gate carries on
+        // no WebGL or no real graphics chip: a still picture of the temple, and the gate carries on
         standStill(canvas);
         markSceneReady();
         offs.push(on('open', () => emit('opened')));

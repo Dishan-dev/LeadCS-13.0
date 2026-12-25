@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CalendarPlus, ChevronDown, Play } from 'lucide-react';
-import { AGENDA, HIGHLIGHTS, SITE } from '../../data';
+import { ChevronDown, Play } from 'lucide-react';
+import { AGENDA, HIGHLIGHTS, PAGES, SITE } from '../../data';
 import { setInside } from '../../lib/darkness';
 import { setAway } from '../../lib/motion';
 import { FACTS, STATEMENT, WELCOME } from '../About';
 import AftermovieModal from '../AftermovieModal';
-import GoldButton from '../GoldButton';
+import CalendarButton from '../CalendarButton';
+import GoldButton, { GoldFace } from '../GoldButton';
 import { prepareRiverSound, setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld, rushWorld } from '../world/can';
 import { Caption, Marker, captionsIn, walkWithFocus } from '../world/route';
@@ -49,6 +50,7 @@ export default function River({ onFail }: { onFail: () => void }) {
       order: 0,
       host: host.current!,
       make: () => import('./RiverScene').then((m) => m.RiverScene),
+      packs: ['nature', 'letters', 'bastet', 'hands'],
       ease: 0.006,
       locate: (vh) => {
         const r = el.getBoundingClientRect();
@@ -93,7 +95,7 @@ export default function River({ onFail }: { onFail: () => void }) {
     const overVeil = (e: PointerEvent | MouseEvent) =>
       !(e.target as Element).closest('a, button') && Boolean(scene?.overVeil((e.clientX / st.clientWidth) * 2 - 1, 1 - (e.clientY / st.clientHeight) * 2));
     const onMove = (e: PointerEvent) => {
-      if (overVeil(e)) st.dataset.cursor = 'play';
+      if (overVeil(e)) st.dataset.cursor = 'link';
       else delete st.dataset.cursor;
     };
     const onClick = (e: MouseEvent) => overVeil(e) && setFilm(true);
@@ -147,6 +149,9 @@ export default function River({ onFail }: { onFail: () => void }) {
               <p>
                 {STATEMENT} {WELCOME}
               </p>
+              <a href={PAGES.about} data-at={AT_ABOUT} className="stone-btn">
+                More about LeadCS
+              </a>
             </Caption>
 
             {/* the monuments show these in gold; here they are for screen readers and search engines */}
@@ -162,10 +167,7 @@ export default function River({ onFail }: { onFail: () => void }) {
                 Save <span className="metal-gold">the dates</span>
               </h2>
               <Sessions of={AGENDA[0]}>February 13 &amp; 14, with check-in at 8:00 AM.</Sessions>
-              <a href="/leadcs-13.ics" download className="stone-btn">
-                <CalendarPlus size={18} aria-hidden="true" />
-                Put it in my calendar
-              </a>
+              <CalendarButton />
             </Caption>
             {/* beside the board with what is waiting */}
             <Caption from={AT_DAY[1]} className="voyage__text voyage__text--right">
@@ -180,12 +182,14 @@ export default function River({ onFail }: { onFail: () => void }) {
               <h2 className="section-title">
                 Remember <span className="metal-gold">LeadCS 12.0</span>
               </h2>
-              <p>Press the sun to watch the aftermovie, or sail on through the veil.</p>
+              <p>Watch the aftermovie, or keep scrolling.</p>
             </Caption>
           </div>
 
-          <button ref={play} type="button" data-at={AT_VEIL} data-away="" onClick={() => setFilm(true)} aria-label="Play the LeadCS 12.0 aftermovie" className="voyage__play sun-seal">
-            <Play size={28} fill="currentColor" aria-hidden="true" />
+          <button ref={play} type="button" data-at={AT_VEIL} data-away="" onClick={() => setFilm(true)} aria-label="Play the LeadCS 12.0 aftermovie" className="voyage__play hero-gold">
+            <GoldFace>
+              <Play size={30} fill="currentColor" strokeWidth={1.5} aria-hidden="true" />
+            </GoldFace>
           </button>
         </div>
       </section>

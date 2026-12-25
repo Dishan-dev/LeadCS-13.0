@@ -68,14 +68,21 @@ export class Kit {
 
   constructor(private aniso: number) {}
 
-  /** The models of a file in public/assets/models, loaded once. */
-  *models(name: string): Steps<Models> {
+  /** Starts the download of a file in public/assets/models, once. */
+  fetchModels(name: string) {
     let p = this.packs.get(name);
     if (!p) {
       const pack: { loading: Promise<unknown>; models?: Models } = { loading: Promise.resolve() };
       pack.loading = unpack(`/assets/models/${name}`).then((m) => (pack.models = m));
+      pack.loading.catch(() => {}); // whoever builds with them gets the error
       this.packs.set(name, (p = pack));
     }
+    return p;
+  }
+
+  /** The models of a file in public/assets/models, loaded once. */
+  *models(name: string): Steps<Models> {
+    const p = this.fetchModels(name);
     if (!p.models) yield p.loading;
     return p.models!;
   }

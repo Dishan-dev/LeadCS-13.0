@@ -27,6 +27,15 @@
 [data-away] * {
   pointer-events: none !important;
 }
+/* and nothing moves in there, as nobody sees it; it goes on from the same point once it shows */
+[data-away],
+[data-away] *,
+[data-away]::before,
+[data-away]::after,
+[data-away] *::before,
+[data-away] *::after {
+  animation-play-state: paused !important;
+}
 
 /* ---------- Nav: open in the sky, on a gold horizon ---------- */
 .site-nav::before {
@@ -447,6 +456,9 @@
   color: #fbeccd;
   text-shadow: 0 1px 18px rgba(10, 4, 2, 0.85);
   text-wrap: pretty;
+}
+.about__more {
+  margin-top: 1.6rem;
 }
 .about__facts {
   margin-top: 7svh;
@@ -2525,19 +2537,27 @@
   top: clamp(104px, 15svh, 130px);
   right: var(--pad);
 }
-.voyage__play {
+/* a coin of the same gold leaf as the Register button */
+.voyage__play.hero-gold {
   position: absolute;
   left: 0;
   top: 0;
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  padding-left: 5px;
-  border-radius: 50%;
-  color: #2a1405;
-  background: linear-gradient(180deg, rgba(255, 240, 190, 0.5), transparent 50%, rgba(110, 58, 2, 0.4)), var(--leaf) center / 220px;
-  box-shadow: 0 10px 34px rgba(8, 3, 1, 0.6);
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  letter-spacing: 0;
+  animation: none; /* its place is set with transform, for every frame */
+  transition: scale 0.5s var(--ease-expo), filter 0.5s ease;
+}
+.voyage__play .hero-gold__leaf {
+  inset: 6px;
+}
+.voyage__play .hero-gold__label {
+  padding-left: 5px; /* a triangle looks centred only when it is not */
+}
+/* River.tsx moves it with transform, so it grows with scale */
+.voyage__play.hero-gold:hover {
+  scale: 1.07;
 }
 .voyage__seal {
   position: absolute;
@@ -2577,9 +2597,9 @@
     padding: 0.5rem 1.1rem;
     font-size: 0.95rem;
   }
-  .voyage__play {
-    width: 64px;
-    height: 64px;
+  .voyage__play.hero-gold {
+    width: 70px;
+    height: 70px;
   }
 }
 
@@ -2988,16 +3008,6 @@
   font-weight: 500;
   font-size: clamp(1rem, 1.25vw, 1.2rem);
   color: #fbeccd;
-}
-/* the sun on the veil: press it and the film opens */
-.sun-seal {
-  background: radial-gradient(circle at 42% 34%, #fff0bf, #ecb545 55%, #a9651a);
-  box-shadow: 0 0 0 6px rgba(29, 74, 92, 0.85), 0 0 0 9px #e0a640, 0 0 60px 14px rgba(255, 170, 70, 0.55);
-  transition: box-shadow 0.4s ease;
-}
-.sun-seal:hover,
-.sun-seal:focus-visible {
-  box-shadow: 0 0 0 8px rgba(29, 74, 92, 0.9), 0 0 0 12px #ffd27a, 0 0 90px 28px rgba(255, 180, 80, 0.8);
 }
 .film-frame {
   box-shadow: 0 0 0 3px #7a4312, 0 0 0 8px #e0a640, 0 0 0 11px #5b2f0e, 0 0 120px 10px rgba(255, 160, 60, 0.35);
@@ -3845,4 +3855,41 @@ button {
   .ending {
     --foot: 160px;
   }
+}
+
+/* round the torch in the visitor's hand, inside the temple (Cursor.tsx) */
+.torch-light {
+  position: absolute;
+  left: -210px;
+  top: -200px;
+  width: 420px;
+  height: 420px;
+  transition: opacity 0.5s ease;
+}
+.torch-light::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 206, 128, 0.78) 0%, rgba(255, 162, 70, 0.44) 13%, rgba(255, 130, 46, 0.21) 38%, rgba(255, 110, 30, 0.07) 70%, transparent);
+  animation: torch-light 1.7s linear infinite;
+}
+@keyframes torch-light {
+  0%, 100% { opacity: 0.92; scale: 1; }
+  17% { opacity: 0.78; scale: 0.96; }
+  31% { opacity: 1; scale: 1.04; }
+  52% { opacity: 0.84; scale: 0.98; }
+  74% { opacity: 1; scale: 1.02; }
+  88% { opacity: 0.8; scale: 0.97; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .torch-light::before {
+    animation: none;
+  }
+}
+
+/* the coin that says "drag" or "view" at the pointer: the gold leaf of the buttons */
+.cursor-coin {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 250, 220, 0.6), transparent 60%), url('/assets/gold-leaf.webp') center / 130px;
+  box-shadow: 0 0 0 0.5px rgba(80, 44, 4, 0.7), inset 0 0 0 1.6px #f2c75a, inset 0 0 0 2.1px rgba(90, 50, 6, 0.6), 0 5px 14px rgba(18, 8, 2, 0.5), 0 0 12px rgba(255, 180, 70, 0.4);
 }

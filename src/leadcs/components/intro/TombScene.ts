@@ -144,8 +144,14 @@ export class TombScene {
   private odd = false;
   private sized = '';
   private begun = false;
-  /** Brings the vessels of the chamber. */
+  /** Brings the gold and the vessels of the chamber, and the paintings on the way there. */
   private furnish?: () => Promise<void>;
+  /** The gold and the vessels: not drawn while the doors are shut. */
+  private treasure = new THREE.Group();
+  /** Something new has joined them: one picture with it, so the graphics card has it before the doors move. */
+  private fresh = false;
+  /** The doors are moving: the gold is not kept waiting any longer. */
+  private hurry?: () => void;
   private clock = new THREE.Clock();
 
   private torch: THREE.PointLight;
@@ -401,25 +407,8 @@ export class TombScene {
 
     /* ---------- the treasure ---------- */
     const glow = glowTexture();
-    // metal needs something to reflect: a dark stone room lit by fire, so gold mirrors amber flames, never a white studio
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const envScene = new THREE.Scene();
-    envScene.add(new THREE.Mesh(new THREE.BoxGeometry(20, 10, 20), new THREE.MeshBasicMaterial({ color: 0x6a3a16, side: THREE.BackSide })));
-    for (const [x, y, z, c, s] of [
-      [-5, 1, -6, 0xffa040, 2.2],
-      [5, 1, -6, 0xffa040, 2.2],
-      [0, 3.5, 7, 0xffd08a, 3.2],
-      [-7, 2, 4, 0xe0702a, 1.8],
-      [7, 2, 4, 0xe0702a, 1.8],
-      [0, 4.6, 0, 0xffc070, 2.6],
-      [0, -4.4, 0, 0x8a4a1c, 4],
-    ] as const) {
-      const flameBall = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 12), new THREE.MeshBasicMaterial({ color: c }));
-      flameBall.position.set(x, y, z);
-      envScene.add(flameBall);
-    }
-    const env = pmrem.fromScene(envScene, 0.06).texture;
-    pmrem.dispose();
+    /** What the gold mirrors; made with the gold, once the gate is open. */
+    let env: THREE.Texture | null = null;
     // a low stone offering table before Isis, and a plinth for the Apis bull
     box(1.9, 0.62, 0.8, 0, 0.31, CHAMBER_END + 1.05, frame, 1.2);
     box(0.8, 1.1, 0.8, 3.55, 0.55, -70.6, frame, 1.2);
@@ -446,10 +435,27 @@ export class TombScene {
     };
     // each is loaded once, however often it stands here; one that is missing only leaves its places empty
     this.furnish = async () => {
+      // the gold needs no download: it is made beside the paintings, after a pause that leaves the logo its flight
+      const gathered = new Promise<void>((r) => {
+        this.hurry = r;
+        setTimeout(r, 1600);
+      }).then(async () => {
+        if (this.disposed) return;
+        try {
+          heapUp();
+          await this.renderer.compileAsync(this.treasure, this.camera, this.scene);
+        } catch (e) {
+          console.warn(e);
+        }
+        if (this.disposed) return;
+        this.scene.add(this.treasure);
+        this.fresh = true;
+      });
       for (const get of later) {
         if (this.disposed) return;
         await get().catch((e) => console.warn(e));
       }
+      await gathered; // the vessels mirror the same room as the gold
       for (const [file, { gild, spots }] of wanted) {
         try {
           const v = await vessel(file, gild);
@@ -465,8 +471,9 @@ export class TombScene {
             o.position.set(...at);
             o.rotation.y = turn;
             o.scale.setScalar(scale);
-            this.scene.add(o);
+            this.treasure.add(o);
           }
+          this.fresh = true;
         } catch (e) {
           console.warn(e);
         }
@@ -505,97 +512,120 @@ export class TombScene {
     place('brass_goblets', -2.2, 0.5, -67.55, 1.0, 1.6);
 
     /* ---------- heaps of gold ---------- */
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0b030, metalness: 1, roughness: 0.14, envMap: env, envMapIntensity: 1.6, emissive: 0x2a1400 });
-    // coins: one instanced mesh, heaped into piles that slump from a peak, a few tipped on edge
-    const heaps: [number, number, number, number, number][] = [
-      // x, z, radius, height, coins
-      [-1.75, -68.3, 1.15, 0.85, 900],
-      [1.85, -68.1, 1.05, 0.75, 800],
-      [-3.15, -69.45, 0.75, 0.45, 380], // spilling from the chest
-      [0, -69.75, 1.45, 0.34, 700], // a spill before the offering table
-      [-4.05, -70.9, 0.85, 0.6, 450],
-      [3.9, -69.75, 0.8, 0.5, 420],
-      [0.2, -67.2, 0.75, 0.3, 300],
-      [-0.95, -66.2, 0.6, 0.22, 200],
-      [2.95, -71.25, 0.8, 0.55, 420],
-      [-2.3, -71.35, 0.7, 0.45, 340],
-      [4.0, -67.6, 0.6, 0.35, 240],
-      [-4.1, -68.0, 0.55, 0.3, 200],
-    ];
-    const LOOSE = 500;
-    const coinCount = heaps.reduce((n, h) => n + h[4], 0) + LOOSE;
-    const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 14), goldMat, coinCount);
-    const mounds = new THREE.MeshStandardMaterial({ color: 0xb07a18, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 1.0 });
-    const q = new THREE.Quaternion();
-    const e = new THREE.Euler();
-    const mtx = new THREE.Matrix4();
-    const one = new THREE.Vector3(1, 1, 1);
-    let ci = 0;
-    for (const [hx, hz, R, H, n] of heaps) {
-      // a solid core so the heap is not hollow under its coins
-      const core = add(new THREE.ConeGeometry(R * 0.92, H * 0.92, 28, 1, true), mounds);
-      core.position.set(hx, (H * 0.92) / 2, hz);
-      for (let i = 0; i < n; i++) {
-        const r = R * Math.sqrt(Math.random());
-        const a = Math.random() * Math.PI * 2;
-        const y = H * Math.pow(1 - r / R, 1.25) + Math.random() * 0.02;
-        const edge = Math.random() < 0.08;
-        e.set(edge ? Math.PI / 2 : (Math.random() - 0.5) * 0.9, Math.random() * Math.PI, (Math.random() - 0.5) * 0.9);
+    const heapUp = () => {
+      // metal needs something to reflect: a dark stone room lit by fire, so gold mirrors amber flames, never a white studio
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const envScene = new THREE.Scene();
+      envScene.add(new THREE.Mesh(new THREE.BoxGeometry(20, 10, 20), new THREE.MeshBasicMaterial({ color: 0x6a3a16, side: THREE.BackSide })));
+      for (const [x, y, z, c, s] of [
+        [-5, 1, -6, 0xffa040, 2.2],
+        [5, 1, -6, 0xffa040, 2.2],
+        [0, 3.5, 7, 0xffd08a, 3.2],
+        [-7, 2, 4, 0xe0702a, 1.8],
+        [7, 2, 4, 0xe0702a, 1.8],
+        [0, 4.6, 0, 0xffc070, 2.6],
+        [0, -4.4, 0, 0x8a4a1c, 4],
+      ] as const) {
+        const flameBall = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 12), new THREE.MeshBasicMaterial({ color: c }));
+        flameBall.position.set(x, y, z);
+        envScene.add(flameBall);
+      }
+      env = pmrem.fromScene(envScene, 0.06).texture;
+      pmrem.dispose();
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0b030, metalness: 1, roughness: 0.14, envMap: env, envMapIntensity: 1.6, emissive: 0x2a1400 });
+      // coins: one instanced mesh, heaped into piles that slump from a peak, a few tipped on edge
+      const heaps: [number, number, number, number, number][] = [
+        // x, z, radius, height, coins
+        [-1.75, -68.3, 1.15, 0.85, 900],
+        [1.85, -68.1, 1.05, 0.75, 800],
+        [-3.15, -69.45, 0.75, 0.45, 380], // spilling from the chest
+        [0, -69.75, 1.45, 0.34, 700], // a spill before the offering table
+        [-4.05, -70.9, 0.85, 0.6, 450],
+        [3.9, -69.75, 0.8, 0.5, 420],
+        [0.2, -67.2, 0.75, 0.3, 300],
+        [-0.95, -66.2, 0.6, 0.22, 200],
+        [2.95, -71.25, 0.8, 0.55, 420],
+        [-2.3, -71.35, 0.7, 0.45, 340],
+        [4.0, -67.6, 0.6, 0.35, 240],
+        [-4.1, -68.0, 0.55, 0.3, 200],
+      ];
+      const LOOSE = 500;
+      const coinCount = heaps.reduce((n, h) => n + h[4], 0) + LOOSE;
+      const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 14), goldMat, coinCount);
+      const mounds = new THREE.MeshStandardMaterial({ color: 0xb07a18, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 1.0 });
+      const q = new THREE.Quaternion();
+      const e = new THREE.Euler();
+      const mtx = new THREE.Matrix4();
+      const one = new THREE.Vector3(1, 1, 1);
+      let ci = 0;
+      for (const [hx, hz, R, H, n] of heaps) {
+        // a solid core so the heap is not hollow under its coins
+        const core = new THREE.Mesh(new THREE.ConeGeometry(R * 0.92, H * 0.92, 28, 1, true), mounds);
+        core.position.set(hx, (H * 0.92) / 2, hz);
+        this.treasure.add(core);
+        for (let i = 0; i < n; i++) {
+          const r = R * Math.sqrt(Math.random());
+          const a = Math.random() * Math.PI * 2;
+          const y = H * Math.pow(1 - r / R, 1.25) + Math.random() * 0.02;
+          const edge = Math.random() < 0.08;
+          e.set(edge ? Math.PI / 2 : (Math.random() - 0.5) * 0.9, Math.random() * Math.PI, (Math.random() - 0.5) * 0.9);
+          q.setFromEuler(e);
+          mtx.compose(new THREE.Vector3(hx + Math.cos(a) * r, y + 0.006, hz + Math.sin(a) * r), q, one);
+          coins.setMatrixAt(ci++, mtx);
+        }
+      }
+      for (let i = 0; i < LOOSE; i++) {
+        e.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI, (Math.random() - 0.5) * 0.3);
         q.setFromEuler(e);
-        mtx.compose(new THREE.Vector3(hx + Math.cos(a) * r, y + 0.006, hz + Math.sin(a) * r), q, one);
+        mtx.compose(new THREE.Vector3((Math.random() - 0.5) * 8.6, 0.007, -65.4 - Math.random() * 6.3), q, one);
         coins.setMatrixAt(ci++, mtx);
       }
-    }
-    for (let i = 0; i < LOOSE; i++) {
-      e.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI, (Math.random() - 0.5) * 0.3);
-      q.setFromEuler(e);
-      mtx.compose(new THREE.Vector3((Math.random() - 0.5) * 8.6, 0.007, -65.4 - Math.random() * 6.3), q, one);
-      coins.setMatrixAt(ci++, mtx);
-    }
-    this.scene.add(coins);
+      this.treasure.add(coins);
 
-    // glints: tiny stars of light that wink across the gold
-    for (let g = 0; g < 5; g++) {
-      const n = 70;
-      const gp = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) {
-        const [hx, hz, R, H] = heaps[Math.floor(Math.random() * heaps.length)];
-        const r = R * Math.sqrt(Math.random());
-        const a = Math.random() * Math.PI * 2;
-        gp[i * 3] = hx + Math.cos(a) * r;
-        gp[i * 3 + 1] = H * Math.pow(1 - r / R, 1.25) + 0.03;
-        gp[i * 3 + 2] = hz + Math.sin(a) * r;
+      // glints: tiny stars of light that wink across the gold
+      for (let g = 0; g < 5; g++) {
+        const n = 70;
+        const gp = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          const [hx, hz, R, H] = heaps[Math.floor(Math.random() * heaps.length)];
+          const r = R * Math.sqrt(Math.random());
+          const a = Math.random() * Math.PI * 2;
+          gp[i * 3] = hx + Math.cos(a) * r;
+          gp[i * 3 + 1] = H * Math.pow(1 - r / R, 1.25) + 0.03;
+          gp[i * 3 + 2] = hz + Math.sin(a) * r;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(gp, 3));
+        const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, size: 0.16, color: 0xfff1c4, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        this.treasure.add(pts);
+        this.glints.push(pts);
       }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(gp, 3));
-      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, size: 0.16, color: 0xfff1c4, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-      this.scene.add(pts);
-      this.glints.push(pts);
-    }
+      // gold bars stacked in a small pyramid beside the bull, and another by the chest
+      const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.1, 0.15), goldMat, 26);
+      let bi = 0;
+      const stack = (sx: number, sz: number, rot: number, rows: number[]) => {
+        rows.forEach((count, level) => {
+          for (let i = 0; i < count; i++) {
+            const off = (i - (count - 1) / 2) * 0.17;
+            const lx = Math.cos(rot) * 0 - Math.sin(rot) * off;
+            const lz = Math.sin(rot) * 0 + Math.cos(rot) * off;
+            e.set(0, rot + (level % 2 ? Math.PI / 2 : 0), 0);
+            q.setFromEuler(e);
+            mtx.compose(new THREE.Vector3(sx + lx, 0.05 + level * 0.1, sz + lz), q, one);
+            if (bi < 26) bars.setMatrixAt(bi++, mtx);
+          }
+        });
+      };
+      stack(2.75, -70.8, 0.3, [5, 4, 3, 2, 1]);
+      stack(-2.2, -67.55, -0.5, [4, 3, 2, 1, 1]);
+      bars.count = bi;
+      this.treasure.add(bars);
+    };
+
     // a warm light hanging over the hoard, so the gold has something to catch
     const hoard = new THREE.PointLight(0xffb347, 24, 9, 1.6);
     hoard.position.set(0, 2.6, -68.6);
     this.scene.add(hoard);
-    // gold bars stacked in a small pyramid beside the bull, and another by the chest
-    const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.1, 0.15), goldMat, 26);
-    let bi = 0;
-    const stack = (sx: number, sz: number, rot: number, rows: number[]) => {
-      rows.forEach((count, level) => {
-        for (let i = 0; i < count; i++) {
-          const off = (i - (count - 1) / 2) * 0.17;
-          const lx = Math.cos(rot) * 0 - Math.sin(rot) * off;
-          const lz = Math.sin(rot) * 0 + Math.cos(rot) * off;
-          e.set(0, rot + (level % 2 ? Math.PI / 2 : 0), 0);
-          q.setFromEuler(e);
-          mtx.compose(new THREE.Vector3(sx + lx, 0.05 + level * 0.1, sz + lz), q, one);
-          if (bi < 26) bars.setMatrixAt(bi++, mtx);
-        }
-      });
-    };
-    stack(2.75, -70.8, 0.3, [5, 4, 3, 2, 1]);
-    stack(-2.2, -67.55, -0.5, [4, 3, 2, 1, 1]);
-    bars.count = bi;
-    this.scene.add(bars);
 
     /* ---------- lights ---------- */
     this.scene.add(new THREE.HemisphereLight(0x33406a, 0x140d08, 0.35));
@@ -723,6 +753,7 @@ export class TombScene {
   /** Swing the doors in and step to the threshold. */
   open(): Promise<void> {
     this.mode = 'opening';
+    this.hurry?.();
     return new Promise((resolve) => {
       const s = { t: 0 };
       gsap.to(s, {
@@ -852,6 +883,9 @@ export class TombScene {
     /* the light swells in the chamber */
     this.renderer.toneMappingExposure = 1.05 + (this.mode === 'finale' ? easeInOut(this.finaleT) * 1.6 : 0);
 
+    // the gold stands behind shut doors, unseen: there it is left out of the picture
+    this.treasure.visible = this.mode !== 'gate' || this.fresh;
+    this.fresh = false;
     this.renderer.render(this.scene, this.camera);
 
     // Keep it smooth: drop the render scale on slow devices. A new size makes the browser wait for the graphics chip,

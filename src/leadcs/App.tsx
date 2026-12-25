@@ -22,6 +22,15 @@ gsap.registerPlugin(ScrollTrigger);
 /** The same content as ordinary sections, for visitors without 3D. Loaded only for them. */
 const Flat = lazy(() => import('./components/Flat'));
 
+/** Not even those arrived: say so, rather than leave the page blank. */
+const reload = (
+  <div className="grid min-h-[100svh] place-items-center px-6 text-center">
+    <button type="button" className="stone-btn" onClick={() => window.location.reload()}>
+      The connection is slow. Please refresh the page.
+    </button>
+  </div>
+);
+
 export default function App() {
   const [flat, setFlat] = useState(() => !canRun3D());
   const fail = useCallback(() => {
@@ -68,9 +77,11 @@ export default function App() {
       <main id="main">
         <Prologue />
         {flat ? (
-          <Suspense fallback={<div className="min-h-[100svh]" />}>
-            <Flat onReady={ready} />
-          </Suspense>
+          <Safe fallback={reload}>
+            <Suspense fallback={<div className="min-h-[100svh]" />}>
+              <Flat onReady={ready} />
+            </Suspense>
+          </Safe>
         ) : (
           <>
             <Safe><River onFail={fail} /></Safe>

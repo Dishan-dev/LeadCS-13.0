@@ -42,7 +42,7 @@ type Relic = Hand & { spin: THREE.Group; face: number; stop: number; /** Seconds
 type Flame = { pos: THREE.Vector3; sprite: THREE.Sprite; base: number; seed: number; size: number };
 
 export class JourneyScene extends WorldScene {
-  private torch = new THREE.PointLight(0xffa552, 10, 16, 1.7);
+  private torch = new THREE.PointLight(0xffa552, 10, 20, 1.7);
   private ahead = new THREE.PointLight(0xffc27a, 26, 26, 1.4);
   private flames: Flame[] = [];
   private flameLights = [0, 1].map(() => new THREE.PointLight(0xff9a48, 0, 13, 1.7));
@@ -64,6 +64,13 @@ export class JourneyScene extends WorldScene {
   private crown!: ReturnType<typeof buildCrown>;
   private sunlight!: THREE.Sprite;
   private dust!: THREE.Points;
+  /** All that lies behind the sealed door, and within it the treasury: left out of the picture whole while walls hide it. */
+  private inner!: THREE.Group;
+  private vault!: THREE.Group;
+  /** Is the water in view at all? If not, nothing needs mirroring in it. */
+  private frustum = new THREE.Frustum();
+  private projection = new THREE.Matrix4();
+  private waterBox = new THREE.Box3(new THREE.Vector3(-7.5, WATER_Y, 6), new THREE.Vector3(7.5, WATER_Y, 71));
   private ray = new THREE.Raycaster();
 
   private land: Hand = { turn: 0, push: 0, held: false };
@@ -83,7 +90,12 @@ export class JourneyScene extends WorldScene {
   *build(): Steps {
     const { kit } = this.gear;
     const { phone } = kit;
-    const { add, mesh, many } = builder(this.scene);
+    const { add: put, mesh: place, many: repeat } = builder(this.scene);
+    /** Where the things built from here on go. */
+    let into: THREE.Object3D = this.scene;
+    const add = <T extends THREE.Object3D>(o: T, parent: THREE.Object3D = into) => put(o, parent);
+    const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D = into) => place(geo, mat, parent);
+    const many = (geo: THREE.BufferGeometry, mat: THREE.Material, spots: THREE.Matrix4[], cell?: number) => repeat(geo, mat, spots, cell, into);
     const stone = kit.pbr('old_sandstone_02', 0xc9a983, 1.1);
     const blocks = kit.pbr('sandstone_blocks_08', 0xd9c2a0, 1.2);
     const floor = kit.pbr('red_sandstone_pavement', 0x9c8268);
@@ -174,6 +186,8 @@ export class JourneyScene extends WorldScene {
     yield;
 
     /* ---------- the gallery ---------- */
+    this.inner = add(live(new THREE.Group()));
+    into = this.inner;
     for (const s of [-1, 1]) wall(s > 0 ? HALL_W : -HALL_W - 0.4, s > 0 ? HALL_W + 0.4 : -HALL_W, 0, HALL_H, 1, GALLERY_END);
     const tiled = (geo: THREE.BufferGeometry, u: number, v: number) => {
       const uv = geo.attributes.uv as THREE.BufferAttribute;
@@ -236,13 +250,13 @@ export class JourneyScene extends WorldScene {
     }
 
     /* ---------- the wall of the partners: everyone together ---------- */
-    this.walls = [false, true].map((tall) => {
+    for (const tall of [false, true]) {
       // kept apart from the hall, or the two would be merged into one
-      const g = add(live(buildPartnerWall(kit, stone, gold, tall)));
+      const g = add(live(yield* buildPartnerWall(kit, stone, gold, tall)));
       g.position.set(HALL_W - 0.02, 0, PARTNERS_Z);
       g.rotation.y = -Math.PI / 2;
-      return g;
-    });
+      this.walls.push(g);
+    }
     for (const s of [-1, 1]) flame(HALL_W - 0.45, 3.7, PARTNERS_Z + s * 5.55, 24, 1.1);
     yield;
 
@@ -288,6 +302,8 @@ export class JourneyScene extends WorldScene {
     yield;
 
     /* ---------- the treasury ---------- */
+    this.vault = add(live(new THREE.Group()));
+    into = this.vault;
     const T = 4;
     const TH = 6;
     const X0 = TREASURY_X + 0.4;
@@ -364,6 +380,7 @@ export class JourneyScene extends WorldScene {
     for (const s of [-1, 1]) brazier(CROWN_X + 0.6, TREASURY_Z + s * 2.6, 1.2);
 
     /* ---------- lights ---------- */
+    into = this.scene; // never hidden: a change in the number of lamps means new shaders
     add(new THREE.HemisphereLight(0x33406a, 0x140d08, 0.4));
     add(this.torch);
     add(this.ahead);
@@ -478,7 +495,7 @@ export class JourneyScene extends WorldScene {
     // aboard until the boat touches the steps, then on foot
     const aboard = clamp01((pos.z - MOORED_Z - 2.2) / 3);
     const wet = at < AT_SEAL + 0.3;
-    this.boat.visible = this.water.visible = wet;
+    this.boat.visible = wet;
     if (wet) {
       this.boat.position.set(0, WATER_Y + Math.sin(t * 1.1) * 0.04, Math.max(MOORED_Z, pos.z - 2.2));
       this.boat.rotation.set(Math.sin(t * 0.8) * 0.01, 0, Math.sin(t * 0.9) * 0.014 - mouse.x * 0.05 * aboard);
@@ -492,11 +509,16 @@ export class JourneyScene extends WorldScene {
     camera.rotateY(-mouse.x * (this.tall ? 0.035 : 0.07)); // the last tap must not push the view off a narrow screen
     camera.rotateX(mouse.y * 0.035);
     camera.updateMatrixWorld();
+    // at the door the water is behind and below the view: mirroring it would draw the whole scene again for nothing
+    this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this.water.visible = wet && this.frustum.intersectsBox(this.waterBox);
 
     /* the torch, toward the pointer; a warm glow always a little ahead */
     this.dir.set(mouse.x, mouse.y, 0.5).unproject(camera).sub(pos).normalize();
-    this.torch.position.copy(pos).addScaledVector(this.dir, 2.8);
-    this.torch.intensity = 11 * (1 + 0.09 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1.7) + 0.05 * Math.sin(t * 23.7));
+    // far enough in front to reach the stone that is pointed at; a phone has no torch to point with
+    const { phone } = this.gear.kit;
+    this.torch.position.copy(pos).addScaledVector(this.dir, phone ? 2.8 : 3.6);
+    this.torch.intensity = (phone ? 11 : 36) * (1 + 0.09 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1.7) + 0.05 * Math.sin(t * 23.7));
     camera.getWorldDirection(this.dir);
     // on the photo walk and at the partners it stays back, or it would burn a white spot into the picture in front
     const photos = smooth(clamp01(at - AT_PHOTO[0] + 1.2)) * (1 - smooth(clamp01(at - AT_PARTNERS_END - 0.3)));
@@ -540,6 +562,11 @@ export class JourneyScene extends WorldScene {
         lamp.distance = 22;
       }
     }
+
+    // the halves of the door do not move before 0.08, so until then nothing behind it can be seen
+    this.inner.visible = this.opened > 0.08;
+    // the treasury lies round a corner: from most of the gallery the end wall hides all of it (a limit with room to spare)
+    this.vault.visible = pos.x > HALL_W || pos.z < GALLERY_END + 4 * (HALL_W + 0.4 - pos.x);
 
     /* the island turns with the pointer or a drag; the light on it hops from place to place */
     if (Math.abs(at - AT_MAP) < 3) {
