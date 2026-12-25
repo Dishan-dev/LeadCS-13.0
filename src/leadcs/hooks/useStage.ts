@@ -29,7 +29,10 @@ export function useStage(section: RefObject<HTMLElement | null>, build: (canvas:
         }
         if (scene || building) return;
         building = true;
-        build(canvas, () => (canvas.style.opacity = '1'))
+        build(canvas, () => {
+          canvas.style.opacity = '1';
+          canvas.dataset.live = '';
+        })
           .then(
             (s) => (gone || (touch && !near) ? s.dispose() : (scene = s)),
             () => void import('../components/stage/Stage').then((m) => m.standStill(canvas)),

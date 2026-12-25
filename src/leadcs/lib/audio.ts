@@ -28,6 +28,8 @@ const keep = (key: string, value: string) => {
     // private window: it just starts afresh on the next page
   }
 };
+/** False once the visitor has switched the sound off. */
+export const soundWanted = () => recall(CHOICE) !== 'off';
 let fadeRaf = 0;
 /** Bumped on every fade request, so a slow `play()` can't override a newer fade. */
 let fadeToken = 0;
@@ -93,10 +95,11 @@ export function toggleMusic() {
 
 /**
  * On the pages without a gate: the music goes on where it was, unless the visitor switched it off. Browsers only allow
- * sound after a first touch, click or key, so if it may not start at once it starts with that.
+ * sound after a first touch, click or key, so if it may not start at once it starts with that. It is the largest file
+ * of the site: a visitor who has not heard it yet does not download it before that first touch.
  */
 export function welcomeMusic() {
-  if (recall(CHOICE) === 'off') return () => undefined;
+  if (!soundWanted()) return () => undefined;
   const signs = ['pointerup', 'keydown'] as const;
   const stop = () => signs.forEach((n) => window.removeEventListener(n, start, true));
   function start(e: Event) {
@@ -105,7 +108,7 @@ export function welcomeMusic() {
     void playMusic().then((ok) => ok && stop());
   }
   signs.forEach((n) => window.addEventListener(n, start, true));
-  void playMusic().then((ok) => ok && stop());
+  if (Number(recall(PLACE)) > 0) void playMusic().then((ok) => ok && stop());
   return stop;
 }
 

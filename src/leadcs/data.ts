@@ -8,18 +8,26 @@ export const SITE = {
   edition: '13.0',
   org: 'AIESEC in CS',
   dates: 'Feb 13 & 14',
+  /** Check-in on the first day, Sri Lankan time: what the countdown by the river runs to. Also in public/leadcs-13.ics. */
+  starts: '2027-02-13T08:00:00+05:30',
   tagline: 'Not one shall wear the crown alone',
 
-  /** Shown side by side with a line between them. `tall`: height on screen, 1 = the usual logo height. */
+  /** The logo of the conference, at the top of every page. */
+  logo: { src: '/assets/logos/leadcs-13.webp', alt: 'LeadCS 13.0', width: 879, height: 300 },
+  /** The same, sharp enough for the gate. */
+  logoLarge: '/assets/logos/leadcs-13-large.webp',
+  /** Who makes it: at the foot of every page, side by side with a line between them. `tall`: height on screen, 1 = the usual logo height. */
   logos: [
     { src: '/assets/logos/aiesec.webp', alt: 'AIESEC', width: 590, height: 84, tall: 0.62 },
     { src: '/assets/logos/aiesec-in-cs.webp', alt: 'AIESEC in CS', width: 121, height: 132, tall: 1 },
   ],
 
   /** Where every Register CTA points. Swap for your Tally / Google Form link. */
-  registerUrl: '#contact',
+  registerUrl: '#register',
   /** [INSERT_REGISTRATION_FORM_URL]: final "Register now" button in the footer. */
   registerFormUrl: '#',
+  /** The merch pre-order form. While this is '#', the bag says that pre-orders are not open yet. */
+  merchFormUrl: '#',
 
   /** Ambient music track for the Lusion-style navbar audio toggle. */
   ambientAudioSrc: '/assets/meridian-gate.mp3',
@@ -29,10 +37,15 @@ export const SITE = {
   /** Its cover, saved from YouTube. Replace together with the ID. */
   aftermovieCover: '/assets/aftermovie-12.webp',
 
-  /** The people to ask, shown on the last screen. */
+  /** The people to ask, shown just before the last screen. */
   contacts: [
-    { name: 'Methmi', role: 'OCVP Delegate Experience', phone: '076 488 0834', email: 'methmi.weerasekara@aiesec.net' },
-    { name: 'Aaqilah', role: 'OCVP Delegate Experience', phone: '077 220 4709', email: 'aaqilahismail@aiesec.net' },
+    { name: 'Methmi', photo: '/assets/oc/methmi.webp', role: 'Vice President, Delegate Experience', phone: '076 488 0834', email: 'methmi.weerasekara@aiesec.net' },
+    { name: 'Aaqilah', photo: '/assets/oc/aaqilah.webp', role: 'Vice President, Delegate Experience', phone: '077 220 4709', email: 'aaqilahismail@aiesec.net' },
+  ],
+  /** Who a new partner talks to, shown by "Become a partner". */
+  partnerContacts: [
+    { name: 'Aamilah', photo: '/assets/oc/aamilah.webp', role: 'Vice President, PD', phone: '077 179 1729' },
+    { name: 'Desandu', photo: '/assets/oc/desandu.webp', role: 'Vice President, PD', phone: '074 095 0191' },
   ],
   email: 'hello@leadcs.example',
   socials: [
@@ -43,8 +56,15 @@ export const SITE = {
   ],
 };
 
+/** False until there is a form to send people to; the gold buttons then say that registration opens soon. */
+export const REGISTRATION_OPEN = SITE.registerFormUrl !== '' && SITE.registerFormUrl !== '#';
+
+/** false: the merch page only shows shadows and says that it is coming soon. true: the pieces, sizes, prices and the bag. */
+export const MERCH_ANNOUNCED: boolean = false;
+export const PREORDERS_OPEN = SITE.merchFormUrl !== '' && SITE.merchFormUrl !== '#';
+
 /** Menu entries that are pages of their own; every other entry is a section of the home page. */
-export const PAGES: Record<string, string> = { gallery: '/gallery.html', team: '/team.html' };
+export const PAGES: Record<string, string> = { gallery: '/gallery.html', merch: '/merch.html', team: '/team.html' };
 
 export const NAV = [
   { id: 'home', label: 'Home' },
@@ -65,6 +85,12 @@ export type Person = {
 
 /** The Organizing Committee President. */
 export const OCP: Person = { name: 'Kavindu Jayalath', role: 'Organizing Committee President', photo: '/assets/oc/kavindu-jayalath.webp' };
+
+/** They run the conference; on the team page they stand between the committee and the Facis. */
+export const MANAGERS: Person[] = [
+  { name: 'Dishan', photo: '/assets/faci/dishan.webp' },
+  { name: 'Thisuni', photo: '/assets/faci/thisuni.webp' },
+];
 
 /** The Organizing Committee, team by team: vice presidents (OCVPs) first, then members. */
 export type Stone = 'carnelian' | 'lapis' | 'malachite' | 'amethyst' | 'gold';
@@ -134,11 +160,52 @@ export const OC_TEAMS: { name: string; /** The jewel its hall is cut from (publi
   },
 ];
 
-/**
- * PLACEHOLDER facilitators: painted portraits from Roman Egypt (The Met, public domain) hold the places.
- * Swap in real names and photos when the Facis are announced.
- */
-export const FACIS: Person[] = Array.from({ length: 8 }, (_, i) => ({ name: 'To be announced', photo: `/assets/faci/portrait-${i + 1}.webp` }));
+/** The Facis: the current Executive Board, in the owner's order, and the elect one, as on lb-27-28.1azy.ink. */
+export const FACIS: { title: string; copy: string; people: (Person & { role: string })[] }[] = [
+  {
+    title: 'The Facis',
+    copy: 'The Executive Board, your facilitators at LeadCS 13.0.',
+    people: [
+      { name: 'Minangi', role: 'LCP', photo: '/assets/faci/minangi.webp' },
+      { name: 'Sanuthmi', role: 'iGV IR & M', photo: '/assets/faci/sanuthmi.webp' },
+      { name: 'Ishan', role: 'iGV B2B & CXP', photo: '/assets/faci/ishan.webp' },
+      { name: 'Ravinesh', role: 'oGV PS', photo: '/assets/faci/ravinesh.webp' },
+      { name: 'Kithmini', role: 'oGV B2C', photo: '/assets/faci/kithmini.webp' },
+      { name: 'Poojanee', role: 'iGT IR & M', photo: '/assets/faci/poojanee.webp' },
+      { name: 'Oshadi', role: 'iGT B2B & CXP', photo: '/assets/faci/oshadi.webp' },
+      { name: 'Dinithi', role: 'oGTe', photo: '/assets/faci/dinithi.webp' },
+      { name: 'Imindu', role: 'oGTa', photo: '/assets/faci/imindu.webp' },
+      { name: 'Savithmi', role: 'EM', photo: '/assets/faci/savithmi.webp' },
+      { name: 'Shinthurie', role: 'FnL', photo: '/assets/faci/shinthurie.webp' },
+      { name: 'Dishan', role: 'PR & IM', photo: '/assets/faci/dishan.webp' },
+      { name: 'Deveen', role: 'MKT', photo: '/assets/faci/deveen.webp' },
+      { name: 'Hiran', role: 'TM', photo: '/assets/faci/hiran.webp' },
+      { name: 'Thisuni', role: 'BD', photo: '/assets/faci/thisuni.webp' },
+    ],
+  },
+  {
+    title: 'The Elect Board',
+    copy: 'Next in line to lead AIESEC in CS, and facilitators at LeadCS 13.0 too.',
+    people: [
+      { name: 'Deveen', role: 'LCP', photo: '/assets/faci/deveen.webp' },
+      { name: 'Jalal', role: 'iGV IR & M', photo: '/assets/faci/jalal.webp' },
+      { name: 'Aamilah', role: 'iGV B2B', photo: '/assets/faci/aamilah.webp' },
+      { name: 'Chanul', role: 'iGV CXP', photo: '/assets/faci/chanul.webp' },
+      { name: 'Sayuri', role: 'oGV PS', photo: '/assets/faci/sayuri.webp' },
+      { name: 'Ralph', role: 'oGV B2C', photo: '/assets/faci/ralph.webp' },
+      { name: 'Dulagi', role: 'iGT IR & M', photo: '/assets/faci/dulagi.webp' },
+      { name: 'Praveen', role: 'iGT B2B & CXP', photo: '/assets/faci/praveen.webp' },
+      { name: 'Aaqilah', role: 'oGTa', photo: '/assets/faci/aaqilah.webp' },
+      { name: 'Tharushi', role: 'oGTe', photo: '/assets/faci/tharushi.webp' },
+      { name: 'Sasindi', role: 'EM', photo: '/assets/faci/sasindi.webp' },
+      { name: 'Thisuka', role: 'BD', photo: '/assets/faci/thisuka.webp' },
+      { name: 'Vidath', role: 'FnL', photo: '/assets/faci/vidath.webp' },
+      { name: 'Kavindu', role: 'TM', photo: '/assets/faci/kavindu.webp' },
+      { name: 'Hasandi', role: 'MKT', photo: '/assets/faci/hasandi.webp' },
+      { name: 'Raj', role: 'PR & IM', photo: '/assets/faci/raj.webp' },
+    ],
+  },
+];
 
 export type MerchItem = {
   name: string;
@@ -147,35 +214,52 @@ export type MerchItem = {
   note: string;
   /** [front, back], cut out on a transparent background, 880 x 1040. */
   images: [string, string];
+  /** Said under its shadow while the merch is still a secret. */
+  teaser: string;
+  /** Empty: one size. */
+  sizes: string[];
+  /** In rupees. Without one the shop says that the price is coming. */
+  price?: number;
 };
+
+/** What the light behind the linen gives away. Made from the front picture. */
+export const shadowOf = (m: MerchItem) => `/assets/merch/${m.model}-shadow.webp`;
+export const rupees = (n: number) => `Rs. ${n.toLocaleString('en-LK')}`;
+export const priceOf = (m: MerchItem) => (m.price ? rupees(m.price) : 'Price coming soon');
+/** PLACEHOLDER: the usual sizes, until the supplier's are known. */
+const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
 /** PLACEHOLDER designs, printed on stock garments. Swap the pictures in public/assets/merch for the real ones. */
 export const MERCH: MerchItem[] = [
-  { name: 'Prophecy Tee', model: 'tee', note: 'T-shirt', images: ['/assets/merch/tee-front.webp', '/assets/merch/tee-back.webp'] },
-  { name: 'Dune Hoodie', model: 'hoodie', note: 'Heavyweight hoodie', images: ['/assets/merch/hoodie-front.webp', '/assets/merch/hoodie-back.webp'] },
-  { name: 'Cartouche Tote', model: 'tote', note: 'Tote bag', images: ['/assets/merch/tote-front.webp', '/assets/merch/tote-back.webp'] },
-  { name: 'Sun Disk Cap', model: 'cap', note: 'Embroidered cap', images: ['/assets/merch/cap-front.webp', '/assets/merch/cap-back.webp'] },
+  { name: 'Prophecy Tee', model: 'tee', note: 'T-shirt', images: ['/assets/merch/tee-front.webp', '/assets/merch/tee-back.webp'], sizes: SIZES, teaser: 'For the games.' },
+  { name: 'Dune Hoodie', model: 'hoodie', note: 'Hoodie', images: ['/assets/merch/hoodie-front.webp', '/assets/merch/hoodie-back.webp'], sizes: SIZES, teaser: 'For the long nights.' },
+  { name: 'Cartouche Tote', model: 'tote', note: 'Tote bag', images: ['/assets/merch/tote-front.webp', '/assets/merch/tote-back.webp'], sizes: [], teaser: 'For everything you bring back.' },
+  { name: 'Sun Disk Cap', model: 'cap', note: 'Cap', images: ['/assets/merch/cap-front.webp', '/assets/merch/cap-back.webp'], sizes: [], teaser: 'For the sun.' },
 ];
 
 /* ---------- Intro (Enter gate, night desert prologue, then a "<presenter> presents" page before the hero) ---------- */
 export const INTRO = {
   /** Shown on its own page after the night desert: "<presenter> presents", and at the foot of the gate. */
   presenter: 'AIESEC in University of Moratuwa',
-  /** Told one after another as the visitor walks the painted corridor. */
+  /** Told one after another as the visitor walks the painted corridor. Short: they stand there in hieroglyphs first and turn into English. */
   narration: [
-    'No pharaoh raised these walls. Thousands of hands did, each one choosing to lead where it stood.',
-    'Walk the hall they left behind. At its end waits a crown that no one wears alone.',
+    'Many hands built this.',
+    'Not one worked alone.',
+    'One crown waits inside.',
   ],
 };
 
-/** The two days, on the banners of the pavilions by the river. Fill in `sessions` when the agenda is announced. */
+/** What is waiting at the conference, on the second kiosk by the river. Three short lines. */
+export const HIGHLIGHTS = ['Sessions', 'OBT games', 'Theme party'];
+
+/** The two days. Fill in `sessions` when the agenda is announced: each day is then listed beside its kiosk by the river. */
 export const AGENDA: { day: string; date: string; sessions: { time: string; title: string }[] }[] = [
   { day: 'Day 1', date: 'Feb 13', sessions: [] },
   { day: 'Day 2', date: 'Feb 14', sessions: [] },
 ];
 
-export type Partner = { name: string; /** A logo on a transparent background: it is carved into the column as a silhouette. */ logo?: string; url?: string };
-/** One column each in the partners' hall. While this is empty, PARTNER_SLOTS placeholder columns stand there. */
+export type Partner = { name: string; /** The logo in its own colours, best on a transparent background. Without one the name is carved. */ logo?: string; url?: string };
+/** One stone each on the partners' wall. While this is empty, PARTNER_SLOTS free stones hang there. */
 export const PARTNERS: Partner[] = [];
 export const PARTNER_SLOTS = 6;
 
@@ -198,18 +282,18 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: 'What should I pack?',
-    a: 'Three essentials: swimwear, clothes you can move freely in for the OBT, and an outfit for the theme party. Come ready to get active by day and dress up by night.',
+    a: 'Three essentials: swimwear, clothes you can move freely in for the OBT games, and an outfit for the theme party. Come ready to get active by day and dress up by night.',
   },
   {
-    q: 'How do merch pre-orders work?',
-    a: 'Pick your pieces and sizes through the pre-order form. The Organizing Committee will confirm payment and pickup details with you before the conference.',
+    q: 'How do merch pre‑orders work?',
+    a: 'Pre-orders are not open yet. When they open, you will pick your pieces and sizes in a form, and the Organizing Committee will confirm payment and pickup with you before the conference.',
   },
   {
     q: 'Are accommodation and transport arranged?',
-    a: 'Yes, both are taken care of. Accommodation comes with your registration, and transport is organised for all delegates for a small additional fee.',
+    a: 'Yes, both are taken care of. Accommodation comes with your registration, and transport is organized for all delegates for a small additional fee.',
   },
   {
     q: 'Who do I contact with questions?',
-    a: 'Reach out to our Organizing Committee President, Kavindu Jayalath, or our OCVPs for Delegate Experience, Methmi and Aaqilah. Their numbers and emails are on the last screen, just below.',
+    a: 'Ask Methmi or Aaqilah, our Vice Presidents for Delegate Experience. Their numbers and emails are just below.',
   },
 ];
