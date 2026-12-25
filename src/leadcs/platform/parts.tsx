@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { SITE } from '../data';
 import { SIGNS } from './signs';
 
@@ -18,6 +19,10 @@ export function Chamber({ children, aside, title }: { children: ReactNode; aside
       <a href="#main" className="skip">Skip to content</a>
       <header className="chamber__top">
         <a href="/" aria-label="LEAD CS 13.0 home" className="nav-home"><img src={SITE.logo.src} alt="" width={SITE.logo.width} height={SITE.logo.height} /></a>
+        <a href="/" className="chamber__home">
+          <ArrowLeft size={20} aria-hidden="true" />
+          <span><i>Back to </i>home</span>
+        </a>
       </header>
       <div className={aside ? 'chamber__split' : ''}>
         {aside}

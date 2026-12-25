@@ -43,6 +43,13 @@
   padding: 10px clamp(18px, 4vw, 48px);
 }
 .chamber__top > a:first-child { display: inline-flex; align-items: center; min-height: 44px; }
+.chamber__home { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 20px 0 16px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(232, 178, 67, 0.6); font: 700 15px/1 var(--font-nav); white-space: nowrap; color: #fbeccb; transition: background-color 0.25s, color 0.25s; }
+.chamber__home i { font-style: normal; }
+@media (max-width: 480px) { .chamber__home i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .chamber__home span { text-transform: capitalize; } }
+.chamber__home svg { transition: translate 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.chamber__home:hover { background: var(--color-gold); color: var(--color-night); }
+.chamber__home:hover svg { translate: -4px 0; }
+.chamber__home:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
 .chamber__main { width: min(1120px, 100%); margin: 0 auto; padding: 12px clamp(18px, 4vw, 48px) 110px; }
 
 @media (min-width: 1000px) {
@@ -60,7 +67,7 @@
     margin-top: -80px;
     background: url('/assets/tomb/mural_566408.webp') 32% center / cover;
     filter: sepia(0.25) brightness(0.8);
-    mask-image: linear-gradient(transparent 40px, #000 220px), radial-gradient(ellipse 100% 78% at 34% 50%, #000 40%, transparent 98%);
+    mask-image: linear-gradient(transparent 40px, #000 220px), radial-gradient(ellipse 100% 78% at 34% 50%, #000 40%, transparent 98%), linear-gradient(90deg, #000 58%, transparent 97%);
     mask-composite: intersect;
     pointer-events: none;
   }
