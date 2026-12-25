@@ -39,6 +39,10 @@ export type RiverStop = {
 export const RIVER_STOPS: RiverStop[] = [];
 const add = (s: RiverStop) => RIVER_STOPS.push(s) - 1;
 
+/** Before the voyage the visitor reads their map (see chart.ts): a stop of its own in front of the others, so it counts as -1. */
+export const AT_MAP = -1;
+const LOOK_UP = 105;
+
 export const AT_TITLE = add({ scroll: 0, z: -5, zTall: 10, look: [0, 4.4, 85], lookTall: [0, 7, 85] });
 export const AT_GAP = add({ scroll: 100, z: LETTERS_Z + 9, look: [0, 4.5, 60] });
 export const AT_ABOUT = add({ scroll: 65, z: -128, look: [0, 4.5, 60] });
@@ -61,4 +65,5 @@ export const AT_GATE = add({ scroll: 60, z: GATE_Z + 15, look: [0, 4.6, 30] });
 /** The voyage ends in the flooded hall; the temple scene begins in the same hall, at the same spot (see hall.ts and journey/path.ts). */
 export const AT_HALL = add({ scroll: 70, z: GATE_Z - 16.2, look: [0, 4.1, 40] });
 
-export const RIVER = makeRoute(RIVER_STOPS);
+const route = makeRoute([{ scroll: 0 }, { scroll: LOOK_UP }, ...RIVER_STOPS.slice(1)]);
+export const RIVER: typeof route = { ...route, progressAt: (stop) => route.progressAt(stop + 1), stopAt: (p) => route.stopAt(p) - 1 };

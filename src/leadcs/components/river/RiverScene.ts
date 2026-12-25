@@ -11,6 +11,7 @@ import { buildMonument, buildVeil, type Monument } from './monuments';
 import {
   AT_OBELISK, AT_TITLE, AT_VEIL, AT_VEIL_END, GATE_Z, LETTERS_Z, MONUMENT_X, OBELISKS, PAVILIONS, HALL_START, RIVER_STOPS, VEIL_Z, courseX, riverHalf, riverX, type RiverStop,
 } from './path';
+import { buildChart } from './chart';
 import {
   buildBirds, buildBoat, buildRays, buildSky, buildWater, canvasTexture, dawnSky, lotusGeometry, palms, papyrus, pyramidStone,
   SAND, sandGround,
@@ -49,6 +50,7 @@ export class RiverScene extends WorldScene {
   private birds!: ReturnType<typeof buildBirds>;
   private mist: THREE.Sprite[] = [];
   private boat!: THREE.Group;
+  private chart!: ReturnType<typeof buildChart>;
   private hall!: THREE.Group;
   private monuments: Monument[] = [];
   private boards: Board[] = [];
@@ -235,6 +237,8 @@ export class RiverScene extends WorldScene {
     yield;
 
     this.boat = add(live(buildBoat(kit, nature)));
+    this.chart = buildChart(kit, this.tall, yield* kit.models('hands'));
+    hide(add(live(this.chart.group)));
     yield;
 
     /* ---------- the three facts of the event ---------- */
@@ -407,7 +411,7 @@ export class RiverScene extends WorldScene {
 
   /** A hand on the great letters: the one it touches lights up. Returns its place in the name when it is a new touch, else -1. */
   touch(x: number, y: number) {
-    if (this.here > 1.2 || this.dawn < 4) return -1;
+    if (this.here > 1.2 || this.here < -0.2 || this.dawn < 4) return -1;
     this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
     const { origin, direction } = this.ray.ray;
     const group = this.title.group;
@@ -421,6 +425,12 @@ export class RiverScene extends WorldScene {
     return fresh ? l.order : -1;
   }
   private touched: Letter | null = null;
+  /** Where the buttons on the map lie (see chart.ts) and how much is to be seen of them, or null once the visitor looks up. */
+  buttons() {
+    const seen = 1 - clamp01((this.here + 0.96) / 0.3);
+    return seen > 0 ? { seen, corners: [this.chart.place(0, this.camera), this.chart.place(1, this.camera)] } : null;
+  }
+
   /** The stop the boat is at. */
   private here = 0;
 
@@ -496,13 +506,18 @@ export class RiverScene extends WorldScene {
     this.sky.position.copy(camera.position);
   }
 
-  frame(at: number, dt: number, t: number) {
-    this.here = at;
+  frame(along: number, dt: number, t: number) {
+    /** 0 = bent over the map, 1 = looking up. */
+    const gaze = clamp01(along + 1);
+    const at = Math.max(0, along);
+    this.here = along;
     this.count++;
     if (at > 0.4) this.land();
-    if (this.dawn >= 0) this.dawn += dt;
+    // the sun waits until somebody looks
+    if (this.dawn >= 0 && gaze > 0.3) this.dawn += dt;
     const { dawn, camera } = this;
     this.place(at, t);
+    this.chart.read(camera, gaze, this.mouse, dt, t);
 
     /* The river lies in the last of the night, so that the title is the brightest thing on it: the first light runs along the old
        stone and it glows. The day itself breaks as the boat sails through the name. */

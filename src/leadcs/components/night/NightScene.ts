@@ -212,7 +212,7 @@ export class NightScene extends WorldScene {
     this.boat.rotation.set(Math.sin(t * 0.8) * 0.012, 0, lean);
     camera.position.set(-lean * 3, 3.15 + Math.sin(t * 1.1 + 0.4) * 0.06 + e * 1.1, this.boat.position.z + 2.6);
     // the letters sink lower while the two contacts have the screen
-    camera.lookAt(0, (this.tall ? 29 : THREE.MathUtils.lerp(15, 21, dark)) + (this.tall ? 34 : 29) * dark * (1 - this.present) - e * (this.tall ? 39 : 20.5 + 4.5 * clamp01((780 - window.innerHeight) / 130)), LETTERS_Z); // on a low screen the words need more room under the letters
+    camera.lookAt(0, (this.tall ? 29 : THREE.MathUtils.lerp(15, 21, dark)) + (this.tall ? 34 : 29) * dark * (1 - this.present) - e * (this.tall ? 39 + 5 * clamp01((770 - window.innerHeight) / 120) : 20.5 + 4.5 * clamp01((780 - window.innerHeight) / 130)), LETTERS_Z); // on a low screen the words need more room under the letters
     camera.rotateY(-mouse.x * 0.045);
     camera.rotateX(mouse.y * 0.02);
     camera.rotateZ(lean * 0.4);

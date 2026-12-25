@@ -7,12 +7,16 @@ import { clamp01, ramp, smooth, type Kit, type Models, type Steps } from '../wor
 import { SAND, canvasTexture, sandGround } from './props';
 import outlines from './cinzel.json';
 
-/* LEAD CS 13.0 as an old monument: weathered letters of the same sandstone as everything else here, on a half buried base written
+/* The logo of the conference as an old monument, its L a papyrus column, its A a pyramid and its S a cobra: weathered letters of the same sandstone as everything else here, on a half buried base written
    with hieroglyphs. They stand on two sandbanks that reach out from the shores, with room for the boat between them.
-   The letters are Cinzel by Natanael Gama (SIL Open Font License), cut like the inscriptions it was drawn from. */
+   LEADCS is traced from the logo itself; it is kept in cinzel.json and letters.bin under small letters. The numbers and every other
+   word are Cinzel by Natanael Gama (SIL Open Font License), cut like the inscriptions it was drawn from. */
 
 const font = new Font(outlines as unknown as FontData);
 export const advance = (text: string) => [...text].reduce((n, ch) => n + outlines.glyphs[ch as keyof typeof outlines.glyphs].ha / 1000, 0);
+
+/** The letters of the logo, see above. */
+const LOGO = 'leadcs';
 
 /** The stone behind a letter, a little wider than its face. */
 export const letterBody = (text: string, size: number, depth: number, x: number, z: number) =>
@@ -171,7 +175,7 @@ export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: Ti
   let gapX: number;
   if (!stacked) {
     // one line across the water, with an opening for the boat before 13.0
-    const a = yield* word('LEAD CS', 13.4, 0);
+    const a = yield* word(LOGO, 14.6, 0);
     const b = yield* word(SITE.edition, 13.4, 7);
     const GAP = 11;
     const left = -(a.width + GAP + b.width) / 2;
@@ -187,7 +191,7 @@ export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: Ti
     fallen([[left - 4.5, 3.4, 1.7], [left - 7.4, 5.6, 1.1], [left + 9, 6.4, 0.9], [left + a.width - 9, 6, 1.3], [-left + 3.8, 2.6, 1.9], [-left + 7, 5.2, 1.2], [-left - 8, 6.6, 1]]);
   } else {
     // LEAD CS on a great lintel, 13.0 standing beneath it
-    const a = yield* word('LEAD CS', 8.1, 0, false);
+    const a = yield* word(LOGO, 8.8, 0, false);
     const b = yield* word(SITE.edition, 11.6, 7);
     const span = a.width / 2 + 0.7;
     a.at(-a.width / 2, 14.4);
