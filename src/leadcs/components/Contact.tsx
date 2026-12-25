@@ -21,8 +21,9 @@ export const tellNight = (night: NightScene, r: DOMRect, vh: number) => {
   // back at the questions the lantern is blank again
   if (r.top > vh * 1.4) struck = false;
   else if (risen(r, vh) > LIT_BY) struck = true;
-  night.called = struck;
   night.present = clamp01((vh * 0.6 - r.top) / (vh * 0.35));
+  // behind the contacts the sky is quiet; the lanterns come back with the last screen
+  night.called = struck && night.present > 0.35;
 };
 const LIT_BY = 0.34;
 

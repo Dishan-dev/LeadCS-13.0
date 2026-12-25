@@ -2716,12 +2716,6 @@
   grid-area: letter;
   text-align: center;
 }
-.ask__about {
-  font-size: clamp(1.02rem, 1.2vw, 1.25rem);
-  font-weight: 600;
-  color: #f0d9ae;
-}
-/* no box: the topics stand in the dark, and the chosen one is lit */
 .ask__topics {
   display: flex;
   flex-wrap: wrap;
@@ -2763,32 +2757,6 @@
 .ask__topics button:focus-visible {
   outline: 2px solid #ffd98a;
   outline-offset: 2px;
-}
-.ask__own {
-  display: block;
-  width: min(100%, 30rem);
-  margin: 2svh auto 0;
-  padding: 0.5rem 0.4rem;
-  resize: none;
-  text-align: center;
-  font: inherit;
-  font-size: 1.12rem;
-  font-weight: 600;
-  line-height: 1.45;
-  color: #fff3da;
-  caret-color: #ffd27a;
-  background: none;
-  border-bottom: 1px solid rgba(224, 174, 78, 0.55);
-  outline: none;
-  transition: border-color 0.3s ease;
-}
-.ask__own::placeholder {
-  color: #bfa57a;
-  opacity: 1;
-}
-.ask__own:hover,
-.ask__own:focus {
-  border-color: #ffd98a;
 }
 .ask__lead {
   display: grid;
@@ -3864,7 +3832,6 @@ button {
   .yours__again,
   .ask__role,
   .ask__ways > a:not(.hero-gold),
-  .ask__own,
   .crown__ask {
     font-size: 22px;
   }
