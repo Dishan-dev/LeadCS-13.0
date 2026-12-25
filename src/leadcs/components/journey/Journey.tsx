@@ -5,6 +5,7 @@ import { MERCH, MERCH_ANNOUNCED, PAGES, PARTNERS, SITE, VENUE } from '../../data
 import Viewer from '../gallery/Viewer';
 import { setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld } from '../world/can';
+import { setInside } from '../../lib/darkness';
 import { setAway } from '../../lib/motion';
 import { Caption, Marker, captionsIn, walkWithFocus } from '../world/route';
 import type { JourneyScene } from './JourneyScene';
@@ -42,6 +43,7 @@ export default function Journey({ onFail }: { onFail: () => void }) {
       onFrame: (at) => {
         showCaptions(at);
         setRiver('temple', 0.62 * clamp01((AT_SEAL + 0.4 - at) / 0.9), 1);
+        setInside(true);
         const s = scene.current;
         const button = seal.current!;
         // keep the button exactly over the carved seal

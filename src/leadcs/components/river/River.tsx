@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarPlus, ChevronDown, Play } from 'lucide-react';
 import { AGENDA, HIGHLIGHTS, SITE } from '../../data';
+import { setInside } from '../../lib/darkness';
 import { setAway } from '../../lib/motion';
 import { FACTS, STATEMENT, WELCOME } from '../About';
 import AftermovieModal from '../AftermovieModal';
@@ -59,6 +60,7 @@ export default function River({ onFail }: { onFail: () => void }) {
         shade.current!.style.opacity = (0.3 + 0.7 * clamp01(at * 1.6)).toFixed(2);
         const hall = clamp01((at - AT_GATE) / 0.8);
         setRiver('river', 1 - 0.38 * hall, hall);
+        setInside(hall > 0.3);
         const spot = scene?.veilOnScreen();
         const button = play.current!;
         setAway(button, !spot);

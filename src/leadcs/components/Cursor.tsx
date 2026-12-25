@@ -1,20 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { onInside } from '../lib/darkness';
 import { isFinePointer, prefersReducedMotion } from '../lib/motion';
 
 type Mode = '' | 'link' | 'play' | 'pause' | 'view' | 'drag';
 
+/** The golden pointer on the screen: its size, and where its point is. */
+const ARROW = { w: 18.5, h: 28, x: 2, y: 2 };
+
 /**
- * A burning torch pointer that draws in beside the words of a link and flares; a filled gold disc with a label appears on
- * data-cursor="play|pause|view|drag".
- * Torch art: "Animated pixel torch" by XLIVE99, OpenGameArt.org, CC0 (https://opengameart.org/content/animated-pixel-torch).
+ * The pointer. In the dark of the intro and of the temple it is a burning torch; under the open sky, and on every other page,
+ * the ordinary pointer in gold leaf. Both light up on a link; a filled gold disc with a label appears on data-cursor="play|pause|view|drag".
+ * Torch: "Animated pixel torch" by XLIVE99, OpenGameArt.org, CC0 (https://opengameart.org/content/animated-pixel-torch).
  */
-export default function Cursor() {
+export default function Cursor({ intro = false }: { /** This page begins with the walk through the dark. */ intro?: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
   const dot = useRef<HTMLDivElement>(null);
   const [enabled] = useState(() => isFinePointer());
   const [mode, setMode] = useState<Mode>('');
   const [visible, setVisible] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  /** Still at the gate or in the corridor of the intro. */
+  const [atGate, setAtGate] = useState(() => intro && document.documentElement.dataset.arrived === undefined);
+  /** Inside the temple, on the way through the page. */
+  const [inside, setInside] = useState(false);
+  const dark = atGate || inside;
   const modeRef = useRef<Mode>('');
 
   useEffect(() => {
@@ -25,8 +35,9 @@ export default function Cursor() {
     const dur = reduce ? 0.01 : 0.42;
     const xTo = gsap.quickTo(w, 'x', { duration: dur, ease: 'power3' });
     const yTo = gsap.quickTo(w, 'y', { duration: dur, ease: 'power3' });
-    const dxTo = gsap.quickTo(d, 'x', { duration: 0.06, ease: 'power2' });
-    const dyTo = gsap.quickTo(d, 'y', { duration: 0.06, ease: 'power2' });
+    // the point is exactly where the hand is: any delay feels wrong
+    const dxTo = gsap.quickSetter(d, 'x', 'px');
+    const dyTo = gsap.quickSetter(d, 'y', 'px');
     let moved = false;
 
     /** What the pointer should look like over this element. */
@@ -66,19 +77,35 @@ export default function Cursor() {
       modeRef.current = '';
       setMode('');
     };
-    const onLeave = () => setVisible(false);
+    const onDown = () => setPressed(true);
+    const onUp = () => setPressed(false);
+    const onLanded = () => setAtGate(false);
+    const offInside = onInside(setInside);
+    const onLeave = () => {
+      setVisible(false);
+      setPressed(false);
+    };
     const onEnter = () => {
       if (moved) setVisible(true);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('click', onClick);
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('dragend', onUp);
+    window.addEventListener('leadcs:landed', onLanded);
     document.documentElement.addEventListener('pointerleave', onLeave);
     document.documentElement.addEventListener('pointerenter', onEnter);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('click', onClick);
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('dragend', onUp);
+      window.removeEventListener('leadcs:landed', onLanded);
+      offInside();
       window.clearTimeout(after);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       document.documentElement.removeEventListener('pointerenter', onEnter);
@@ -120,11 +147,33 @@ export default function Cursor() {
             translate: mode === 'link' ? '1px 9px' : '-9px -1px',
             transformOrigin: '9px 1px',
             transform: mode === 'link' ? 'rotate(-14deg) scale(0.7)' : 'rotate(20deg)',
-            opacity: labelled ? 0 : 1,
+            opacity: labelled || !dark ? 0 : 1,
             filter:
               mode === 'link'
                 ? 'drop-shadow(0 0 8px rgba(255,170,70,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.6))'
                 : 'drop-shadow(0 0 5px rgba(255,170,70,0.6)) drop-shadow(0 2px 3px rgba(0,0,0,0.6))',
+          }}
+        />
+        {/* the golden pointer; its point is the hotspot, and stays where it is whatever the rest does */}
+        <img
+          src="/assets/cursor-arrow.webp"
+          alt=""
+          width={ARROW.w}
+          height={ARROW.h}
+          draggable={false}
+          className="absolute left-0 top-0 max-w-none select-none transition-[transform,opacity,filter] duration-200 ease-out"
+          style={{
+            width: ARROW.w,
+            height: ARROW.h,
+            left: -ARROW.x,
+            top: -ARROW.y,
+            transformOrigin: `${ARROW.x}px ${ARROW.y}px`,
+            transform: pressed ? 'scale(0.86)' : mode === 'link' ? 'scale(1.1)' : 'none',
+            opacity: labelled || dark ? 0 : 1,
+            filter:
+              mode === 'link'
+                ? 'brightness(1.08) drop-shadow(0 0 5px rgba(255,206,110,1)) drop-shadow(0 0 12px rgba(255,172,60,0.85))'
+                : 'drop-shadow(0 0 5px rgba(255,190,90,0.85))',
           }}
         />
       </div>

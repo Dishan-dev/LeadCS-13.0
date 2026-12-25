@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Contact, { risen, tellNight } from '../Contact';
+import { setInside } from '../../lib/darkness';
 import { setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld } from '../world/can';
 import type { NightScene } from './NightScene';
@@ -34,6 +35,7 @@ export default function Evening() {
       onFrame: (_at, scene) => {
         if (scene) tellNight(scene as NightScene, crown.getBoundingClientRect(), window.innerHeight);
         setRiver('night', 0.8);
+        setInside(false);
       },
       onFail: () => setFailed(true),
     });

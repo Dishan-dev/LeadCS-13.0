@@ -61,7 +61,7 @@ export default function App() {
         Skip to content
       </a>
       <Loader />
-      <Safe><Cursor /></Safe>
+      <Safe><Cursor intro /></Safe>
       <ScrollProgress />
       <Safe><Embers /></Safe>
       <Navbar />
