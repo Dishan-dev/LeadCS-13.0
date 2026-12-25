@@ -143,6 +143,68 @@
   background: linear-gradient(180deg, #fff0b8, #ffb92e);
   box-shadow: 0 -2px 16px 3px rgba(255, 176, 50, 0.75);
 }
+/* the way in, glowing. The halo is a layer of its own that only fades, so it costs nothing over the 3D */
+.nav-join.hero-gold {
+  height: 46px;
+  margin-left: clamp(0.4rem, 1.2vw, 1.4rem);
+  padding: 0 1.5rem 0 calc(1.5rem + 0.12em);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  animation: none;
+  filter: none;
+}
+.nav-join::before {
+  content: '';
+  position: absolute;
+  z-index: -3;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 14px 3px rgba(255, 196, 84, 0.85), 0 0 44px 10px rgba(255, 158, 40, 0.55);
+  animation: nav-join-glow 2.8s ease-in-out infinite;
+}
+@keyframes nav-join-glow {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+.nav-join .hero-gold__leaf {
+  inset: 3px;
+  background-position: 0 0, 0 0, -106px -141px; /* a clean piece of the leaf: a dark fleck beside the word looks like dirt */
+}
+.nav-join.hero-gold:hover {
+  transform: translateY(-2px) scale(1.04);
+  filter: brightness(1.12);
+}
+.nav-join:hover::before {
+  animation: none;
+}
+.nav-join.hero-gold:hover .hero-gold__label {
+  letter-spacing: 0.12em;
+}
+.nav-join.hero-gold:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: 5px;
+}
+.nav-join--card.hero-gold {
+  width: 100%;
+  height: 54px;
+  margin: 0;
+}
+.site-nav[data-gone] .nav-join,
+.site-nav[data-gone] .nav-join *,
+.site-nav[data-gone] .nav-join::before {
+  animation-play-state: paused;
+}
+@media (max-width: 639px) {
+  .nav-join:not(.nav-join--card) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-join::before {
+    animation: none;
+  }
+}
 .nav-bare {
   min-width: 48px;
   height: 48px;
@@ -3795,6 +3857,10 @@ button {
   .hero-onyx {
     height: 92px;
     font-size: 22px;
+  }
+  .nav-join.hero-gold {
+    height: 60px;
+    font-size: 19px;
   }
   .hero-gold--small,
   .ask__ways .hero-gold {
