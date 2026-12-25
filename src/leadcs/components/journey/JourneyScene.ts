@@ -42,7 +42,7 @@ type Relic = Hand & { spin: THREE.Group; face: number; stop: number; /** Seconds
 type Flame = { pos: THREE.Vector3; sprite: THREE.Sprite; base: number; seed: number; size: number };
 
 export class JourneyScene extends WorldScene {
-  private torch = new THREE.PointLight(0xffa552, 10, 16, 1.7);
+  private torch = new THREE.PointLight(0xffa552, 10, 20, 1.7);
   private ahead = new THREE.PointLight(0xffc27a, 26, 26, 1.4);
   private flames: Flame[] = [];
   private flameLights = [0, 1].map(() => new THREE.PointLight(0xff9a48, 0, 13, 1.7));
@@ -495,8 +495,10 @@ export class JourneyScene extends WorldScene {
 
     /* the torch, toward the pointer; a warm glow always a little ahead */
     this.dir.set(mouse.x, mouse.y, 0.5).unproject(camera).sub(pos).normalize();
-    this.torch.position.copy(pos).addScaledVector(this.dir, 2.8);
-    this.torch.intensity = 11 * (1 + 0.09 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1.7) + 0.05 * Math.sin(t * 23.7));
+    // far enough in front to reach the stone that is pointed at; a phone has no torch to point with
+    const { phone } = this.gear.kit;
+    this.torch.position.copy(pos).addScaledVector(this.dir, phone ? 2.8 : 3.6);
+    this.torch.intensity = (phone ? 11 : 36) * (1 + 0.09 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1.7) + 0.05 * Math.sin(t * 23.7));
     camera.getWorldDirection(this.dir);
     // on the photo walk and at the partners it stays back, or it would burn a white spot into the picture in front
     const photos = smooth(clamp01(at - AT_PHOTO[0] + 1.2)) * (1 - smooth(clamp01(at - AT_PARTNERS_END - 0.3)));

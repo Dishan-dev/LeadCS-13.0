@@ -5,7 +5,7 @@ import { setInside } from '../../lib/darkness';
 import { setAway } from '../../lib/motion';
 import { FACTS, STATEMENT, WELCOME } from '../About';
 import AftermovieModal from '../AftermovieModal';
-import GoldButton from '../GoldButton';
+import GoldButton, { GoldFace } from '../GoldButton';
 import { prepareRiverSound, setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld, rushWorld } from '../world/can';
 import { Caption, Marker, captionsIn, walkWithFocus } from '../world/route';
@@ -93,7 +93,7 @@ export default function River({ onFail }: { onFail: () => void }) {
     const overVeil = (e: PointerEvent | MouseEvent) =>
       !(e.target as Element).closest('a, button') && Boolean(scene?.overVeil((e.clientX / st.clientWidth) * 2 - 1, 1 - (e.clientY / st.clientHeight) * 2));
     const onMove = (e: PointerEvent) => {
-      if (overVeil(e)) st.dataset.cursor = 'play';
+      if (overVeil(e)) st.dataset.cursor = 'link';
       else delete st.dataset.cursor;
     };
     const onClick = (e: MouseEvent) => overVeil(e) && setFilm(true);
@@ -180,12 +180,14 @@ export default function River({ onFail }: { onFail: () => void }) {
               <h2 className="section-title">
                 Remember <span className="metal-gold">LeadCS 12.0</span>
               </h2>
-              <p>Press the sun to watch the aftermovie, or sail on through the veil.</p>
+              <p>Watch the aftermovie, or keep scrolling.</p>
             </Caption>
           </div>
 
-          <button ref={play} type="button" data-at={AT_VEIL} data-away="" onClick={() => setFilm(true)} aria-label="Play the LeadCS 12.0 aftermovie" className="voyage__play sun-seal">
-            <Play size={28} fill="currentColor" aria-hidden="true" />
+          <button ref={play} type="button" data-at={AT_VEIL} data-away="" onClick={() => setFilm(true)} aria-label="Play the LeadCS 12.0 aftermovie" className="voyage__play hero-gold">
+            <GoldFace>
+              <Play size={30} fill="currentColor" strokeWidth={1.5} aria-hidden="true" />
+            </GoldFace>
           </button>
         </div>
       </section>

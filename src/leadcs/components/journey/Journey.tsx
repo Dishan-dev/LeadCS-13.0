@@ -199,7 +199,6 @@ export default function Journey({ onFail }: { onFail: () => void }) {
 
             <Caption from={AT_CROWN} to={AT_CROWN_END} className="voyage__text voyage__text--centre">
               <h2 className="section-title">{SITE.tagline}</h2>
-              <p>Thirteen pieces, five stones, one crown.</p>
             </Caption>
           </div>
 
