@@ -319,7 +319,7 @@ function Form({ draft, setDraft, at, roomy, setAt, onDone }: FormProps) {
     year: () => ({ asked: <>Your current <Gold>year of study?</Gold></>, answer: single('year', YEARS) }),
     faculty: () => ({ asked: <>Which is your <Gold>faculty?</Gold></>, answer: single('faculty', FACULTIES) }),
     newbie: () => ({
-      asked: <>Are you <Gold>a newbie?</Gold></>,
+      asked: <>Are you a newbie <Gold>to AIESEC?</Gold></>,
       answer: (
         <Group field="newbie" error={errors.newbie}>
           <div className="steles">
