@@ -9,13 +9,14 @@ export const Sign = ({ name }: { name: keyof typeof SIGNS }) => (
   </svg>
 );
 
-/** The dark sandstone wall the page is set in, lit by one torch. */
-export function Chamber({ children, aside, title }: { children: ReactNode; aside?: ReactNode; title: string }) {
+/** The frame of the page: the logo, the way back to the home page, and what happens in between. */
+export function Chamber({ children, title, className = 'chamber', hidden = false }: { children: ReactNode; title: string; className?: string; /** Made ready behind another page. */ hidden?: boolean }) {
   useEffect(() => {
+    if (hidden) return;
     document.title = `${title} | LEAD CS 13.0`;
-  }, [title]);
+  }, [title, hidden]);
   return (
-    <div className="chamber">
+    <div className={className} inert={hidden}>
       <a href="#main" className="skip">Skip to content</a>
       <header className="chamber__top">
         <a href="/" aria-label="LEAD CS 13.0 home" className="nav-home"><img src={SITE.logo.src} alt="" width={SITE.logo.width} height={SITE.logo.height} /></a>
@@ -24,15 +25,18 @@ export function Chamber({ children, aside, title }: { children: ReactNode; aside
           <span><i>Back to </i>home</span>
         </a>
       </header>
-      <div className={aside ? 'chamber__split' : ''}>
-        {aside}
-        <main id="main" className="chamber__main">{children}</main>
-      </div>
+      {children}
     </div>
   );
 }
 
-/** The winged goddess Maat from the tomb of Nefertari, by torchlight. */
-export const Maat = () => <div className="maat" aria-hidden="true" />;
+/** What the gold buttons of the home page are made of. (Its own component brings a whole animation library along.) */
+export const GoldLeaf = ({ children }: { children: ReactNode }) => (
+  <>
+    <span aria-hidden="true" className="hero-gold__rim"><span className="hero-gold__rim-light" /></span>
+    <span aria-hidden="true" className="hero-gold__leaf"><span className="hero-gold__glint" /></span>
+    <span className="hero-gold__label">{children}</span>
+  </>
+);
 
 export const Problem = ({ children }: { children: ReactNode }) => <p role="alert" className="problem">{children}</p>;

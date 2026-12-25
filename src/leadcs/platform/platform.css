@@ -1,35 +1,31 @@
-/* The registration page. Colours and fonts come from leadcs.css. */
-
-/* ---------- the chamber: dark sandstone, one torch ---------- */
-.chamber {
-  --cut: inset 0 2px 5px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 214, 150, 0.22);
-  min-height: 100svh;
-  background:
+/* The registration page: one question at a time over the evening river, then the golden card in its stone chamber.
+   Colours, fonts and the gold button come from leadcs.css. sections.css, which is for the home page, is not loaded here. */
+:root {
+  --leaf: url('/assets/gold-leaf.webp');
+  --wall:
     radial-gradient(ellipse 90% 620px at 62% 180px, rgba(255, 150, 62, 0.2), transparent 70%),
     linear-gradient(rgba(16, 8, 4, 0.8), rgba(10, 5, 3, 0.92) 900px),
     url('/assets/tomb/old_sandstone_02_diff.webp') top center / 640px;
+}
+.nav-home { display: inline-flex; min-height: 48px; align-items: center; }
+.nav-home img { width: auto; height: clamp(50px, 7.2svh, 64px); filter: drop-shadow(0 2px 8px rgba(10, 4, 2, 0.75)); transition: filter 0.4s ease; }
+.nav-home:hover img { filter: drop-shadow(0 0 14px rgba(255, 176, 66, 0.85)) brightness(1.08); }
+.nav-home:focus-visible { outline: 2px solid #ffd98a; outline-offset: 3px; }
+@media (min-width: 2100px) and (min-height: 1000px) { .nav-home img { height: 88px; } }
+
+/* ---------- the chamber: dark sandstone, one torch ---------- */
+.chamber {
+  min-height: 100svh;
+  background: var(--wall);
   color: var(--color-papyrus);
   font-size: 17px;
   line-height: 1.6;
 }
-.chamber a:not([class]),
-.privacy summary {
+.chamber a:not([class]) {
   color: var(--color-gold);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.chamber h1,
-.chamber h2 {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  line-height: 1.04;
-  text-wrap: balance;
-  outline: none;
-}
-.chamber h1 { font-size: clamp(2.3rem, 6vw, 4.1rem); }
-.chamber h2 { font-size: clamp(1.8rem, 4vw, 2.7rem); }
-.chamber h3 { font-family: var(--font-nav); font-weight: 700; font-size: 1.15rem; }
 .skip { position: fixed; z-index: 10; left: 16px; top: -60px; opacity: 0; padding: 8px 16px; background: var(--color-gold); color: var(--color-night); }
 .skip:focus { top: 16px; opacity: 1; }
 .chamber__top {
@@ -52,151 +48,7 @@
 .chamber__home:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
 .chamber__main { width: min(1120px, 100%); margin: 0 auto; padding: 12px clamp(18px, 4vw, 48px) 110px; }
 
-@media (min-width: 1000px) {
-  .chamber__split { display: grid; grid-template-columns: minmax(300px, 37vw) minmax(0, 1fr); }
-  .chamber__split .chamber__main { padding-left: clamp(40px, 6vw, 104px); margin: 0; max-width: 820px; }
-}
-/* the painting fades into the wall, brightest where the torch is */
-.maat { display: none; }
-@media (min-width: 1000px) {
-  .maat {
-    display: block;
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    margin-top: -80px;
-    background: url('/assets/tomb/mural_566408.webp') 32% center / cover;
-    filter: sepia(0.25) brightness(0.8);
-    mask-image: linear-gradient(transparent 40px, #000 220px), radial-gradient(ellipse 100% 78% at 34% 50%, #000 40%, transparent 98%), linear-gradient(90deg, #000 58%, transparent 97%);
-    mask-composite: intersect;
-    pointer-events: none;
-  }
-}
-
-/* ---------- questions ---------- */
-.opening { max-width: 60ch; margin-bottom: 34px; }
-.opening p { margin-top: 16px; }
-.opening h1 + p { font-size: 1.18rem; }
-
-.section-title { margin: 30px 0 26px; }
-
-/* where you are: a river with four landings */
-.passage { display: grid; grid-template-columns: repeat(4, 1fr); }
-.passage li { position: relative; padding-top: 24px; font: 600 13px/1.3 var(--font-nav); color: rgba(242, 230, 204, 0.72); }
-.passage li::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: rgba(242, 230, 204, 0.24); }
-.passage li:last-child::before { display: none; }
-.passage li::after { content: ''; position: absolute; left: 0; top: 1px; width: 14px; height: 14px; border-radius: 50%; background: #1b0f08; box-shadow: 0 0 0 1.5px rgba(242, 230, 204, 0.45); }
-.passage li[data-done]::before { background: var(--color-gold); }
-.passage li[data-done]::after { background: var(--color-gold); box-shadow: none; }
-.passage li[aria-current] { color: var(--color-gold); }
-.passage li[aria-current]::after { background: radial-gradient(circle, #1b0f08 0 2.5px, var(--color-gold) 3.5px); box-shadow: 0 0 16px 3px rgba(255, 170, 70, 0.6); }
-@media (max-width: 560px) {
-  .passage li:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .passage li[aria-current] span { white-space: nowrap; }
-  .passage li:last-child[aria-current] span { display: block; }
-}
-
-.questions { display: grid; gap: 30px; }
-.question { min-width: 0; margin: 0; padding: 0; border: 0; }
-.question > label[for],
-.question legend { display: block; padding: 0; margin-bottom: 8px; font: 600 1.06rem/1.45 var(--font-body); color: #fbeccb; }
-.hint, .wrong { font-size: 15px; line-height: 1.5; }
-.hint { color: rgba(242, 230, 204, 0.8); }
-.hint:empty, .wrong:empty { display: none; }
-.wrong { color: #ffb59b; font-weight: 600; }
-.niche + .hint, .niche + .wrong { margin-top: 7px; }
-legend + .hint, legend + .wrong { margin: -2px 0 10px; }
-/* cut into the wall: shade above, light on the lower lip */
-.niche {
-  display: block;
-  width: 100%;
-  min-height: 52px;
-  padding: 11px 15px;
-  border: 1px solid rgba(232, 178, 67, 0.32);
-  border-radius: 3px;
-  background-color: rgba(9, 4, 2, 0.72);
-  box-shadow: var(--cut);
-  color: var(--color-papyrus);
-  font: 500 17px/1.6 var(--font-body);
-  transition: border-color 0.2s;
-}
-.niche:hover { border-color: rgba(232, 178, 67, 0.6); }
-.niche:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
-.niche[aria-invalid='true'] { border-color: #ff9a78; }
-.niche::placeholder { color: rgba(242, 230, 204, 0.5); }
-select.niche {
-  appearance: none;
-  padding-right: 44px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 6 5-6' fill='none' stroke='%23e8b243' stroke-width='1.6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 16px center;
-  background-size: 13px;
-}
-select.niche option { background: #1d110a; color: var(--color-papyrus); }
-textarea.niche { resize: vertical; }
-
-/* one line per answer; the sun rises beside the chosen one */
-.choice { position: relative; display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 9px 4px; border-bottom: 1px solid rgba(242, 230, 204, 0.14); cursor: pointer; line-height: 1.4; }
-.choice input, .stele input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0; cursor: pointer; }
-.choice__sun, .choice__chip { flex: none; width: 22px; height: 22px; background: rgba(9, 4, 2, 0.75); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8), 0 0 0 1.5px rgba(232, 178, 67, 0.6); transition: background-color 0.2s, box-shadow 0.2s; }
-.choice__sun { border-radius: 50%; }
-.choice__chip { border-radius: 3px; display: grid; place-items: center; }
-.choice__chip::after { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid #1d1009; border-width: 0 2.5px 2.5px 0; rotate: 42deg; opacity: 0; }
-.choice:hover { color: #ffe2a3; }
-.choice input:checked ~ span:last-child { color: var(--color-gold); font-weight: 600; }
-.choice input:checked ~ .choice__sun { background: radial-gradient(circle, #1d1009 0 3px, var(--color-gold) 4px); box-shadow: 0 0 0 1.5px var(--color-gold), 0 0 14px rgba(255, 170, 70, 0.65); }
-.choice input:checked ~ .choice__chip { background: var(--color-gold); box-shadow: 0 0 0 1.5px var(--color-gold); }
-.choice input:checked ~ .choice__chip::after { opacity: 1; }
-.choice:has(:focus-visible), .stele:has(:focus-visible) { outline: 2px solid var(--color-gold); outline-offset: 3px; }
-
-/* three round-topped stone slabs */
-.steles { display: grid; gap: 14px; margin-top: 6px; }
-.stele {
-  position: relative;
-  display: grid;
-  grid-template-columns: 84px 1fr;
-  column-gap: 14px;
-  align-content: center;
-  padding: 14px 18px 14px 10px;
-  border-radius: 46px 5px 5px 46px;
-  background: linear-gradient(rgba(255, 214, 150, 0.08), rgba(20, 8, 3, 0.34)), url('/assets/tomb/old_sandstone_02_diff.webp') center / 420px;
-  background-color: #6d3b1b;
-  background-blend-mode: normal, multiply;
-  box-shadow: inset 0 2px 1px rgba(255, 224, 170, 0.32), inset 0 -4px 8px rgba(0, 0, 0, 0.4), 0 8px 18px rgba(0, 0, 0, 0.45);
-  cursor: pointer;
-  transition: background-color 0.3s, color 0.3s;
-}
-.stele:hover { background-color: #87502a; }
-.stele__signs { grid-row: 1 / 3; display: flex; justify-content: center; align-items: center; color: #1b0a04; filter: drop-shadow(0 1px 0 rgba(255, 220, 160, 0.4)); }
-.stele__signs svg { width: 46px; height: 46px; }
-.stele__signs svg + svg { margin-left: -24px; }
-.stele__label { font: 700 1.05rem/1.3 var(--font-nav); align-self: end; }
-.stele__note { font-size: 15px; line-height: 1.45; color: rgba(255, 240, 212, 0.92); }
-.stele:has(:checked) { background: linear-gradient(rgba(250, 210, 122, 0.86), rgba(222, 158, 54, 0.9)), url('/assets/tomb/old_sandstone_02_diff.webp') center / 420px; color: #2a1206; box-shadow: inset 0 2px 1px rgba(255, 244, 210, 0.8), inset 0 -4px 8px rgba(90, 40, 10, 0.5), 0 0 30px rgba(255, 165, 64, 0.35); }
-.stele:has(:checked) .stele__note { color: #3a1a08; }
-@media (min-width: 720px) {
-  .steles { grid-template-columns: repeat(3, 1fr); }
-  .stele { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; padding: 30px 14px 24px; border-radius: 999px 999px 5px 5px / 130px 130px 5px 5px; text-align: center; }
-  .stele__signs { height: 72px; }
-  .stele__signs svg { width: 60px; height: 60px; }
-  .stele__label { align-self: auto; }
-}
-@media (min-width: 720px) { .steles--two { grid-template-columns: repeat(2, minmax(0, 240px)); } }
-.stele__signs + .stele__label:last-child { grid-row: 1 / 3; align-self: center; }
-/* 0 to 10, cut into the wall side by side */
-.scale { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
-.scale label { position: relative; }
-.scale input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.scale span { display: grid; place-items: center; min-height: 50px; border: 1px solid rgba(232, 178, 67, 0.32); border-radius: 3px; background: rgba(9, 4, 2, 0.72); box-shadow: var(--cut); font: 700 17px/1 var(--font-nav); font-variant-numeric: tabular-nums; transition: background-color 0.2s, color 0.2s; }
-.scale label:hover span { border-color: var(--color-gold); }
-.scale input:checked + span { background: linear-gradient(#f6cf73, #e0a336); color: #1d1009; }
-.scale input:focus-visible + span { outline: 2px solid var(--color-gold); outline-offset: 2px; }
-@media (max-width: 620px) { .scale { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-.consent { max-width: 62ch; font-size: 16px; }
-.privacy { margin-top: 12px; }
-.privacy summary { min-height: 44px; display: list-item; padding: 8px 0; cursor: pointer; }
-.privacy ul { display: grid; gap: 8px; margin-top: 4px; padding-left: 20px; list-style: disc; font-size: 15.5px; }
-.problem { margin-top: 24px; padding: 12px 16px; border-left: 3px solid #ff9a78; background: rgba(122, 30, 10, 0.4); color: #ffe3d6; }
+.hint { font-size: 15px; line-height: 1.5; color: rgba(242, 230, 204, 0.8); }
 
 /* ---------- buttons ---------- */
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 30px; }
@@ -204,12 +56,11 @@ textarea.niche { resize: vertical; }
 .gold, .outline { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 10px 30px; border-radius: 999px; font: 700 15px/1.25 var(--font-nav); text-align: center; cursor: pointer; transition: background-color 0.25s, color 0.25s, border-color 0.25s; }
 .gold { background: linear-gradient(#f6cf73, #e0a336); color: #1d1009; box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.8), 0 8px 26px -8px rgba(232, 178, 67, 0.55); }
 .gold:hover { background: var(--color-papyrus); }
-.gold--small { min-height: 46px; padding: 8px 24px; font-size: 14px; }
 .outline { border: 1px solid rgba(232, 178, 67, 0.65); color: var(--color-papyrus); }
 .outline:hover { background: var(--color-gold); color: var(--color-night); }
 .quiet { display: inline-flex; align-items: center; min-height: 44px; font: 600 14px/1.3 var(--font-nav); color: rgba(242, 230, 204, 0.9); text-decoration: underline; text-decoration-color: rgba(232, 178, 67, 0.55); text-underline-offset: 0.35em; cursor: pointer; }
 .quiet:hover { color: var(--color-gold); }
-.chamber button:disabled { opacity: 0.6; cursor: default; }
+button:disabled { opacity: 0.6; cursor: default; }
 
 /* ---------- the delegate's card, drawn on the device ---------- */
 .prize { perspective: 1400px; }
@@ -222,13 +73,15 @@ textarea.niche { resize: vertical; }
 .prize__grab:active { cursor: grabbing; }
 .prize__zoom { display: grid; justify-items: center; gap: 4px; margin-top: 18px; font-size: 15px; color: rgba(242, 230, 204, 0.86); }
 .prize__zoom input { width: min(260px, 100%); height: 32px; accent-color: var(--color-gold); }
-.prize .actions { margin-top: 24px; }
+.prize .actions { position: relative; z-index: 1; margin-top: 24px; } /* above the shadow of the card */
 .prize .prize__photo { margin-top: 10px; }
 .prize .hint { min-height: 24px; margin-top: 4px; }
 .welcome { display: grid; justify-items: center; gap: 34px; padding-top: 10px; }
 .welcome__card { width: min(380px, 84vw); }
 .welcome__words { max-width: 54ch; }
 .welcome__words p { margin-top: 18px; }
+.welcome__words .title { font-size: clamp(2.1rem, min(4.4vw, 8.4svh), 4.6rem); }
+.welcome__words .welcome__signs { margin: 0 0 14px; font: 34px/1 'Noto Sans Egyptian Hieroglyphs'; letter-spacing: 0.35em; color: #ffcb4e; text-shadow: 0 0 18px rgba(255, 160, 44, 0.75); }
 @media (min-width: 860px) {
   .welcome { grid-template-columns: min(400px, 40svh + 40px, 38vw) minmax(0, 1fr); align-items: center; gap: clamp(50px, 7vw, 110px); }
   .welcome__card { width: 100%; }
@@ -241,7 +94,228 @@ textarea.niche { resize: vertical; }
 }
 .welcome__words .welcome__again { margin-top: 26px; }
 
+/* ---------- from the river to the card: the stone flares up, crosses over and is the card; the wall comes up behind it ---------- */
+.chamber--waiting { position: fixed; inset: 0; z-index: -5; overflow: hidden; visibility: hidden; }
+.chamber--waiting .prize.is-drawn .prize__card, .chamber--arrived .prize.is-drawn .prize__card { animation: none; }
+.chamber--arriving { position: relative; z-index: 2; isolation: isolate; background: none; }
+.chamber--arriving::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--wall); animation: wall-up 1.3s ease 0.1s both; }
+@keyframes wall-up { from { opacity: 0; } }
+.chamber--arriving .prize.is-drawn .prize__card { animation: stone-to-card 1.5s cubic-bezier(0.3, 0, 0.1, 1) both; }
+@keyframes stone-to-card {
+  0% { filter: brightness(3.4); transform: rotateY(-21deg); }
+  12% { filter: brightness(4.6); }
+  55% { filter: brightness(1.7); }
+  100% { filter: none; transform: rotateY(-360deg); }
+}
+.chamber--arriving :is(.welcome__words > *, .prize > :not(.prize__card)) { animation: surface 0.8s var(--ease-expo) 0.75s both; }
+.chamber--arriving .welcome__words > :nth-child(2) { animation-delay: 0.85s; }
+.chamber--arriving .welcome__words > :nth-child(n + 3) { animation-delay: 0.95s; }
+.chamber--arriving .welcome__card { position: relative; z-index: 1; }
+.nile--done .tablet { animation: flare 0.5s ease-in 2.1s both; }
+@keyframes flare {
+  from { filter: none; }
+  to { filter: brightness(3.4); }
+}
+.nile.nile--leaving { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.nile--leaving .tablet { visibility: hidden; }
+.nile--leaving .asking { opacity: 0; transition: opacity 0.4s ease; }
+
 @media (prefers-reduced-motion: reduce) {
   .prize.is-drawn .prize__card { animation: none; transform: none; }
   .chamber * { transition: none !important; }
+}
+
+/* ==========================================================================
+   The questions: words on the left, the stone in front of the sun, the river behind both.
+   ========================================================================== */
+.nile { position: relative; isolation: isolate; min-height: 100svh; color: #fff0d2; font-size: 17px; line-height: 1.6; }
+.metal-gold { display: inline-block; color: transparent; -webkit-text-fill-color: transparent; background: linear-gradient(180deg, rgba(255, 240, 190, 0.45), rgba(0, 0, 0, 0) 45%, rgba(110, 58, 2, 0.4)), var(--leaf) center / 260px #e8b243; -webkit-background-clip: text; background-clip: text; }
+
+/* ---------- the evening ---------- */
+.sky { position: fixed; inset: 0 0 auto; z-index: -1; height: 100lvh; overflow: hidden; background: linear-gradient(#5e1c12, #a8431b 62%, #3a120c 74%, #5b1d12); }
+.sky picture { position: absolute; inset: 0; opacity: 0; transition: opacity 2.2s ease; }
+.sky picture[data-here] { opacity: 1; }
+.sky img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; animation: drift 26s ease-in-out infinite alternate; }
+@keyframes drift {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.07) translate3d(0.8%, 0.6%, 0); }
+}
+.sky__live { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease; }
+.sky[data-live] .sky__live { opacity: 1; }
+.sky[data-live] img { animation-play-state: paused; }
+.world__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* shade in the colour of the evening, so the sky stays warm behind the words */
+.sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(36, 9, 5, 0.86), rgba(40, 11, 6, 0.72) 34%, rgba(46, 14, 7, 0.28) 58%, transparent 74%), linear-gradient(rgba(30, 8, 5, 0.6), transparent 24%); }
+@media (max-width: 999px) {
+  .sky::after { background: linear-gradient(rgba(36, 9, 5, 0.84), rgba(42, 12, 6, 0.62) 46%, rgba(42, 12, 6, 0.3) 78%, rgba(42, 12, 6, 0.12)); }
+}
+
+/* ---------- the page fits the window ---------- */
+.nile .chamber__top { position: absolute; inset: 0 0 auto; z-index: 2; }
+.embark { display: grid; width: min(1560px, 100%); min-height: 100svh; margin: 0 auto; padding: 96px 24px 36px; align-content: start; }
+.asking { min-width: 0; max-width: 840px; text-shadow: 0 1px 10px rgba(20, 6, 3, 0.75); }
+@media (min-width: 1000px) {
+  .embark { grid-template-columns: minmax(0, 1fr) auto; gap: clamp(36px, 5vw, 100px); padding: 84px clamp(48px, 6.5vw, 120px) 28px; align-content: center; align-items: center; }
+}
+
+/* how far along: the sun, going down along the horizon */
+.course { display: flex; align-items: flex-end; gap: 18px; margin-bottom: clamp(16px, 3.6svh, 38px); font: 700 14px/1 var(--font-nav); color: #ffe0a0; font-variant-numeric: tabular-nums; }
+.course__line { position: relative; width: min(300px, 56vw); height: 12px; border-bottom: 1px solid rgba(240, 196, 99, 0.75); }
+.course__line::after { content: ''; position: absolute; left: calc(var(--way) * (100% - 20px)); bottom: 0; width: 20px; height: 10px; border-radius: 10px 10px 0 0; background: linear-gradient(180deg, #fff0b8, #ffb92e); box-shadow: 0 -2px 18px 4px rgba(255, 176, 50, 0.75); transition: left 1.1s var(--ease-expo); }
+
+.title { font: 800 clamp(2.1rem, min(4.7vw, 9svh), 5rem)/1.05 var(--font-monument); text-transform: uppercase; text-wrap: balance; outline: none; filter: drop-shadow(0 8px 22px rgba(12, 3, 1, 0.75)); text-shadow: none; }
+.title--long { font-size: clamp(1.8rem, min(3.7vw, 7.4svh), 4rem); }
+.scene__more { max-width: 60ch; margin-top: clamp(12px, 2.2svh, 20px); font-size: 1.06rem; line-height: 1.55; }
+.scene__answer { margin-top: clamp(20px, 3.8svh, 40px); }
+/* each question surfaces: first the words, then the answers */
+.scene > * { animation: surface 0.8s var(--ease-expo) both; }
+.scene > :nth-child(2) { animation-delay: 0.07s; }
+.scene > .scene__answer { animation-delay: 0.14s; }
+@keyframes surface { from { opacity: 0; transform: translateY(24px); } }
+
+.nile .hint { color: rgba(255, 240, 212, 0.9); }
+.hint:empty, .wrong:empty { display: none; }
+.wrong { width: fit-content; margin-top: 12px; padding: 5px 13px; border-radius: 3px; background: rgba(70, 12, 4, 0.9); color: #ffd2c0; font-size: 15px; line-height: 1.5; font-weight: 600; text-shadow: none; }
+
+/* ---------- written answers: gold letters on a horizon, and the sun comes up where you write ---------- */
+.written + .written { margin-top: clamp(16px, 3svh, 28px); }
+.written > .hint { margin-top: 8px; }
+.written__line { position: relative; }
+.written__line::before, .written__line::after { content: ''; position: absolute; pointer-events: none; }
+.written__line::before { inset: auto 0 0; height: 2px; background: linear-gradient(90deg, #ffd46e, rgba(240, 196, 99, 0.8) 60%, rgba(240, 196, 99, 0.2)); transition: box-shadow 0.5s; }
+.written__line::after { right: 0; bottom: 2px; width: 34px; height: 17px; border-radius: 17px 17px 0 0; background: linear-gradient(#fff0b8, #ffb92e); box-shadow: 0 -4px 40px 12px rgba(255, 170, 50, 0.55); clip-path: inset(-70px -70px 0); opacity: 0; transform: translateY(100%); transition: transform 0.8s var(--ease-expo), opacity 0.3s; }
+.written__line:focus-within::before { box-shadow: 0 0 22px 2px rgba(255, 170, 50, 0.75); }
+.written__line:focus-within::after { opacity: 1; transform: none; }
+.written label, .group legend { display: block; margin-bottom: 6px; font: 700 clamp(1.3rem, 1.85vw, 1.7rem)/1.3 var(--font-monument); color: #ffd46e; text-shadow: 0 2px 10px rgba(16, 5, 2, 0.95), 0 0 26px rgba(255, 170, 60, 0.35); }
+.line { display: block; width: 100%; min-height: 58px; padding: 6px 46px 6px 0; border: 0; border-radius: 0; outline: none; background: none; color: #ffe6a8; font: 600 clamp(1.3rem, 2.2vw, 1.8rem)/1.4 var(--font-body); caret-color: #ffd46e; }
+#name.line { font-family: var(--font-monument); font-weight: 700; font-size: clamp(1.35rem, 2.7vw, 2.3rem); }
+.line::placeholder { color: rgba(255, 236, 200, 0.5); }
+.line--long { min-height: 88px; font-size: 1.25rem; font-weight: 500; resize: none; field-sizing: content; max-height: min(220px, 26svh); }
+.line:autofill { -webkit-text-fill-color: #ffe6a8; caret-color: #ffd46e; transition: background-color 99999s; }
+
+/* ---------- chosen answers: cartouches ---------- */
+.group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.group + .group { margin-top: clamp(16px, 3.2svh, 30px); }
+.group legend { padding: 0; margin-bottom: 10px; }
+.cartouches { display: grid; gap: 12px 22px; grid-template-columns: 1fr 1fr; padding-right: 5px; }
+.cartouches--three { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 640px) {
+  .cartouches { gap: 15px 28px; }
+  .cartouches--four { grid-template-columns: repeat(4, 1fr); gap: 15px 22px; }
+}
+@media (max-width: 639px) {
+  .cartouches--long { grid-template-columns: 1fr; }
+}
+.cartouche, .stele { position: relative; isolation: isolate; cursor: pointer; text-shadow: none; }
+.cartouche { display: flex; align-items: center; min-height: clamp(52px, 7.6svh, 64px); padding: 8px 26px; border-radius: 999px; background: linear-gradient(180deg, #fff6cf 0%, #f2c75a 18%, #c88a24 48%, #7a4608 72%, #d9a23c 88%, #ffe8a0 100%); box-shadow: 0 12px 26px -8px rgba(20, 6, 0, 0.8); transition: translate 0.5s var(--ease-expo), box-shadow 0.5s; }
+.cartouches--three .cartouche, .cartouches--four .cartouche { justify-content: center; padding-inline: 14px; text-align: center; }
+/* the bar the royal ring is tied to: it lies against the end of the oval, in the same gold */
+.cartouche::after { content: ''; position: absolute; right: -5px; top: 7px; bottom: 7px; width: 7px; border-radius: 3px; background: linear-gradient(180deg, #fff6cf 0%, #f2c75a 18%, #c88a24 48%, #7a4608 72%, #d9a23c 88%, #ffe8a0 100%); box-shadow: 0 6px 12px rgba(20, 6, 0, 0.6); }
+.cartouche input, .stele input { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cartouche__body { position: absolute; z-index: -1; inset: 2.5px; border-radius: inherit; background: radial-gradient(120% 90% at 50% 0, rgba(255, 220, 160, 0.17), transparent 55%), linear-gradient(rgba(16, 10, 6, 0.68), rgba(16, 10, 6, 0.74)), url('/assets/obsidian-dust.webp') center / 260px #17100a; box-shadow: inset 0 0 0 1px rgba(255, 210, 120, 0.22), inset 0 2px 0 rgba(255, 230, 180, 0.16), inset 0 -6px 10px rgba(0, 0, 0, 0.5); }
+/* gold leaf, laid over the black */
+.cartouche__body::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(rgba(255, 246, 208, 0.55), transparent 42%, rgba(110, 58, 2, 0.36)), var(--leaf) center / 280px #e8b243; clip-path: inset(0 100% 0 0 round 999px); transition: clip-path 0.5s var(--ease-expo); }
+.cartouche__label { font: 700 1.02rem/1.2 var(--font-monument); color: #ffdf98; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); transition: color 0.3s; }
+.cartouche:has(:checked) { box-shadow: 0 14px 28px -8px rgba(20, 6, 0, 0.7), 0 0 44px rgba(255, 184, 60, 0.6); }
+.cartouche:has(:checked) .cartouche__body::after { clip-path: inset(0 0 0 0 round 999px); }
+.cartouche:has(:checked) .cartouche__label { color: #331702; text-shadow: 0 1px 0 rgba(255, 238, 180, 0.8); }
+/* chosen is also shown by a sign, not by colour alone */
+.cartouche__label::after { content: ''; position: absolute; right: 24px; top: 50%; width: 7px; height: 14px; margin-top: -10px; border: solid #331702; border-width: 0 3px 3px 0; rotate: 42deg; opacity: 0; }
+.cartouches--three .cartouche__label::after, .cartouches--four .cartouche__label::after { right: 13px; width: 5px; height: 10px; margin-top: -7px; border-width: 0 2.5px 2.5px 0; }
+.cartouche:has(:checked) .cartouche__label::after { opacity: 1; }
+.cartouche:has(:focus-visible), .stele:has(:focus-visible) { outline: 3px solid #fff0b8; outline-offset: 5px; }
+
+/* two round-topped slabs of the same black and gold */
+.steles { display: grid; grid-template-columns: repeat(2, minmax(0, 230px)); gap: 20px; }
+.stele { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: clamp(28px, 5.6svh, 54px) 16px clamp(14px, 2.4svh, 24px); border: 2.5px solid transparent; border-radius: 50% 50% 7px 7px / 58% 58% 7px 7px; background: radial-gradient(120% 90% at 50% 0, rgba(255, 220, 160, 0.17), transparent 55%) padding-box, linear-gradient(rgba(16, 10, 6, 0.68), rgba(16, 10, 6, 0.78)) padding-box, url('/assets/obsidian-dust.webp') center / 300px padding-box, linear-gradient(180deg, #fff6cf 0%, #f2c75a 16%, #c88a24 45%, #7a4608 75%, #ffe8a0) border-box; box-shadow: 0 18px 36px -12px rgba(20, 6, 0, 0.85); color: #ffdf98; text-align: center; transition: translate 0.5s var(--ease-expo), box-shadow 0.5s; }
+.stele__signs { display: flex; justify-content: center; align-items: center; height: clamp(64px, 11svh, 92px); color: #f0bd4e; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.8)); }
+.stele__signs svg { width: auto; height: 100%; }
+.stele__signs svg + svg { margin-left: -44px; }
+.stele__label { font: 700 1.3rem/1.25 var(--font-monument); }
+.stele:has(:checked) { background: linear-gradient(rgba(255, 246, 208, 0.5), transparent 42%, rgba(110, 58, 2, 0.36)) padding-box, var(--leaf) center / 300px padding-box, linear-gradient(180deg, #fff6cf, #c88a24 48%, #7a4608 75%, #ffe8a0) border-box; box-shadow: 0 18px 36px -12px rgba(20, 6, 0, 0.8), 0 0 54px rgba(255, 184, 60, 0.6); color: #331702; }
+.stele:has(:checked) .stele__signs { color: #331702; filter: none; }
+
+/* 0 to 10: eleven small suns */
+.suns { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 10px; max-width: 760px; }
+.suns label { position: relative; }
+.suns input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.suns span { display: grid; place-items: center; aspect-ratio: 1; border: 2px solid #d9a23c; border-radius: 50%; background: radial-gradient(90% 90% at 50% 0, rgba(255, 220, 160, 0.2), transparent 60%), #17100a; box-shadow: 0 10px 20px -8px rgba(20, 6, 0, 0.85); font: 700 1.15rem/1 var(--font-monument); color: #ffdf98; text-shadow: none; transition: translate 0.4s var(--ease-expo), box-shadow 0.4s; }
+/* the sun rises up to the chosen number */
+.suns:has(:checked) label:not(:has(:checked) ~ label) span { border-color: #ffe8a0; background: radial-gradient(circle at 50% 30%, #fff3c4, #f6c452 45%, #d98a22); color: #331702; }
+.suns input:checked + span { box-shadow: 0 0 34px 6px rgba(255, 184, 60, 0.8); }
+.suns input:focus-visible + span { outline: 3px solid #fff0b8; outline-offset: 4px; }
+@media (max-width: 639px) { .suns { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; max-width: 330px; } .suns span { font-size: 1.3rem; } }
+@media (hover: hover) {
+  .cartouche:hover, .stele:hover { translate: 0 -3px; box-shadow: 0 18px 32px -8px rgba(20, 6, 0, 0.8), 0 0 32px rgba(255, 180, 60, 0.45); }
+  .suns label:hover span { translate: 0 -4px; }
+  .cartouche:hover .cartouche__label { color: #fff3cf; }
+  .cartouche:has(:checked):hover .cartouche__label { color: #331702; }
+}
+
+.consent { max-width: 62ch; margin-top: clamp(12px, 2.4svh, 24px); font-size: 15.5px; line-height: 1.5; }
+.privacy summary { display: list-item; width: fit-content; min-height: 44px; padding: 9px 0; color: #ffd98a; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.privacy ul { display: grid; gap: 6px; padding-left: 20px; list-style: disc; font-size: 15px; }
+.problem { max-width: 60ch; margin-top: 20px; padding: 12px 18px; border-radius: 4px; box-shadow: inset 0 0 0 1px #ff9a78; background: rgba(70, 12, 4, 0.9); color: #ffe3d6; text-shadow: none; }
+
+.nile .actions { gap: 14px 28px; margin-top: clamp(22px, 4.4svh, 44px); }
+.nile .hero-gold { height: auto; min-height: 62px; padding: 10px 2.7rem; font-size: 15px; letter-spacing: 0.16em; line-height: 1.3; text-shadow: none; cursor: pointer; }
+.nile .hero-gold:hover .hero-gold__label { letter-spacing: inherit; }
+.nile .hero-gold__leaf { background-position: 0 0, 0 0, -106px -141px; } /* a clean piece of the leaf, without flecks beside the word */
+.nile :is(.hero-gold, .quiet):focus-visible { outline: 2px solid #ffd98a; outline-offset: 4px; }
+.nile .quiet { padding: 0 8px; font-size: 15px; color: #fff0d2; }
+
+/* ---------- the stone ---------- */
+.tablet { --x: 0; --y: 0; --thick: 64px; width: min(clamp(250px, 25vw, 470px), 44.5svh); margin-right: clamp(10px, 2.6vw, 60px); perspective: 2600px; pointer-events: none; }
+.asking .tablet { --thick: 0px; width: min(340px, 100%); margin: 22px auto 0; }
+.tablet__float, .tablet__stone { transform-style: preserve-3d; }
+.tablet__float { animation: afloat 7s ease-in-out infinite alternate; }
+@keyframes afloat {
+  from { transform: translateY(-7px) rotateZ(-0.4deg); }
+  to { transform: translateY(8px) rotateZ(0.4deg); }
+}
+.tablet__stone { position: relative; transform: rotateY(calc(var(--x) * 7deg - 21deg)) rotateX(calc(var(--y) * -5deg - 1deg)); transition: transform 0.35s ease-out; box-shadow: -26px 50px 70px -10px rgba(18, 4, 1, 0.75), 0 0 130px 14px rgba(255, 170, 70, 0.42); }
+.tablet__stone > img, .tablet__stone > canvas, .tablet__light { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* its thickness: black, with the gold frame going round the corner */
+.tablet__side, .tablet__top { position: absolute; background: linear-gradient(90deg, #c88a24, #7a4a10 7%, #1b120c 8%, #0f0a07 92%, #7a4a10 93%, #c88a24); }
+.tablet__side { top: 0; bottom: 0; left: 100%; width: var(--thick); transform-origin: 0 50%; transform: rotateY(90deg); box-shadow: inset 0 0 0 100vmax rgba(255, 150, 54, 0.12); }
+.tablet__top { left: 0; right: 0; bottom: 100%; height: var(--thick); transform-origin: 50% 100%; transform: rotateX(90deg); }
+.tablet__light { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* its thickness, burning where the sun behind it reaches round the edge */
+.tablet__side, .tablet__top { position: absolute; background: url('/assets/register/tablet.webp') center / 300px; }
+.tablet__side { top: 0; bottom: 0; left: 100%; width: var(--thick); transform-origin: 0 50%; transform: rotateY(90deg); box-shadow: inset 0 0 0 100vmax rgba(255, 170, 74, 0.34), inset 0 -260px 200px -60px rgba(40, 10, 2, 0.7); }
+.tablet__top { left: 0; right: 0; bottom: 100%; height: var(--thick); transform-origin: 50% 100%; transform: rotateX(90deg); }
+.tablet__light { background: radial-gradient(60% 40% at calc(56% + var(--x) * 40%) calc(30% + var(--y) * 34%), rgba(255, 184, 84, 0.12), transparent 70%); }
+/* the winged sun on the frieze burns brighter with every answer */
+.tablet__sun { position: absolute; inset: 0; background: radial-gradient(26% 12% at 50% 6.6%, rgba(255, 236, 170, 0.95), rgba(255, 170, 50, 0.5) 45%, transparent), radial-gradient(75% 34% at 50% 8%, rgba(255, 150, 40, 0.5), transparent); opacity: calc(0.12 + var(--lit) * 0.75); mix-blend-mode: screen; transition: opacity 1.4s ease; }
+.asking .tablet__sun { background: radial-gradient(60% 70% at 50% 50%, rgba(255, 170, 50, 0.4), transparent); opacity: 0.6; }
+.tablet__signs { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font: 62px 'Noto Sans Egyptian Hieroglyphs'; text-anchor: middle; dominant-baseline: middle; }
+.tablet__cut { fill: #060302; stroke: rgba(255, 190, 110, 0.34); stroke-width: 1.4px; }
+.tablet__fire { fill: url(#fire); opacity: 0; transition: opacity 0.9s ease; }
+.tablet__signs [data-lit] .tablet__fire { opacity: 1; }
+.tablet__signs [data-lit] { filter: drop-shadow(0 0 9px rgba(255, 160, 44, 0.95)); }
+.tablet__signs [data-lit] .tablet__fire { animation: kindle 1.1s ease-out; }
+@keyframes kindle { 0% { opacity: 0; fill: #fffdf0; } 35% { opacity: 1; fill: #fffdf0; } }
+/* registered: the whole stone takes fire */
+.tablet__stone > img { transition: filter 1.6s ease; }
+.tablet[data-gold] .tablet__stone > img { filter: brightness(1.35) saturate(1.1); }
+
+@media (min-width: 1000px) and (max-height: 720px) {
+  .embark { padding-block: 74px 10px; }
+  .nile .actions { margin-top: 20px; }
+  .group + .group { margin-top: 12px; }
+}
+@media (max-width: 999px) {
+  .embark { padding-top: clamp(92px, 13svh, 118px); }
+  .embark:has(.scene[role='status']) { align-content: center; }
+  .asking { width: 100%; margin: 0 auto; }
+}
+@media (max-width: 480px) {
+  .stele__signs { height: 68px; }
+  .scene__more { font-size: 1rem; line-height: 1.5; }
+  .nile .hero-gold { padding-inline: 2rem; letter-spacing: 0.1em; }
+  .cartouche { padding-inline: 20px; }
+  .cartouche__label { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nile *, .nile *::before, .nile *::after { animation: none !important; transition: none !important; }
 }
