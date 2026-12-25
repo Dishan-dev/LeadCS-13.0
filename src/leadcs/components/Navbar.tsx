@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
-import { NAV, PAGES } from '../data';
+import { NAV, PAGES, SITE } from '../data';
 import { isMusicOn, pauseMusic, toggleMusic, welcomeMusic } from '../lib/audio';
 import { prefersReducedMotion, scrollToTarget } from '../lib/motion';
-import Logo from './Logo';
+import { fromInside } from '../lib/visit';
 
 /** Real-time HTML5 Canvas sine wave (flat line when muted, flowing travelling wave when playing). */
 function SineWave({ active }: { active: boolean }) {
@@ -77,60 +76,59 @@ function SineWave({ active }: { active: boolean }) {
   return <canvas ref={canvasRef} className="h-6 w-6" aria-hidden="true" />;
 }
 
+/** The card has room for one more than the open row: a company looks for the partners. */
+const CARD = NAV.flatMap((n) => (n.id === 'merch' ? [{ id: 'partners', label: 'Partners' }, n] : [n]));
+
 /**
  * The header stands open in the sky, with only a soft shadow behind it.
- * - Left: the two logos
- * - Right: the section links on a thin gold horizon. A small sun rises on it under the link you are on or point at.
+ * - Left: the logo of the conference
+ * - Right: the section links on a thin gold horizon. A small sun stands on it under the page you are on, and goes to the link you point at.
  *   Then the sound, or a [ MENU ] button on smaller screens that opens a card with the same links.
  */
-export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' | 'team' | 'gallery' }) {
-  const [active, setActive] = useState<string>(currentPage);
+export default function Navbar({ currentPage = 'home', children }: { currentPage?: 'home' | 'team' | 'gallery' | 'merch'; /** Something of the page's own, beside the links. */ children?: ReactNode }) {
+  const active: string = currentPage;
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [musicOn, setMusicOn] = useState(false);
 
+  const headerRef = useRef<HTMLElement>(null);
   const clusterRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
 
+  /* it steps aside on the way down, and is back as soon as the visitor scrolls up a little */
   useEffect(() => {
-    let triggers: ScrollTrigger[] = [];
-    const raf = requestAnimationFrame(() => {
-      if (currentPage !== 'home') {
-        const contactEl = document.getElementById('contact');
-        if (contactEl) {
-          triggers = [
-            ScrollTrigger.create({
-              trigger: contactEl,
-              start: 'top 70%',
-              end: 'bottom top',
-              refreshPriority: -1,
-              onToggle: (self) => setActive(self.isActive ? 'contact' : currentPage),
-            }),
-          ];
-        }
-        ScrollTrigger.refresh();
-        return;
-      }
-      triggers = NAV.filter(({ id }) => !PAGES[id]).map(({ id }) => {
-        const el = document.getElementById(id);
-        // a pinned section's spacer, and the whole coin scene for #contact (whose id marks only its last screen)
-        const target = el?.closest('.pin-spacer, .crown') ?? el;
-        return ScrollTrigger.create({
-          trigger: target ?? `#${id}`,
-          start: id === 'contact' ? 'top 70%' : 'top 45%',
-          end: id === 'contact' ? 'bottom top' : 'bottom 45%',
-          refreshPriority: -1,
-          onToggle: (self) => self.isActive && setActive(id),
-        });
-      });
-      ScrollTrigger.refresh();
-    });
-
-    return () => {
-      cancelAnimationFrame(raf);
-      triggers.forEach((t) => t.kill());
+    const header = headerRef.current!;
+    const faq = () => document.getElementById('faq') ?? document.getElementById('contact');
+    let last = window.scrollY;
+    /** How far the page has gone in one direction: down is positive. */
+    let run = 0;
+    const show = () => {
+      run = 0;
+      header.removeAttribute('data-gone');
     };
-  }, [currentPage]);
+    const onScroll = () => {
+      const y = window.scrollY;
+      const step = y - last;
+      last = y;
+      if (y < 60) show();
+      else {
+        run = Math.sign(step) === Math.sign(run) ? run + step : step;
+        if (run < -24) header.removeAttribute('data-gone');
+        else if (run > 12 && !openRef.current && !header.contains(document.activeElement?.matches(':focus-visible') ? document.activeElement : null)) header.setAttribute('data-gone', '');
+      }
+      // from the questions on there are words under it
+      const words = faq();
+      header.toggleAttribute('data-shade', Boolean(words && words.getBoundingClientRect().top < window.innerHeight * 0.45));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    header.addEventListener('focusin', show);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      header.removeEventListener('focusin', show);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -161,7 +159,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
     const onAudio = (e: Event) => setMusicOn(Boolean((e as CustomEvent<boolean>).detail));
     window.addEventListener('leadcs:audio', onAudio);
     // on the home page the gate starts it
-    const settle = currentPage === 'home' ? undefined : welcomeMusic();
+    const settle = currentPage === 'home' && !fromInside ? undefined : welcomeMusic();
     return () => {
       settle?.();
       window.removeEventListener('leadcs:audio', onAudio);
@@ -184,14 +182,14 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
   };
 
   return (
-    <header data-site-nav className="pointer-events-none site-nav fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
+    <header ref={headerRef} data-site-nav className="pointer-events-none site-nav fixed inset-x-0 top-0 z-50 transition-opacity duration-700">
       <nav aria-label="Primary" className="relative flex h-20 w-full items-center justify-between px-3.5 sm:px-5 md:h-24 md:px-10 lg:px-12">
         <a
           href={hrefFor('home')}
           onClick={go('home')}
           className="nav-home pointer-events-auto"
         >
-          <Logo />
+          <img src={SITE.logo.src} alt={SITE.logo.alt} width={SITE.logo.width} height={SITE.logo.height} />
         </a>
 
         <div ref={clusterRef} className="pointer-events-auto relative flex items-center gap-1.5 sm:gap-3 md:gap-3.5">
@@ -203,7 +201,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                   key={id}
                   href={hrefFor(id)}
                   onClick={go(id)}
-                  aria-current={active === id ? 'true' : undefined}
+                  aria-current={active === id ? 'page' : undefined}
                   onPointerEnter={() => setHovered(id)}
                   onFocus={() => setHovered(id)}
                   onBlur={() => setHovered(null)}
@@ -215,6 +213,8 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
               );
             })}
           </div>
+
+          {children}
 
           <button
             type="button"
@@ -281,7 +281,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                 data-lenis-prevent=""
               >
                 <ul className="flex flex-col gap-0.5">
-                  {NAV.map(({ id, label }, idx) => {
+                  {CARD.map(({ id, label }, idx) => {
                     const isActive = active === id;
                     const isHovered = hovered === id;
                     return (
@@ -294,7 +294,7 @@ export default function Navbar({ currentPage = 'home' }: { currentPage?: 'home' 
                         <a
                           href={hrefFor(id)}
                           onClick={go(id)}
-                          aria-current={isActive ? 'true' : undefined}
+                          aria-current={isActive ? 'page' : undefined}
                           onPointerEnter={() => setHovered(id)}
                           onFocus={() => setHovered(id)}
                           className="group/item relative flex h-12 items-center justify-between px-5 font-nav text-[15px] font-semibold uppercase tracking-[0.08em]"
