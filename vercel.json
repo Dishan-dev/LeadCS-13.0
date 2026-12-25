@@ -4,7 +4,11 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/assets/(.*)\\.(webp|png|jpg|bin|glb|mp3|woff2)",
+      "source": "/gallery/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=2592000" }]
+    },
+    {
+      "source": "/assets/(.*)\\.(webp|avif|png|jpg|bin|pack|glb|mp3|woff2)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=2592000" }]
     }
   ],

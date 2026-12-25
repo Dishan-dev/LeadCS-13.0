@@ -38,6 +38,8 @@ let resumeAfterVideo = false;
 
 const emit = (on: boolean) => window.dispatchEvent(new CustomEvent('leadcs:audio', { detail: on }));
 
+window.addEventListener('pagehide', () => audio && keep(PLACE, audio.currentTime.toFixed(1)));
+
 function get() {
   if (!SITE.ambientAudioSrc) return null;
   if (!audio) {
@@ -45,7 +47,6 @@ function get() {
     audio.loop = true;
     audio.volume = volume();
     audio.currentTime = Number(recall(PLACE)) || 0;
-    window.addEventListener('pagehide', () => audio && keep(PLACE, audio.currentTime.toFixed(1)));
     audio.addEventListener('play', () => emit(true));
     audio.addEventListener('pause', () => emit(false));
   }
@@ -76,7 +77,15 @@ export function playMusic() {
   fadeToken++;
   resumeAfterVideo = false;
   a.volume = volume();
-  return a.play().then(() => true).catch(() => false);
+  return a.play().then(() => true).catch((e: DOMException) => {
+    // the browser wants a touch first: until then nothing of the file is downloaded either
+    if (e.name === 'NotAllowedError' && audio === a && a.paused) {
+      audio = null;
+      a.removeAttribute('src');
+      a.load();
+    }
+    return false;
+  });
 }
 
 export function pauseMusic() {

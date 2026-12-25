@@ -5,6 +5,9 @@
    and photos.json (each photo's shape, and how they make up the golden queen).
    ========================================================================== */
 
+import type { Texture } from 'three';
+import { loadPicture } from './lib/picture';
+
 export const PHOTO_COUNT = 150;
 
 export type Chapter = { label: string; /** Number of its first photo (counting from 1). */ from: number };
@@ -57,6 +60,22 @@ export const loadGallery = () =>
     data = null; // ask again next time
     throw e;
   }));
+
+/** All the photos, small, in one picture: asked for together with the 3D itself, so that neither waits for the other. */
+type Tiles = Pick<Texture, 'image' | 'flipY' | 'needsUpdate'>;
+let tiles: Promise<Tiles> | null = null;
+export const TILES = '/gallery/tiles-small.webp';
+export function askTiles() {
+  const t = {} as Tiles;
+  tiles = loadPicture(t as Texture, TILES, { flip: false }).then(() => t);
+  tiles.catch(() => {}); // whoever takes them asks again
+}
+/** Only one can have them: the 3D gives a picture's memory back when it is done with it. */
+export function takeTiles() {
+  const t = tiles;
+  tiles = null;
+  return t;
+}
 
 /* ---------- The tower: every photo's place on its wall ---------- */
 export const TOWER = { R: 7.4, W: 4, H: 2.92, ROW: 3.22, BAND: 2.62 };

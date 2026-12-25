@@ -4,6 +4,17 @@ import bust from '../assets/bust.webp?inline';
 
 const RETRIES = [1200, 4000, 10000, 25000];
 
+/** The portraits have a smaller copy: [where, its width, the width of the whole one]. With `sizes` the browser takes the one that is sharp enough. */
+const COPIES: Record<string, [string, number, number]> = {
+  '/assets/oc/': ['/assets/phone/oc/', 480, 720],
+  '/assets/faci/': ['/assets/phone/faci/', 400, 640],
+};
+function copies(src: string) {
+  const cut = src.lastIndexOf('/') + 1;
+  const copy = COPIES[src.slice(0, cut)];
+  return copy && `${copy[0]}${src.slice(cut)} ${copy[1]}w, ${src} ${copy[2]}w`;
+}
+
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'onLoad' | 'onError'> & {
   src: string;
   /** 'figure': a cut-out person, a golden bust stands in. 'picture': a framed photo, warm stone with a passing light. */
@@ -33,6 +44,7 @@ export default function Portrait({ src, stand = 'figure', className = '', ...img
         key={attempt}
         ref={ref}
         className="portrait__photo"
+        srcSet={attempt || !img.sizes ? undefined : copies(src)}
         src={attempt ? `${src}${src.includes('?') ? '&' : '?'}try=${attempt}` : src}
         onLoad={() => setState((s) => (s === 'wait' ? 'here' : s))}
         onError={() => {

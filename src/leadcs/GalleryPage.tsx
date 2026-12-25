@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useLater } from './hooks/useLater';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import Cursor from './components/Cursor';
 import ScrollProgress from './components/ScrollProgress';
@@ -13,6 +14,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function GalleryPage() {
   useSmoothScroll();
+  useLater();
   return (
     <>
       <a
@@ -28,7 +30,9 @@ export default function GalleryPage() {
       <main id="main">
         <Gallery />
       </main>
-      <Safe><Contact /></Safe>
+      <div data-far="end">
+        <Safe><Contact /></Safe>
+      </div>
     </>
   );
 }

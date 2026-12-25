@@ -2,12 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import gsap from 'gsap';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { CHAPTERS, FLOORS, SCREENS, SCROLL, placeOf, screenOf } from '../../gallery';
+import { CHAPTERS, FLOORS, SCREENS, SCROLL, askTiles, loadGallery, placeOf, screenOf } from '../../gallery';
 import { getLenis, isFinePointer, prefersReducedMotion, scrollToTarget } from '../../lib/motion';
 import type { GalleryStage } from './GalleryStage';
 import PhotoWall, { partId } from './PhotoWall';
 import Viewer from './Viewer';
 import YourPicture from './YourPicture';
+
+// asked for at once, so it all comes in while the page itself is still being put together
+if (!prefersReducedMotion()) {
+  import('./GalleryStage').catch(() => {});
+  loadGallery().catch(() => {});
+  askTiles();
+}
 
 type Box = { left: number; top: number; width: number; height: number };
 
@@ -187,7 +194,7 @@ export default function Gallery() {
               </button>
             </div>
             <div data-end className="tower__end">
-              <YourPicture />
+              <YourPicture far={floor < FLOORS.length - 2} />
             </div>
             <div data-dark aria-hidden="true" className="tower__dark" />
           </div>

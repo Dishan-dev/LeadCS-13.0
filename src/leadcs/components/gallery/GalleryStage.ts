@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-import { CLIMB, EYE, FLOORS, RINGS, SCROLL, TOP, TOWER, loadGallery, placeOf, thumbSrc, type GalleryData } from '../../gallery';
-import { glowTexture } from '../intro/TombScene';
+import { CLIMB, EYE, FLOORS, RINGS, SCROLL, TILES, TOP, TOWER, loadGallery, placeOf, takeTiles, thumbSrc, type GalleryData } from '../../gallery';
 import { loadPicture } from '../../lib/picture';
 import { Stage } from '../stage/Stage';
-import { fireEnv } from '../stage/StatueStage';
+import { fireEnv, glowTexture } from '../stage/fire';
 
 const { R, W, H } = TOWER;
 const FACE = R - 0.14; // the photos hang just in front of the stone
@@ -220,7 +219,6 @@ export class GalleryStage extends Stage {
   private tiles!: THREE.ShaderMaterial;
   private light = { uTorch: { value: new THREE.Vector3(0, EYE, -6) }, uFlick: { value: 1 }, uAmbient: { value: 0.4 } };
   private sharp: Sharp[] = [];
-  private loader = new THREE.TextureLoader();
   private torch = new THREE.PointLight(0xffb672, 0, 17, 1.5);
   private glow: THREE.Sprite;
   private halo: THREE.Sprite;
@@ -251,7 +249,8 @@ export class GalleryStage extends Stage {
     scene.fog = new THREE.FogExp2(0x0a0605, 0.052);
 
     const stone = (f: string, color: boolean, u: number, v: number) => {
-      const t = this.loader.load('/assets/tomb/' + f);
+      const t = new THREE.Texture();
+      loadPicture(t, '/assets/tomb/' + f, { priority: 'low' }).catch(() => {});
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.repeat.set(u, v);
       t.anisotropy = 4;
@@ -289,15 +288,17 @@ export class GalleryStage extends Stage {
   }
 
   private async build(onReady?: () => void) {
-    const map = async (src: string) => {
+    const map = async (src: string, here?: Promise<Partial<THREE.Texture>> | null) => {
       const t = new THREE.Texture();
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
-      await loadPicture(t, src, { flip: false });
+      const early = await here?.catch(() => null);
+      if (early) Object.assign(t, early);
+      else await loadPicture(t, src, { flip: false });
       return t;
     };
-    const [data, small] = await Promise.all([loadGallery(), map('/gallery/tiles-small.webp'), document.fonts?.load('700 100px Cinzel')]);
-    if (this.dead) return;
+    const [data, small] = await Promise.all([loadGallery(), map(TILES, takeTiles()), document.fonts?.load('700 100px Cinzel')]);
+    if (this.dead) return drop(small);
     this.data = data;
     this.hang(small);
     this.signs();
@@ -681,7 +682,8 @@ export class GalleryStage extends Stage {
       m.uFade.value = Math.min(1, m.uFade.value + dt * 3.2);
       m.uAt.value.z = s.n === this.hot ? this.hotAmt : s.n === this.was ? this.wasAmt : 0;
     }
-    if (!up || t < this.nextSharp || Math.abs(this.speed) > 2.4) return;
+    // the first of them are asked for while the photos are still flying, so that they are there when the wall is
+    if (this.morph < 0.55 || t < this.nextSharp || Math.abs(this.speed) > 2.4) return;
     this.nextSharp = t + 0.14;
     const want: [number, number][] = [];
     const wide = this.tall ? 0.6 : 1.3;
@@ -705,7 +707,7 @@ export class GalleryStage extends Stage {
       else if (!s.busy) free.push(s);
     }
     for (const [n] of want) {
-      if (busy >= 7 || !free.length) break;
+      if (busy >= (this.fine ? 7 : 4) || !free.length) break;
       if (have.has(n)) continue;
       this.sharpOne(free.pop()!, n);
       busy++;
