@@ -4,6 +4,8 @@ import { clamp01, live, smooth } from '../world/kit';
 
 export const SEAL_Y = 2.7;
 const SEAL_Z = 2;
+/** How far each half goes: right into the wall, with the longest tooth of its broken edge. */
+const SLIDE = 1.85;
 const phase = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 
 /** Where the stone cracks: x offsets from the middle, bottom to top. */
@@ -87,7 +89,7 @@ export class SealedDoor {
     });
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-50), 3));
-    this.sand = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xa8682f, size: phone ? 0.05 : 0.034 }));
+    this.sand = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, color: 0xe0a261, size: phone ? 0.07 : 0.05, transparent: true, opacity: 0.8, depthWrite: false }));
     this.sand.frustumCulled = false;
 
     this.top = h;
@@ -101,8 +103,8 @@ export class SealedDoor {
     const press = smooth(phase(t, 0, 0.12));
     const part = smooth(phase(t, 0.42, 1));
     const rattle = t > 0.08 && t < 0.92 ? Math.sin(time * 61) * 0.008 : 0;
-    this.left.position.set(-part * 1.62 + rattle, 0, -press * 0.03);
-    this.right.position.set(part * 1.62 - rattle, 0, -press * 0.03);
+    this.left.position.set(-part * SLIDE + rattle, 0, -press * 0.03);
+    this.right.position.set(part * SLIDE - rattle, 0, -press * 0.03);
 
     const beat = 0.5 + 0.5 * Math.sin(time * 2.4);
     this.seal.emissiveIntensity = 0.45 + beat * 0.35 + heat * 0.8 + press * 1.6;
@@ -113,9 +115,9 @@ export class SealedDoor {
     this.seam.scale.x = 1 + crack * 0.8;
 
     const flash = Math.sin(phase(t, 0.32, 1) * Math.PI);
-    this.burst.material.opacity = flash * 0.95;
+    this.burst.material.opacity = flash * 0.45;
     this.burst.scale.setScalar(5 + phase(t, 0.32, 1) * 12);
-    this.power = (press * 14 + flash * 90) * (0.92 + 0.08 * Math.sin(time * 19));
+    this.power = (press * 14 + flash * 55) * (0.92 + 0.08 * Math.sin(time * 19));
 
     if (t === this.lastSand) return;
     this.lastSand = t;

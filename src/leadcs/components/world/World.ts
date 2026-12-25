@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { isCovered } from '../../lib/motion';
 import { emit, on } from '../../lib/sceneBus';
 import { Film } from './film';
 import './shaders';
@@ -376,6 +377,8 @@ class World {
 
   /* ---------- every frame ---------- */
 
+  private settled = 0;
+
   private tick = () => {
     const now = performance.now();
     const raw = now - this.last;
@@ -397,7 +400,7 @@ class World {
     this.waited = Boolean(active && !active.ready);
     // the page's own embers rest while the world has fire of its own
     if (Boolean(active) !== this.busy) document.documentElement.toggleAttribute('data-world', (this.busy = Boolean(active)));
-    if (active) this.show(active, dt, raw);
+    if (active && !isCovered()) this.show(active, dt, raw);
     if (active) active.part.onFrame(active.at, active.scene);
   };
 
@@ -467,6 +470,12 @@ class World {
 
   /** Resolution follows the load. Changing it costs nothing: a smaller part of the same picture is drawn. */
   private steer(raw: number) {
+    // back from another window: the first second is always slow and says nothing about this computer
+    if (raw > 500) this.settled = this.count + 60;
+    if (this.count < this.settled) {
+      this.gpu = 0;
+      return;
+    }
     const low = this.phone ? 0.5 : 0.62;
     if (this.timer.ext && this.gpu) {
       if (this.count % 10) return;

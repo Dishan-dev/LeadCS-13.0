@@ -1,4 +1,4 @@
-import { MERCH, PARTNERS, PARTNER_SLOTS, type Partner } from '../../data';
+import { MERCH } from '../../data';
 import { HALL } from '../../gallery';
 import { makeRoute } from '../world/route';
 
@@ -6,7 +6,7 @@ import { makeRoute } from '../world/route';
    The route through the temple. The camera travels from stop to stop
    as the page scrolls; captions are tied to the same stops.
 
-        steps -> sealed door -> gallery (-z) -> partners hall -> map chamber -> turn right
+        steps -> sealed door -> gallery (-z) -> wall of the partners -> map chamber -> turn right
                 -> treasury (+x) -> crown -> light
 ------------------------------------------------------------------- */
 
@@ -18,13 +18,9 @@ export const bayZ = (i: number) => -7 - i * BAY;
 /** Photos alternate walls: -1 left, 1 right. */
 export const sideOf = (i: number) => (i % 2 ? 1 : -1);
 
-/** One column each, in pairs down the hall. null = placeholder. */
-export const PILLARS: (Partner | null)[] = PARTNERS.length ? PARTNERS : Array.from({ length: PARTNER_SLOTS }, () => null);
-const ROWS = Math.ceil(PILLARS.length / 2);
-export const rowZ = (r: number) => bayZ(WALK.length - 1) - 8.5 - r * 5.5;
-export const PILLAR_X = 2.55;
-
-export const GALLERY_END = rowZ(ROWS - 1) - 5;
+/** The partners share one wall, on the right after the last photo. */
+export const PARTNERS_Z = bayZ(WALK.length - 1) - 9.9;
+export const GALLERY_END = PARTNERS_Z - 6.2;
 export const CHAMBER_BACK = GALLERY_END - 18;
 export const TREASURY_Z = GALLERY_END - 9;
 export const TREASURY_X = 8;
@@ -61,20 +57,12 @@ export const AT_SEAL = add({ scroll: 80, pos: v(0, 2.3, 8.6), look: v(0, 2.35, 0
 export const AT_THRESHOLD = add({ scroll: 90, pos: v(0, 2.4, 4.2), look: v(0, 2.4, -8) });
 export const AT_PHOTO = WALK.map((_, i) => {
   const s = sideOf(i);
-  return add({ scroll: 60, pos: v(-s * 0.9, 2.35, bayZ(i) + 6), look: v(s * 2, 2.2, bayZ(i)), lookTall: v(s * 2.9, 1.9, bayZ(i)) });
+  return add({ scroll: 60, pos: v(-s * 0.8, 2.35, bayZ(i) + 4.9), posTall: v(-s * 0.9, 2.35, bayZ(i) + 6), look: v(s * 1.9, 2.2, bayZ(i)), lookTall: v(s * 2.9, 1.9, bayZ(i)) });
 });
-// one stop per column: wide screens see a pair at a time, tall ones turn from one to the next
-export const AT_PARTNERS = PILLARS.map((_, i) => {
-  const r = Math.floor(i / 2);
-  const s = i % 2 ? 1 : -1;
-  return add({
-    scroll: i ? 28 : 60,
-    pos: v(0, 2.4, rowZ(r) + 6.4 - (i % 2) * 0.7),
-    look: v(0, 2.3, rowZ(r)),
-    posTall: v(-s * 0.35, 2.4, rowZ(r) + 5.2),
-    lookTall: v(s * PILLAR_X * 0.92, 2.1, rowZ(r)),
-  });
-});
+// past the last photo, then across the hall to stand in front of the whole wall
+add({ scroll: 30, pos: v(0.2, 2.4, bayZ(WALK.length - 1) - 1.6), look: v(2.6, 2.5, PARTNERS_Z + 1), lookTall: v(3, 2.4, PARTNERS_Z + 1) });
+export const AT_PARTNERS = add({ scroll: 60, pos: v(-4.15, 2.75, PARTNERS_Z + 0.7), look: v(4.6, 2.2, PARTNERS_Z + 0.25), posTall: v(-2.9, 2.6, PARTNERS_Z - 0.05), lookTall: v(4.6, 2.05, PARTNERS_Z - 0.12) });
+export const AT_PARTNERS_END = add({ scroll: 60, pos: v(-4, 2.75, PARTNERS_Z - 0.6), look: v(4.6, 2.2, PARTNERS_Z - 0.2), posTall: v(-2.8, 2.6, PARTNERS_Z - 0.1), lookTall: v(4.6, 2.05, PARTNERS_Z - 0.1) });
 export const AT_MAP = add({
   scroll: 90,
   pos: v(0, 2.9, GALLERY_END - 5.5),
@@ -94,7 +82,7 @@ export const AT_RELIC = MERCH.map((_, i) => {
     scroll: 60,
     pos: v(relicX(i) - 4.5, 2.35, TREASURY_Z - s * 0.8),
     look: v(relicX(i), 2.2, TREASURY_Z + s * 1.0),
-    lookTall: v(relicX(i), 1.75, TREASURY_Z + s * 1.95),
+    lookTall: v(relicX(i), 1.97, TREASURY_Z + s * 1.95),
   });
 });
 export const AT_CROWN = add({ scroll: 80, pos: v(CROWN_X - 6, 2.3, TREASURY_Z), look: v(CROWN_X, 2.5, TREASURY_Z) });

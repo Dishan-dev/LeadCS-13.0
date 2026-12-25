@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { MerchItem } from '../../data';
+import { OC_TEAMS, type MerchItem } from '../../data';
 import { live, type Kit, type Steps } from '../world/kit';
 
 const RELIEF = '/assets/sri-lanka-relief.webp';
@@ -24,7 +24,7 @@ export function* buildIsland(kit: Kit, height: number): Steps<{ group: THREE.Gro
   for (let i = 0; i < pos.count; i++) pos.setZ(i, lift(i));
   geo.computeVertexNormals();
   yield;
-  const gold = new THREE.MeshStandardMaterial({ color: 0xe0a94a, metalness: 0.5, roughness: 0.36, emissive: 0x5a330a, normalMap: normal, normalScale: new THREE.Vector2(0.5, 0.5), side: THREE.DoubleSide });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe0a94a, metalness: 0.5, roughness: 0.36, emissive: 0x6e3f0e, fog: false, normalMap: normal, normalScale: new THREE.Vector2(0.5, 0.5), side: THREE.DoubleSide });
   // cut along the coast with the picture's own green channel
   gold.onBeforeCompile = (s) => {
     s.uniforms.relief = { value: relief };
@@ -61,8 +61,8 @@ export function* buildRelic(kit: Kit, item: MerchItem): Steps<THREE.Group> {
   cloth.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader
       .replace('#include <map_fragment>', '#include <map_fragment>\n  float ink = smoothstep(0.9, 0.6, texture2D(map, vMapUv).a);\n  if (!gl_FrontFacing) diffuseColor.rgb *= 0.3;')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.3, ink);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= gl_FrontFacing ? 1.0 + ink : 0.15;');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.5, ink);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= gl_FrontFacing ? 1.0 + ink * 0.35 : 0.15;');
   };
   cloth.customProgramCacheKey = () => 'cloth';
   const m = new THREE.Mesh(geo, cloth);
@@ -73,32 +73,74 @@ export function* buildRelic(kit: Kit, item: MerchItem): Steps<THREE.Group> {
   return group;
 }
 
-/** The crown no one wears alone: thirteen pieces that only make a crown together. */
-export function buildCrown(metal: THREE.Material) {
+/** The crown no one wears alone: thirteen pieces that only make a crown together, set with the stones of the five teams (OC_TEAMS). */
+export function buildCrown(kit: Kit, metal: THREE.MeshStandardMaterial) {
   const gold = metal.clone();
   gold.side = THREE.DoubleSide;
+  // beaten, not cast: the sheet shows its leaf and its dents
+  gold.map = gold.bumpMap = kit.tex('/assets/gold-leaf.webp');
+  gold.bumpScale = 1.6;
+  gold.color.set(0xffc766);
+  gold.roughness = 0.36;
+  gold.emissive.set(0x4a2607);
   const N = 13;
   const R = 0.95;
   const crown = new THREE.Group();
-  const gems = [0xb63b24, 0x1c6e8c, 0x2f8f6b].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.15, metalness: 0.2, emissive: c, emissiveIntensity: 0.45 }));
+  // the stones of the five teams, polished
+  const stones = OC_TEAMS.map(({ stone }) => {
+    const map = kit.tex(`/assets/stones/${stone}.webp`);
+    return new THREE.MeshStandardMaterial({ map, roughness: 0.16, metalness: 0.1, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3, side: THREE.DoubleSide });
+  });
   const arc = (Math.PI * 2) / N;
-  const band = new THREE.CylinderGeometry(R, R * 0.94, 0.34, 6, 1, true, -arc * 0.47, arc * 0.94);
-  const core = new THREE.CylinderGeometry(R * 0.88, R * 0.84, 0.36, 6, 1, true, -arc * 0.5, arc);
-  const spike = new THREE.ConeGeometry(0.17, 0.78, 4);
-  const ball = new THREE.SphereGeometry(0.06, 14, 10);
-  const gem = new THREE.OctahedronGeometry(0.085);
+  /** A lotus petal of beaten sheet, h high and w wide, domed down its middle, following the round of the crown and opening outward. */
+  const petal = (w: number, h: number, foot: number, out: number, dome: number) => {
+    const NX = 14;
+    const NY = 26;
+    const place = (u: number, v: number, lift: number) => {
+      const y = foot + v * h;
+      const a = (u * (w / 2) * (1 - v) ** 0.62 * (0.62 + 1.75 * v)) / R;
+      const r = R + out + lift + 0.17 * Math.max(0, y - 0.1) ** 1.7;
+      return new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
+    };
+    const sheet = new THREE.PlaneGeometry(1, 1, NX, NY);
+    const p = sheet.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) * 2;
+      const v = p.getY(i) + 0.5;
+      const q = place(u, v, dome * (1 - u * u) * (1 - v * 0.7));
+      p.setXYZ(i, q.x, q.y, q.z);
+    }
+    sheet.computeVertexNormals();
+    const edge = [-1, 1].flatMap((side) => Array.from({ length: 17 }, (_, i) => place(side, side < 0 ? i / 16 : 1 - i / 16, 0)));
+    edge.splice(17, 1); // the tip, once
+    return { sheet, rim: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 64, 0.013, 6) };
+  };
+  const tall = petal(0.46, 1.02, 0.12, 0, 0.05);
+  const inlay = petal(0.23, 0.54, 0.24, 0.05, 0.022);
+  const band = new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.3, 10, 1, true, -arc / 2, arc);
+  const core = new THREE.CylinderGeometry(R - 0.03, R - 0.03, 0.3, 10, 1, true, -arc / 2, arc);
+  const rim = new THREE.TorusGeometry(R + 0.03, 0.026, 8, 10, arc).rotateZ(Math.PI / 2 - arc / 2).rotateX(Math.PI / 2);
+  // an oval stone, cut low, in a raised setting
+  const gem = new THREE.SphereGeometry(0.066, 18, 12).scale(1.25, 0.92, 0.42);
+  const setting = new THREE.TorusGeometry(0.076, 0.015, 8, 24).scale(1.22, 0.94, 1);
   const pieces = Array.from({ length: N }, (_, i) => {
     const piece = live(new THREE.Group());
-    const inner = new THREE.Mesh(core, gold);
-    const sp = new THREE.Mesh(spike, gold);
-    sp.position.set(0, 0.5, R * 0.95);
-    sp.scale.z = 0.45;
-    sp.rotation.x = 0.12;
-    const b = new THREE.Mesh(ball, gold);
-    b.position.set(0, 0.92, R);
-    const g = new THREE.Mesh(gem, gems[i % 3]);
-    g.position.set(0, 0, R + 0.02);
-    piece.add(new THREE.Mesh(band, gold), inner, sp, b, g);
+    const stone = stones[i % stones.length];
+    const at = (g: THREE.BufferGeometry, m: THREE.Material, y = 0, z = 0) => {
+      const o = new THREE.Mesh(g, m);
+      o.position.set(0, y, z);
+      piece.add(o);
+    };
+    at(band, gold);
+    at(core, gold);
+    at(rim, gold, 0.15);
+    at(rim, gold, -0.15);
+    at(tall.sheet, gold);
+    at(tall.rim, gold);
+    at(inlay.sheet, stone);
+    at(inlay.rim, gold);
+    at(gem, stone, 0, R + 0.035);
+    at(setting, gold, 0, R + 0.04);
     const a = i * arc;
     crown.add(piece);
     // where the piece floats before the crown comes together

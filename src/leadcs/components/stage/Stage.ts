@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isFinePointer, prefersReducedMotion } from '../../lib/motion';
+import { isCovered, isFinePointer, prefersReducedMotion } from '../../lib/motion';
 
 /** This device can't draw the scene: show its still picture (data-still) in the canvas instead, if it has one. */
 export function standStill(canvas: HTMLCanvasElement) {
@@ -96,7 +96,7 @@ export abstract class Stage {
   private loop = (now: number) => {
     this.raf = 0;
     if (this.dead || !this.onScreen) return;
-    if (this.ready && !document.hidden) this.draw(now);
+    if (this.ready && !document.hidden && !isCovered()) this.draw(now);
     this.raf = requestAnimationFrame(this.loop);
   };
 

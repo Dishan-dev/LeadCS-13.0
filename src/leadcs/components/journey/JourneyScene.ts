@@ -2,22 +2,22 @@ import * as THREE from 'three';
 import { MERCH } from '../../data';
 import { thumbSrc } from '../../gallery';
 import { worldUV } from '../intro/TombScene';
-import { HALL_BAY, HALL_TOP, buildHall } from '../river/hall';
-import { buildBoat, buildWater } from '../river/props';
+import { HALL_BAY, HALL_MURALS, HALL_TOP, buildHall } from '../river/hall';
+import { buildBoat, buildWater, dawnSky } from '../river/props';
 import { UNMIRRORED, builder, clamp01, live, placed, smooth, type Steps } from '../world/kit';
 import { WorldScene, type Gear } from '../world/World';
-import { carvedPartner } from './carving';
+import { buildPartnerWall } from './partnerWall';
 import { buildCrown, buildIsland, buildRelic } from './relics';
 import { carvedStone } from '../river/carved';
 import { SEAL_Y, SealedDoor } from './sealedDoor';
 import {
   AT_CROWN, AT_CROWN_END, AT_MAP, AT_RELIC, AT_SEAL, BAY, CHAMBER_BACK, CROWN_X, GALLERY_END, HALL_Z, MOORED_Z, WATER_Y,
-  AT_PHOTO, PILLARS, PILLAR_X, STOPS, TREASURY_END, TREASURY_X, TREASURY_Z, WALK, bayZ, relicX, rowZ, sideOf,
+  AT_PARTNERS, AT_PARTNERS_END, AT_PHOTO, PARTNERS_Z, STOPS, TREASURY_END, TREASURY_X, TREASURY_Z, WALK, bayZ, relicX, sideOf,
 } from './path';
 
 /* ------------------------------------------------------------------
    Deeper into the temple: the flooded hall, the sealed door, last
-   year's photos, the partners' columns, the island, the treasury and
+   year's photos, the partners' wall, the island, the treasury and
    the crown. Designed and built by Dishan (github.com/Dishan-dev/LeadCS-13.0);
    rebuilt here on the shared world so it runs light.
    Same stone, paintings and torch as the intro (see TombScene.ts for sources and licences).
@@ -25,7 +25,7 @@ import {
 
 const MURALS: [string, number][] = [
   ['548438', 1.349], ['557735', 1.4], ['545114', 1.302], ['544614', 1.582],
-  ['548575', 1.561], ['566417', 1.881], ['548576', 1.562], ['545140', 2.158],
+  ['548575', 1.561], ['566417', 1.881], ['548576', 1.562],
 ];
 const HALL_W = 4.6; // half width of the gallery
 const HALL_H = 6.4;
@@ -54,6 +54,8 @@ export class JourneyScene extends WorldScene {
   private heat = 0;
   private heatTarget = 0;
   private photos: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>[] = [];
+  /** The partners' wall, laid out for wide and for upright screens. */
+  private walls: THREE.Group[] = [];
   private island!: THREE.Group;
   private places: THREE.Vector3[] = [];
   private pin!: THREE.Sprite;
@@ -128,7 +130,7 @@ export class JourneyScene extends WorldScene {
     this.water = add(buildWater(this.gear, this.scene, this.camera, { sunColor: 0x000000, color: 0x0a1a1c, w: 15, d: 64, distortion: 1.5 }));
     this.water.position.set(0, WATER_Y, 39);
     yield;
-    const hall = buildHall({ count: 6, zNear: 14, zFar: 6.8 - HALL_Z, blocks, stone, gold, murals: [muralMat(MURALS[7][0]), muralMat(MURALS[6][0])], frieze: carvedStone(kit).portal });
+    const hall = buildHall({ count: 6, zNear: 14, zFar: 6.8 - HALL_Z, blocks, stone, gold, murals: HALL_MURALS.map(([id]) => muralMat(id)), frieze: carvedStone(kit).portal });
     hall.group.position.set(0, WATER_Y, HALL_Z);
     add(hall.group);
     for (const p of hall.torches) flame(p.x, p.y + WATER_Y, p.z + HALL_Z, 26, 1.7);
@@ -157,9 +159,10 @@ export class JourneyScene extends WorldScene {
 
     /* ---------- the sealed door ---------- */
     const dw = DOOR_W / 2;
-    wall(-26, -dw, 0, 15, 2, 1, blocks, 2.2);
-    wall(dw, 26, 0, 15, 2, 1, blocks, 2.2);
-    wall(-dw, dw, DOOR_H, 15, 2, 1, blocks, 2.2);
+    // the bricks end inside the posts: two faces in the same place would flicker through each other
+    wall(-26, -dw - 0.3, 0, 15, 2, 1, blocks, 2.2);
+    wall(dw + 0.3, 26, 0, 15, 2, 1, blocks, 2.2);
+    wall(-dw - 0.3, dw + 0.3, DOOR_H, 15, 2, 1, blocks, 2.2);
     for (const s of [-1, 1]) wall(s * (dw + 0.3) - 0.3, s * (dw + 0.3) + 0.3, 0, DOOR_H + 0.5, 2.3, 1, stone, 1.4);
     wall(-dw - 0.6, dw + 0.6, DOOR_H, DOOR_H + 0.8, 2.35, 1.9, stone, 1.4);
     wall(-dw - 0.9, dw + 0.9, DOOR_H + 0.8, DOOR_H + 1.3, 2.6, 1.9, stone, 1.4);
@@ -182,7 +185,7 @@ export class JourneyScene extends WorldScene {
     const ceiling = (x0: number, x1: number, y: number, z0: number, z1: number) => wall(x0, x1, y, y + 0.3, z0, z1, roof, 2.2);
     const beam = (x0: number, x1: number, y: number, z0: number, z1: number) => wall(x0, x1, y - 0.42, y + 0.01, z0, z1, stone, 1.6);
     ceiling(-HALL_W, HALL_W, HALL_H, 1, GALLERY_END);
-    for (const z of [...WALK.map((_, i) => bayZ(i) + BAY / 2), bayZ(WALK.length) + BAY / 2, ...Array.from({ length: Math.ceil(PILLARS.length / 2) }, (_, r) => rowZ(r))]) beam(-HALL_W, HALL_W, HALL_H, z + 0.36, z - 0.36);
+    for (const z of [...WALK.map((_, i) => bayZ(i) + BAY / 2), bayZ(WALK.length) + BAY / 2, PARTNERS_Z + 2.9, PARTNERS_Z - 2.9]) beam(-HALL_W, HALL_W, HALL_H, z + 0.36, z - 0.36);
     for (const s of [-1, 1]) beam(s * 3.75 - 0.36, s * 3.75 + 0.36, HALL_H - 0.02, 1, GALLERY_END);
 
     // papyrus columns between the bays
@@ -228,30 +231,16 @@ export class JourneyScene extends WorldScene {
       yield;
     }
 
-    /* ---------- the partners' hall: a logo carved into every column ---------- */
-    for (const [i, partner] of PILLARS.entries()) {
-      const s = i % 2 ? 1 : -1;
-      const z = rowZ(Math.floor(i / 2));
-      const g = add(new THREE.Group());
-      g.position.set(s * PILLAR_X, 0, z);
-      const tube = (r0: number, r1: number, y0: number, y1: number, mat: THREE.Material) => mesh(new THREE.CylinderGeometry(r1, r0, y1 - y0, 36).translate(0, (y0 + y1) / 2, 0), mat, g);
-      mesh(tiled(new THREE.CylinderGeometry(0.92, 1, 5.3, 36, 1, true).translate(0, 3.05, 0), 3, 2.6), stone, g);
-      tube(1.25, 1.2, 0, 0.4, stone);
-      tube(0.99, 0.99, 0.95, 1.05, gold);
-      tube(0.95, 0.95, 4.55, 4.65, gold);
-      tube(0.94, 1.3, 5.7, 6.4, stone);
-      // the carving wraps around the side that faces the visitor
-      const arc = 1.85;
-      const face = mesh(
-        new THREE.CylinderGeometry(0.965, 0.985, 2.35, 30, 1, true, -arc / 2, arc),
-        new THREE.MeshStandardMaterial({ map: carvedPartner(partner, i), transparent: true, roughness: 0.6, metalness: 0.2, emissive: 0xc07a28, emissiveIntensity: 0.12, polygonOffset: true, polygonOffsetFactor: -2 }),
-        g,
-      );
-      face.position.y = 2.75;
-      face.rotation.y = -s * 0.36;
-      flame(s * (HALL_W - 0.35), 3.7, z + 2.7, 15, 1);
-      yield;
-    }
+    /* ---------- the wall of the partners: everyone together ---------- */
+    this.walls = [false, true].map((tall) => {
+      // kept apart from the hall, or the two would be merged into one
+      const g = add(live(buildPartnerWall(kit, stone, gold, tall)));
+      g.position.set(HALL_W - 0.02, 0, PARTNERS_Z);
+      g.rotation.y = -Math.PI / 2;
+      return g;
+    });
+    for (const s of [-1, 1]) flame(HALL_W - 0.45, 3.7, PARTNERS_Z + s * 5.55, 24, 1.1);
+    yield;
 
     /* ---------- the chamber of the island ---------- */
     const C = 8;
@@ -268,9 +257,13 @@ export class JourneyScene extends WorldScene {
     ceiling(-C, C, CH, GALLERY_END, CHAMBER_BACK);
     for (let z = GALLERY_END - 2.4; z > CHAMBER_BACK + 1; z -= 3) beam(-C, C, CH, z + 0.4, z - 0.4);
     mural(MURALS[4], 3.6, -C + 0.03, 3.4, TREASURY_Z, Math.PI / 2, 7);
-    // gilded surround on the way to the treasury
-    for (const z of [tz0, tz1]) mesh(new THREE.BoxGeometry(0.12, DOOR_H, 0.12).translate(C - 0.03, DOOR_H / 2, z), gold);
-    mesh(new THREE.BoxGeometry(0.12, 0.14, tz0 - tz1).translate(C - 0.03, DOOR_H, TREASURY_Z), gold);
+    // gilded surround on the way to the treasury, old and dull: it stands right beside a flame
+    const dull = gold.clone();
+    dull.color.set(0x7a5220);
+    dull.metalness = 0.25;
+    dull.roughness = 0.85;
+    for (const z of [tz0, tz1]) mesh(new THREE.BoxGeometry(0.12, DOOR_H, 0.12).translate(C - 0.03, DOOR_H / 2, z), dull);
+    mesh(new THREE.BoxGeometry(0.12, 0.14, tz0 - tz1).translate(C - 0.03, DOOR_H, TREASURY_Z), dull);
     // a disc of dark blue stone behind the island, so the gold stands out
     mesh(tiled(new THREE.CircleGeometry(3.72, 72), 3, 3).translate(ISLAND_AT.x, ISLAND_AT.y, CHAMBER_BACK + 0.04), new THREE.MeshStandardMaterial({ color: 0x16304a, normalMap: stone.normalMap, roughness: 0.8 }));
     const sun = (r: number, t: number) => mesh(new THREE.TorusGeometry(r, t, 12, 90).translate(ISLAND_AT.x, ISLAND_AT.y, CHAMBER_BACK + 0.06), gold);
@@ -280,6 +273,10 @@ export class JourneyScene extends WorldScene {
     this.island = add(island);
     this.places = places;
     island.position.copy(ISLAND_AT);
+    // seen from the far end of the photo hall, this is the light at the end of it
+    // (flat on the wall: a sprite turns to the viewer, and half of it would sink into the stone)
+    const glow = kit.halo(1, 1).material.map;
+    mesh(new THREE.PlaneGeometry(12.5, 10).translate(ISLAND_AT.x, ISLAND_AT.y - 0.2, CHAMBER_BACK + 0.09), new THREE.MeshBasicMaterial({ map: glow, color: 0xffa95a, opacity: 0.4, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     // a light goes on searching the island: nobody has been told where yet
     this.pin = add(kit.halo(1.9, 1, 0xffb060), island);
     brazier(-7, CHAMBER_BACK + 2.2, 1.3);
@@ -296,23 +293,35 @@ export class JourneyScene extends WorldScene {
     wall(X0, X0 + 0.1, DOOR_H, TH, TREASURY_Z + 1.9, TREASURY_Z - 1.9);
     ceiling(X0, TREASURY_END, TH, TREASURY_Z + T, TREASURY_Z - T);
     for (let x = X0 + 2.2; x < TREASURY_END - 1; x += 3) beam(x - 0.36, x + 0.36, TH, TREASURY_Z + T, TREASURY_Z - T);
-    // the way out: a tall doorway full of daylight
+    // the way out: a tall doorway, and in it the evening sky the visitor is about to walk into
     for (const s of [-1, 1]) wall(TREASURY_END, TREASURY_END + 0.5, 0, TH, TREASURY_Z + (s > 0 ? T : -1.7), TREASURY_Z + (s > 0 ? 1.7 : -T));
     wall(TREASURY_END, TREASURY_END + 0.5, 5, TH, TREASURY_Z + 1.7, TREASURY_Z - 1.7);
-    const day = new THREE.MeshBasicMaterial({ map: daylightTexture(), fog: false });
-    day.color.setScalar(1.7);
-    mesh(new THREE.PlaneGeometry(3.4, 5).rotateY(-Math.PI / 2).translate(TREASURY_END + 0.45, 2.5, TREASURY_Z), day);
-    this.sunlight = add(kit.halo(11, 0.5, 0xffb765));
+    // its frame, standing a little out of the wall under an overhanging lintel
+    for (const s of [-1, 1]) wall(TREASURY_END - 0.24, TREASURY_END + 0.3, 0, 5, TREASURY_Z + (s > 0 ? 2.15 : -1.7), TREASURY_Z + (s > 0 ? 1.7 : -2.15), stone, 1.2);
+    wall(TREASURY_END - 0.24, TREASURY_END + 0.3, 5, 5.42, TREASURY_Z + 2.15, TREASURY_Z - 2.15, stone, 1.2);
+    wall(TREASURY_END - 0.5, TREASURY_END + 0.3, 5.42, 5.72, TREASURY_Z + 2.45, TREASURY_Z - 2.45, stone, 1.2);
+    const dusk = new THREE.MeshBasicMaterial({ map: kit.tex(dawnSky(phone)), fog: false });
+    dusk.color.setRGB(1.25, 0.6, 0.26);
+    const doorway = new THREE.PlaneGeometry(3.4, 5).rotateY(-Math.PI / 2).translate(TREASURY_END + 0.45, 2.5, TREASURY_Z);
+    // only the burning part of the photo, low beside the sun
+    const crop = doorway.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < crop.count; i++) crop.setXY(i, 0.37 + crop.getX(i) * 0.14, crop.getY(i) * 0.36);
+    mesh(doorway, dusk);
+    this.sunlight = add(kit.halo(11, 0.5, 0xff8a3a));
     this.sunlight.position.set(TREASURY_END - 0.3, 2.6, TREASURY_Z);
     yield;
 
+    const slab = stone.clone();
+    slab.color.multiplyScalar(0.8);
     for (const [i, item] of MERCH.entries()) {
       const s = sideOf(i);
       const x = relicX(i);
       const z = TREASURY_Z + s * 1.9;
       wall(x - 0.75, x + 0.75, 0, 0.2, z + 0.75, z - 0.75, stone, 1.2);
       wall(x - 0.55, x + 0.55, 0.2, 1.05, z + 0.55, z - 0.55, stone, 1.2);
-      mesh(new THREE.BoxGeometry(1.2, 0.09, 1.2).translate(x, 1.09, z), gold);
+      // the top is a worn slab of the same stone, on a thin line of gold
+      mesh(new THREE.BoxGeometry(1.14, 0.025, 1.14).translate(x, 1.05, z), dull);
+      wall(x - 0.61, x + 0.61, 1.06, 1.15, z + 0.61, z - 0.61, slab, 1.2);
       const spin = add(live(new THREE.Group()));
       spin.position.set(x, 1.2, z);
       spin.add(yield* buildRelic(kit, item));
@@ -345,7 +354,7 @@ export class JourneyScene extends WorldScene {
     yield;
 
     /* ---------- the crown ---------- */
-    this.crown = buildCrown(gold);
+    this.crown = buildCrown(kit, gold);
     live(this.crown.crown).position.set(CROWN_X, 2.75, TREASURY_Z);
     add(this.crown.crown);
     for (const s of [-1, 1]) brazier(CROWN_X + 0.6, TREASURY_Z + s * 2.6, 1.2);
@@ -460,6 +469,8 @@ export class JourneyScene extends WorldScene {
     const to = STOPS[i + 1];
     pos.copy((this.tall && from.posTall) || from.pos).lerp(this.dir.copy((this.tall && to.posTall) || to.pos), e);
     this.look.copy((this.tall && from.lookTall) || from.look).lerp(this.dir.copy((this.tall && to.lookTall) || to.look), e);
+    // a phone on its side: the wall of the partners stands clear of the menu
+    if (!this.tall && window.innerHeight < 500) this.look.y += 1.05 * clamp01(1 - Math.max(AT_PARTNERS - at, at - AT_PARTNERS_END, 0));
     // aboard until the boat touches the steps, then on foot
     const aboard = clamp01((pos.z - MOORED_Z - 2.2) / 3);
     const wet = at < AT_SEAL + 0.3;
@@ -468,13 +479,13 @@ export class JourneyScene extends WorldScene {
       this.boat.position.set(0, WATER_Y + Math.sin(t * 1.1) * 0.04, Math.max(MOORED_Z, pos.z - 2.2));
       this.boat.rotation.set(Math.sin(t * 0.8) * 0.01, 0, Math.sin(t * 0.9) * 0.014 - mouse.x * 0.05 * aboard);
       this.water.material.uniforms.time.value = t * 0.4;
-      this.dawnlight.intensity = 0.5 * clamp01(1.6 - at);
+      this.dawnlight.intensity = 1.3 * clamp01(1.6 - at);
     }
     pos.y += Math.sin((pos.x - pos.z) * 1.3) * 0.03 * (1 - aboard) + Math.sin(t * 1.1 + 0.4) * 0.05 * aboard;
 
     camera.position.copy(pos);
     camera.lookAt(this.look);
-    camera.rotateY(-mouse.x * 0.07);
+    camera.rotateY(-mouse.x * (this.tall ? 0.035 : 0.07)); // the last tap must not push the view off a narrow screen
     camera.rotateX(mouse.y * 0.035);
     camera.updateMatrixWorld();
 
@@ -483,8 +494,8 @@ export class JourneyScene extends WorldScene {
     this.torch.position.copy(pos).addScaledVector(this.dir, 2.8);
     this.torch.intensity = 11 * (1 + 0.09 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1.7) + 0.05 * Math.sin(t * 23.7));
     camera.getWorldDirection(this.dir);
-    // on the photo walk it stays back, or it would burn a white spot into the picture in front
-    const photos = smooth(clamp01(at - AT_PHOTO[0] + 1.2)) * (1 - smooth(clamp01(at - AT_PHOTO[WALK.length - 1] - 0.3)));
+    // on the photo walk and at the partners it stays back, or it would burn a white spot into the picture in front
+    const photos = smooth(clamp01(at - AT_PHOTO[0] + 1.2)) * (1 - smooth(clamp01(at - AT_PARTNERS_END - 0.3)));
     const focus = this.ahead.position.copy(pos).addScaledVector(this.dir, 7 + aboard * 7 - photos * 3.4);
     focus.y = 3.8;
     this.ahead.intensity = 26 + aboard * 34;
@@ -507,6 +518,8 @@ export class JourneyScene extends WorldScene {
       this.flameLights[k].intensity = fl.base * this.flicker(fl, t) * 1.3;
       this.flameLights[k].distance = 13;
     });
+
+    this.walls.forEach((g, i) => (g.visible = this.tall === !!i && at > AT_PHOTO[0] && at < AT_MAP + 1));
 
     /* the sealed door: opened by pressing the seal, or simply by walking on */
     if (this.pressed >= 0) this.pressed += dt;
@@ -564,16 +577,19 @@ export class JourneyScene extends WorldScene {
 
     /* the crown */
     const { crown, assemble } = this.crown;
-    crown.visible = at > AT_MAP;
+    // its pieces stay out of sight while the merch is being looked at, then come out of the light
+    const shown = smooth(clamp01((at - AT_CROWN + 0.66) / 0.24));
+    crown.visible = shown > 0;
     if (crown.visible) {
-      assemble(clamp01((at - AT_CROWN + 0.45) / 1.25), t);
+      assemble(clamp01((at - AT_CROWN + 0.6) / 0.5), t); // whole when the words are up
       crown.rotation.y = t * 0.25;
+      crown.scale.setScalar(Math.max(0.001, shown));
       crown.position.y = 2.75 + Math.sin(t * 0.9) * 0.05 + clamp01(at - AT_CROWN_END) * 0.9;
     }
 
     /* toward the light */
     const out = clamp01(at - AT_CROWN_END);
-    this.sunlight.material.opacity = 0.3 + 0.25 * clamp01(at - AT_CROWN + 1) + out * 0.2;
+    this.sunlight.material.opacity = 0.2 + 0.25 * clamp01(at - AT_CROWN + 1) + out * 0.2;
     this.sunlight.scale.setScalar(9 + Math.sin(t * 0.8) * 0.3 + out * 4);
     this.exposure = 1.15 + smooth(out) * 0.35;
 
@@ -598,17 +614,6 @@ const painted = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => vo
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };
-
-/** Daylight through the way out: white-hot in the middle, gold toward the frame. */
-const daylightTexture = () =>
-  painted(170, 250, (g) => {
-    const r = g.createRadialGradient(85, 120, 10, 85, 125, 165);
-    r.addColorStop(0, '#fffaf0');
-    r.addColorStop(0.4, '#ffe7b8');
-    r.addColorStop(1, '#f0a03c');
-    g.fillStyle = r;
-    g.fillRect(0, 0, 170, 250);
-  });
 
 /** Painted papyrus petals for the column capitals. */
 const petalTexture = () =>

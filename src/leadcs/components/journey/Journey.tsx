@@ -1,12 +1,14 @@
+import BecomePartner from '../BecomePartner';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, MoveHorizontal } from 'lucide-react';
-import { MERCH, PARTNERS, SITE, VENUE } from '../../data';
+import { MERCH, MERCH_ANNOUNCED, PAGES, PARTNERS, SITE, VENUE } from '../../data';
 import Viewer from '../gallery/Viewer';
 import { setRiver } from '../../lib/riverSound';
 import { clamp01, joinWorld } from '../world/can';
-import { Caption, Marker, captionsIn } from '../world/route';
+import { setAway } from '../../lib/motion';
+import { Caption, Marker, captionsIn, walkWithFocus } from '../world/route';
 import type { JourneyScene } from './JourneyScene';
-import { AT_CROWN, AT_CROWN_END, AT_MAP, AT_MAP_END, AT_PARTNERS, AT_PHOTO, AT_RELIC, AT_SEAL, AT_STEPS, TEMPLE, WALK } from './path';
+import { AT_CROWN, AT_CROWN_END, AT_MAP, AT_MAP_END, AT_PARTNERS, AT_PARTNERS_END, AT_PHOTO, AT_RELIC, AT_SEAL, AT_STEPS, TEMPLE, WALK } from './path';
 
 /** The walk deeper into the temple: last year's photos, the partners, the venue and the merch as places in one 3D scene. */
 export default function Journey({ onFail }: { onFail: () => void }) {
@@ -32,7 +34,11 @@ export default function Journey({ onFail }: { onFail: () => void }) {
         const r = el.getBoundingClientRect();
         return { on: r.top <= 0 && r.bottom > vh, at: TEMPLE.stopAt(clamp01(-r.top / (r.height - st.offsetHeight))) };
       },
-      onAway: () => setRiver('temple', 0),
+      onAway: () => {
+        setRiver('temple', 0);
+        showCaptions(-9);
+        setAway(seal.current, true);
+      },
       onFrame: (at) => {
         showCaptions(at);
         setRiver('temple', 0.62 * clamp01((AT_SEAL + 0.4 - at) / 0.9), 1);
@@ -40,7 +46,8 @@ export default function Journey({ onFail }: { onFail: () => void }) {
         const button = seal.current!;
         // keep the button exactly over the carved seal
         const canPress = Boolean(s) && Math.abs(at - AT_SEAL) < 0.42 && s!.opened < 0.02;
-        button.style.visibility = canPress ? 'visible' : 'hidden';
+        setAway(button, !canPress);
+        button.tabIndex = s && s.opened >= 0.02 ? -1 : 0;
         if (canPress) {
           const p = s!.sealOnScreen();
           const r = p.r * st.clientWidth;
@@ -88,8 +95,10 @@ export default function Journey({ onFail }: { onFail: () => void }) {
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
     st.addEventListener('click', onClick);
+    const unfollow = walkWithFocus(el, st, TEMPLE);
     return () => {
       leave();
+      unfollow();
       st.removeEventListener('pointermove', onMove);
       st.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
@@ -103,7 +112,7 @@ export default function Journey({ onFail }: { onFail: () => void }) {
       <section ref={root} aria-label="Through the temple: last year, our partners, the venue and the merch" className="voyage voyage--temple" style={{ height: `calc(${TEMPLE.length}svh + 100lvh)` }}>
         <div className="voyage__route">
           <Marker route={TEMPLE} id="showcase" from={AT_PHOTO[0]} to={AT_PHOTO[AT_PHOTO.length - 1]} />
-          <Marker route={TEMPLE} id="partners" from={AT_PARTNERS[0]} to={AT_PARTNERS[AT_PARTNERS.length - 1]} />
+          <Marker route={TEMPLE} id="partners" from={AT_PARTNERS} to={AT_PARTNERS_END} />
           <Marker route={TEMPLE} id="venue" from={AT_MAP} to={AT_MAP_END} />
           <Marker route={TEMPLE} id="merch" from={AT_RELIC[0]} to={AT_RELIC[AT_RELIC.length - 1]} />
         </div>
@@ -138,7 +147,8 @@ export default function Journey({ onFail }: { onFail: () => void }) {
               </a>
             </Caption>
 
-            <Caption from={AT_PARTNERS[0]} to={AT_PARTNERS[AT_PARTNERS.length - 1]} className="voyage__text voyage__text--centre">
+            {/* its words go before the wall slides off a narrow screen */}
+            <Caption from={AT_PARTNERS} to={AT_PARTNERS_END - 0.17} className="voyage__text voyage__text--centre voyage__wall">
               <h2 className="section-title">Our partners</h2>
               {PARTNERS.length ? (
                 <ul className="voyage__partners">
@@ -147,7 +157,10 @@ export default function Journey({ onFail }: { onFail: () => void }) {
                   ))}
                 </ul>
               ) : (
-                <p>Every partner will have a column carved for them here.</p>
+                <>
+                  <p>One wall, and a place on it for everyone who helps carry LeadCS 13.0.</p>
+                  <BecomePartner />
+                </>
               )}
             </Caption>
 
@@ -169,21 +182,30 @@ export default function Journey({ onFail }: { onFail: () => void }) {
             {MERCH.map((item, i) => (
               <Caption key={item.name} from={AT_RELIC[i]} className={`voyage__text ${i % 2 ? '' : 'voyage__text--right'}`}>
                 <h2 className="section-title">
-                  <span className="metal-gold">{item.name}</span>
+                  <span className="metal-gold">{MERCH_ANNOUNCED ? item.name : item.note}</span>
                 </h2>
-                <p>{item.note}. Sample design, the final pieces land here before pre-orders open.</p>
+                {MERCH_ANNOUNCED ? (
+                  <a href={PAGES.merch} className="stone-btn">
+                    See it in the shop
+                    <ArrowUpRight size={18} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <p>Coming soon</p>
+                )}
               </Caption>
             ))}
 
             <Caption from={AT_CROWN} to={AT_CROWN_END} className="voyage__text voyage__text--centre">
               <h2 className="section-title">{SITE.tagline}</h2>
-              <p>Thirteen pieces, one crown.</p>
+              <p>Thirteen pieces, five stones, one crown.</p>
             </Caption>
           </div>
 
           <button
             ref={seal}
             type="button"
+            data-at={AT_SEAL}
+            data-away=""
             aria-label="Press the seal to open the temple"
             onClick={() => scene.current?.pressSeal()}
             onPointerEnter={() => scene.current?.setHeat(true)}

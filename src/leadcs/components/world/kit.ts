@@ -21,7 +21,7 @@ export type Steps<T = void> = Generator<Promise<unknown> | void, T, unknown>;
 export type Models = Record<string, THREE.BufferGeometry>;
 async function unpack(url: string): Promise<Models> {
   const get = async () => {
-    const r = await fetch(url);
+    const r = await fetch(url, { priority: 'low' }); // the temple of the intro comes first
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return r.arrayBuffer();
   };
@@ -50,6 +50,16 @@ async function unpack(url: string): Promise<Models> {
   }
   return out;
 }
+
+/** A glow stands up to 0.55 in front of its flame as far as depth goes, or the wall behind a torch cuts it off in a straight line. */
+const inFront = (sh: { vertexShader: string }) => {
+  sh.vertexShader = sh.vertexShader.replace(
+    'gl_Position = projectionMatrix * mvPosition;',
+    `gl_Position = projectionMatrix * mvPosition;
+    vec4 nearer = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + min(0.55, max(0.0, -mvPosition.z * 0.4)), 1.0);
+    gl_Position.z = nearer.z / nearer.w * gl_Position.w;`,
+  );
+};
 
 export class Kit {
   readonly phone = window.matchMedia('(pointer: coarse)').matches;
@@ -84,7 +94,7 @@ export class Kit {
     t.anisotropy = this.aniso;
     if (color) t.colorSpace = THREE.SRGBColorSpace;
     // one missing picture must not take the whole scene down
-    this.textures.set(url, { t, loaded: loadPicture(t, url).catch((e) => console.warn(e)) });
+    this.textures.set(url, { t, loaded: loadPicture(t, url, { priority: 'low' }).catch((e) => console.warn(e)) });
     return t;
   }
   loaded(url: string) {
@@ -129,6 +139,7 @@ export class Kit {
 
   halo(size: number, opacity: number, color = 0xffc27a) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity, fog: false }));
+    s.material.onBeforeCompile = inFront;
     s.scale.setScalar(size);
     return s;
   }

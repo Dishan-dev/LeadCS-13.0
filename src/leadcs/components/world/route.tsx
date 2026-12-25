@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { followFocus, setAway } from '../../lib/motion';
 import { clamp01 } from './can';
 
 /* Shared by the two scroll-driven 3D scenes: the river and the temple. */
@@ -34,19 +35,33 @@ export function Caption({ from, to = from, className = '', children }: { from: n
 
 /** Finds the captions in a stage; the returned function fades them for a position along the route. */
 export function captionsIn(stage: HTMLElement) {
-  const captions = Array.from(stage.querySelectorAll<HTMLElement>('[data-from]'), (node) => ({ node, from: Number(node.dataset.from), to: Number(node.dataset.to), shown: -1 }));
+  const captions = Array.from(stage.querySelectorAll<HTMLElement>('[data-from]'), (node) => {
+    // words only turn see-through, so screen readers find them all; a link out of sight is out of the mouse's reach
+    const hides = node.matches('.voyage__spin');
+    if (!hides) node.style.visibility = 'visible';
+    setAway(node, true);
+    return { node, hides, from: Number(node.dataset.from), to: Number(node.dataset.to), shown: -1 };
+  });
   return (at: number) => {
     for (const c of captions) {
       const away = Math.max(c.from - at, at - c.to, 0);
-      const o = clamp01((0.46 - away) / 0.2);
+      const o = clamp01((0.42 - away) / 0.11);
       if (o === c.shown) continue;
       c.shown = o;
       c.node.style.opacity = o.toFixed(3);
-      c.node.style.visibility = o < 0.01 ? 'hidden' : 'visible';
-      c.node.style.transform = `translate3d(0, ${((1 - o) * (at < c.from ? 26 : -26)).toFixed(1)}px, 0)`;
+      setAway(c.node, o < 0.01);
+      if (c.hides) c.node.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+      c.node.style.transform = o ? `translate3d(0, ${((1 - o) * (at < c.from ? 26 : -26)).toFixed(1)}px, 0)` : '';
     }
   };
 }
+
+/** The Tab key walks the visitor along the route, to the stop of whatever it reaches (`data-from` of its caption, or its own `data-at`). */
+export const walkWithFocus = (section: HTMLElement, stage: HTMLElement, route: { progressAt: (stop: number) => number }) =>
+  followFocus(stage, (el) => {
+    const at = Number(el.dataset.at ?? el.dataset.from);
+    return window.scrollY + section.getBoundingClientRect().top + route.progressAt(at) * (section.offsetHeight - stage.offsetHeight) + 1;
+  });
 
 /** Invisible marker so #links and the menu can find a place along a route. */
 export function Marker({ id, route, from, to }: { id: string; route: { progressAt: (stop: number) => number }; from: number; to: number }) {
