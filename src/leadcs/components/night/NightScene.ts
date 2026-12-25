@@ -7,7 +7,7 @@ import { WorldScene, type Gear } from '../world/World';
 /* ------------------------------------------------------------------
    Evening: the last scene. The sun goes down behind the questions, then
    it is lantern night: the same river, the same boat and the
-   same letters as at dawn, now lit by lanterns. A blank one stands on
+   letters of the name, lit by lanterns. A blank one stands on
    the prow for the visitor to light; its light then spreads across the
    water and the sky.
    Designed and built by Dishan (github.com/Dishan-dev/LeadCS-13.0);

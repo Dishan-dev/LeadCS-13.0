@@ -50,7 +50,7 @@ export function letterStone(kit: Kit, relief: THREE.Texture | null) {
   return { glow, edge, body: edge(rubble.clone()), worn, rubble };
 }
 
-export type Letter = { face: THREE.MeshStandardMaterial; /** Its colour once the sun is on it. */ lit: THREE.Color; order: number; /** Where it stands in the title, for a hand that touches it. */ box: THREE.Box2; /** 1 just after a touch, fading to 0. */ hot: number };
+export type Letter = { face: THREE.MeshStandardMaterial; /** Its colour once the sun is on it. */ lit: THREE.Color; order: number; };
 export type Title = {
   group: THREE.Group;
   /** Middle of the opening the boat sails through. */
@@ -65,7 +65,7 @@ export type Title = {
 /** Top of the base the letters stand on. */
 export const BASE_Y = 1.95;
 
-/** The materials and shapes of the title, shared by dawn and night. */
+/** The materials and shapes of the title. */
 export type TitleParts = { kit: Kit; blocks: THREE.Material; stone: THREE.MeshStandardMaterial; ridges: Models };
 
 export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: TitleParts): Steps<Title> {
@@ -79,7 +79,6 @@ export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: Ti
   };
   const word = function* (text: string, size: number, order: number, sunk = true): Steps<{ at: (x: number, y: number) => void; width: number }> {
     const g = new THREE.Group();
-    const mine: Letter[] = [];
     let x = 0;
     for (const [i, ch] of [...text].entries()) {
       const adv = advance(ch) * size;
@@ -92,19 +91,14 @@ export function* buildTitle(stacked: boolean, { kit, blocks, stone, ridges }: Ti
         old.position.set(x + adv / 2, sunk ? -0.12 - 0.3 * Math.abs(Math.sin(n * 2.4)) : 0, 0);
         old.rotation.set(0, Math.sin(n * 5.3) * 0.035, Math.sin(n * 3.7) * (sunk ? 0.011 : 0.004));
         g.add(old);
-        const letter = { face, lit: worn.color, order: n, box: new THREE.Box2(new THREE.Vector2(x, 0), new THREE.Vector2(x + adv, size * 0.72)), hot: 0 };
-        letters.push(letter);
-        mine.push(letter);
+        letters.push({ face, lit: worn.color, order: n });
       }
       x += adv;
       yield;
     }
     group.add(g);
     /** Sets the word down in the title. */
-    const at = (px: number, y: number) => {
-      g.position.set(px, y, 0);
-      for (const l of mine) l.box.translate(new THREE.Vector2(px, y));
-    };
+    const at = (px: number, y: number) => void g.position.set(px, y, 0);
     return { at, width: x };
   };
   /** A sandbank from the shore to the boat channel, which it slopes into; it dives under the shore at its other end. */

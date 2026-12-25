@@ -1,8 +1,8 @@
 import { makeRoute } from '../world/route';
 
 /* ------------------------------------------------------------------
-   The voyage: down the Nile (-z) at dawn, from open water, between the
-   giant letters, past the obelisks and the two day pavilions, through
+   The voyage: down the Nile (-z) at dawn, from open water, past the
+   obelisks and the two day pavilions, through
    the painted veil of last year, and into the shadow of the temple's water gate.
 ------------------------------------------------------------------- */
 
@@ -11,7 +11,8 @@ const smooth = (x: number, a: number, b: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export const LETTERS_Z = -75;
+/** Where the boat lies while the visitor reads the map. Nothing is built behind it. */
+export const START_Z = -88;
 export const GATE_Z = -374;
 /** First pair of columns inside the gate, measured from it. */
 export const HALL_START = 14;
@@ -19,18 +20,14 @@ export const HALL_START = 14;
 /** The middle of the river, and half its width. */
 export const riverX = (z: number) => 9 * Math.sin((z + 130) / 42) * smooth(-z, 90, 140) * (1 - smooth(-z, 330, 366));
 export const riverHalf = (z: number) => 52 - 37 * smooth(-z, 88, 140);
-/** The course the boat takes; gapX is the opening between the letters. */
-export const courseX = (z: number, gapX: number) => {
-  const toGap = gapX * smooth(-z, 12, 62);
-  return toGap + (riverX(z) - toGap) * smooth(-z, 86, 132);
-};
+/** The course the boat takes: from `fromX`, on one side of the open water, into the middle of the river. */
+export const courseX = (z: number, fromX: number) => fromX + (riverX(z) - fromX) * smooth(-z, 86, 132);
 
 export type RiverStop = {
   /** Scroll needed to get here, in % of screen height. */
   scroll: number;
   z: number;
-  zTall?: number;
-  /** Look this far to the side of the river's middle (or of the page's middle at the title), at this height and distance ahead. */
+  /** Look this far to the side of the river's middle, at this height and distance ahead. */
   look: [side: number, height: number, ahead: number];
   lookTall?: [side: number, height: number, ahead: number];
   /** Leans in on what matters here: share of the normal field of view (wide screens). */
@@ -43,9 +40,8 @@ const add = (s: RiverStop) => RIVER_STOPS.push(s) - 1;
 export const AT_MAP = -1;
 const LOOK_UP = 105;
 
-export const AT_TITLE = add({ scroll: 0, z: -5, zTall: 10, look: [0, 4.4, 85], lookTall: [0, 7, 85] });
-export const AT_GAP = add({ scroll: 100, z: LETTERS_Z + 9, look: [0, 4.5, 60] });
-export const AT_ABOUT = add({ scroll: 65, z: -128, look: [0, 4.5, 60] });
+export const AT_START = add({ scroll: 0, z: START_Z, look: [0, 5, 60], lookTall: [0, 7, 60] });
+export const AT_ABOUT = add({ scroll: 85, z: -128, look: [0, 4.5, 60] });
 
 /** Where the obelisks stand: side of the river and z. */
 export const OBELISKS = [-1, 1, -1].map((side, i) => ({ side, z: -176 - i * 27 }));
