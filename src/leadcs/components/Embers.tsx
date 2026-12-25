@@ -73,7 +73,15 @@ export default function Embers() {
       // the intro has its own fire and dust
       const intro = document.querySelector<HTMLElement>('.prologue');
       const hidden = document.hidden || document.documentElement.hasAttribute('data-world') || (intro && intro.style.display !== 'none');
-      if (hidden) return ctx.clearRect(0, 0, w, h);
+      // nothing to show: the layer leaves the screen, so it is not laid over the 3D frame after frame
+      if (hidden) {
+        if (canvas.style.visibility !== 'hidden') {
+          ctx.clearRect(0, 0, w, h);
+          canvas.style.visibility = 'hidden';
+        }
+        return;
+      }
+      canvas.style.visibility = '';
 
       const t = now / 1000;
       const y = window.scrollY;

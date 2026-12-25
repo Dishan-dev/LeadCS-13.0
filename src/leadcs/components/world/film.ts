@@ -109,6 +109,7 @@ export class Film {
     const tiles = window.matchMedia('(pointer: coarse)').matches;
     this.target = hdr(tiles ? 4 : 0);
     this.target.depthBuffer = true;
+    this.target.resolveDepthBuffer = false; // nobody reads the depth: not copying it saves a phone work every frame
     // and there the picture is drawn a little smaller than the screen, so its edges are sharpened again
     this.grade.defines = tiles ? { SHARP: '' } : { SMOOTH: '' };
     this.small = [hdr(), hdr(), hdr()];

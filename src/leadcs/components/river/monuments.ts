@@ -144,20 +144,33 @@ function paintLinen(picture: CanvasImageSource & { width: number; height: number
     k.restore();
     const img = k.getImageData(x, y, w, h);
     const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const px = (i / 4) % w;
-      const py = Math.floor(i / 4 / w);
-      let l = (d[i] * 0.4 + d[i + 1] * 0.45 + d[i + 2] * 0.15) / 255;
-      l = clamp01((l - 0.06) * 1.18);
+    // half a million pixels: the powers and waves are worked out once, into tables, or the page stands still here
+    const STEPS = 4096;
+    const red = new Float64Array(STEPS + 1);
+    const green = new Float64Array(STEPS + 1);
+    const blue = new Float64Array(STEPS + 1);
+    for (let n = 0; n <= STEPS; n++) {
+      let l = clamp01((n / STEPS - 0.06) * 1.18);
       l = l * 0.2 + smooth(l) * 0.8;
-      // the edges of the painting have worn away
-      const near = Math.min(px, py, w - px, h - py);
-      const along = Math.min(px, w - px) < Math.min(py, h - py) ? py : px;
-      const worn = clamp01(near / 21 - 0.35 + (Math.sin(along * 0.054) + Math.sin(along * 0.146) + Math.sin(along * 0.39) * 0.6) * 0.16);
-      const weave = 0.95 + 0.05 * ((px >> 1) % 2 ^ (py >> 1) % 2);
-      const ink = [54 + 192 * l ** 0.8, 24 + 178 * l ** 1.05, 12 + 118 * l ** 1.35];
-      const cloth = [217, 182, 124];
-      for (let c = 0; c < 3; c++) d[i + c] = (cloth[c] + ((ink[c] * 0.86 + d[i + c] * 0.14) - cloth[c]) * worn) * weave;
+      red[n] = 54 + 192 * l ** 0.8;
+      green[n] = 24 + 178 * l ** 1.05;
+      blue[n] = 12 + 118 * l ** 1.35;
+    }
+    const ragged = Float64Array.from({ length: Math.max(w, h) }, (_, a) => (Math.sin(a * 0.054) + Math.sin(a * 0.146) + Math.sin(a * 0.39) * 0.6) * 0.16);
+    let i = 0;
+    for (let py = 0; py < h; py++) {
+      for (let px = 0; px < w; px++, i += 4) {
+        const lit = ((d[i] * 0.4 + d[i + 1] * 0.45 + d[i + 2] * 0.15) * (STEPS / 255) + 0.5) | 0;
+        // the edges of the painting have worn away
+        const near = Math.min(px, py, w - px, h - py);
+        const along = Math.min(px, w - px) < Math.min(py, h - py) ? py : px;
+        const worn = clamp01(near / 21 - 0.35 + ragged[along]);
+        const weave = 0.95 + 0.05 * ((px >> 1) % 2 ^ (py >> 1) % 2);
+        // ink on the linen, whose own colour is 217, 182, 124
+        d[i] = (217 + (red[lit] * 0.86 + d[i] * 0.14 - 217) * worn) * weave;
+        d[i + 1] = (182 + (green[lit] * 0.86 + d[i + 1] * 0.14 - 182) * worn) * weave;
+        d[i + 2] = (124 + (blue[lit] * 0.86 + d[i + 2] * 0.14 - 124) * worn) * weave;
+      }
     }
     k.putImageData(img, x, y);
     // border: lapis and red bands with gold signs

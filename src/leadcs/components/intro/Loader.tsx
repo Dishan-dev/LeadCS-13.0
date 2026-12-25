@@ -63,10 +63,10 @@ export default function Loader() {
     return () => ctx.revert();
   }, [ready]);
 
-  // embers shed by the torch as it moves
+  // embers shed by the torch as it moves, as long as the gate is there
   useEffect(() => {
     const canvas = embersRef.current;
-    if (!canvas || prefersReducedMotion() || !window.matchMedia('(pointer: fine)').matches) return;
+    if (gone || !canvas || prefersReducedMotion() || !window.matchMedia('(pointer: fine)').matches) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -133,7 +133,7 @@ export default function Loader() {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('resize', size);
     };
-  }, []);
+  }, [gone]);
 
   // the loading screen: how much has really arrived, smoothed so it never jumps
   useEffect(() => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PARTNERS, PARTNER_SLOTS, type Partner } from '../../data';
 import { worldUV } from '../intro/TombScene';
-import type { Kit } from '../world/kit';
+import type { Kit, Steps } from '../world/kit';
 
 /* ------------------------------------------------------------------
    The wall of the partners: one great slab with a gold-framed stone
@@ -80,8 +80,8 @@ function rounded(w: number, h: number, r: number) {
   return s;
 }
 
-/** The wall, standing on y = 0 and facing +z. `tall` is the narrow layout for upright screens. */
-export function buildPartnerWall(kit: Kit, stone: THREE.Material, gold: THREE.Material, tall: boolean) {
+/** The wall, standing on y = 0 and facing +z. `tall` is the narrow layout for upright screens. Carved a stone at a time. */
+export function* buildPartnerWall(kit: Kit, stone: THREE.Material, gold: THREE.Material, tall: boolean): Steps<THREE.Group> {
   const group = new THREE.Group();
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material) => group.add(new THREE.Mesh(geo, mat));
   const n = PARTNERS.length || PARTNER_SLOTS;
@@ -120,6 +120,7 @@ export function buildPartnerWall(kit: Kit, stone: THREE.Material, gold: THREE.Ma
     front.position.z = 0.118;
     cell.add(new THREE.Mesh(plate, partner?.logo ? pale : dark), new THREE.Mesh(rim, old), front);
     group.add(cell);
+    yield;
   }
   return group;
 }

@@ -30,6 +30,7 @@ export default function Journey({ onFail }: { onFail: () => void }) {
       order: 1,
       host: host.current!,
       make: () => import('./JourneyScene').then((m) => m.JourneyScene),
+      packs: ['nature', 'bastet', 'merch'],
       ease: 0.004,
       locate: (vh) => {
         const r = el.getBoundingClientRect();

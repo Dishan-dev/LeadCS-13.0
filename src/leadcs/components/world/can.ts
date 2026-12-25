@@ -5,14 +5,25 @@ import type { Part } from './World';
 
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
+/** The names of a "graphics chip" that is only the processor drawing everything itself. */
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+function software(gl: WebGL2RenderingContext) {
+  if (new URLSearchParams(window.location.search).has('3d')) return false; // asked for the 3D whatever draws it
+  let name = String(gl.getParameter(gl.RENDERER));
+  // Chrome and Safari keep the real name behind an extension; Firefox gives it straight away
+  const real = name === 'WebKit WebGL' && gl.getExtension('WEBGL_debug_renderer_info');
+  if (real) name = String(gl.getParameter(real.UNMASKED_RENDERER_WEBGL));
+  return SOFTWARE.test(name);
+}
+
 let webgl: boolean | undefined;
-/** False without usable WebGL, or when the visitor prefers reduced motion: ordinary sections are shown instead. */
+/** False without usable WebGL or a real graphics chip, or when the visitor prefers reduced motion: ordinary sections are shown instead. */
 export function canRun3D() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   if (webgl === undefined) {
     try {
       const gl = document.createElement('canvas').getContext('webgl2');
-      webgl = Boolean(gl);
+      webgl = gl !== null && !software(gl);
       gl?.getExtension('WEBGL_lose_context')?.loseContext();
     } catch {
       webgl = false;
